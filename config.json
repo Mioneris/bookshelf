@@ -107,7 +107,8 @@
       "frame": 0.0148,
       "boat": 0.0177
     },
-    "freeze_ms": 5600
+    "freeze_ms": 5600,
+    "wall_px": 100
   },
   "levels": [
     {
