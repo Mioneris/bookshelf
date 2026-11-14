@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/gen/. Утверждено владельцем 14.11.2026.",
+  "geometry": {
+    "ref_screen": [360, 640],
+    "px_per_u": 0.875,
+    "thickness_u": [24, 32, 40],
+    "height_px": [44, 52, 60, 68, 76],
+    "tier_pitch_px": 86,
+    "tier_inner_px": 78,
+    "board_px": 8,
+    "side_px": 8,
+    "shelf_inner_w_px": 315,
+    "tray": { "w": 336, "h": 192, "radius": 14, "rows": 2, "per_row": 8, "slot_step": 42, "rot_deg": 6 },
+    "in_hand": { "scale": 1.14, "rot_deg": -7, "shadow_offset": [6, 8], "shadow_alpha": 0.3 },
+    "raster_scale": 3
+  },
+  "books": {
+    "hue": ["#93293A", "#BC5830", "#CFA036", "#5F8238", "#25727B", "#38468A"],
+    "template": ["diamond", "three_bands", "plate", "dots", "chevrons", "caps"],
+    "file": "books/spine_t{hue}_h{hgt}_w{thickness_u}.svg",
+    "normal": "books/spine_t{hue}_h{hgt}_w{thickness_u}_n.svg"
+  },
+  "themes": {
+    "wood":  { "wall": "#8A5E3C", "wall_stripe": "#7C5334", "back": "#6B452A", "board": "#A87042", "side": "#8F5C34", "tray": "#7A5436", "tray_line": "#946A46", "lamp_shade": "#C8442E", "ambient": [0.52, 0.45, 0.40], "light": [1, 0.86, 0.62], "light_power": 1.1 },
+    "study": { "wall": "#2F4750", "wall_stripe": "#29404A", "back": "#3A2A20", "board": "#6A4630", "side": "#5A3A28", "tray": "#27343C", "tray_line": "#3D5059", "lamp_shade": "#2F7D5B", "ambient": [0.36, 0.40, 0.48], "light": [1, 0.90, 0.68], "light_power": 1.4 },
+    "kids":  { "wall": "#A9CFE0", "wall_stripe": "#9CC5D8", "back": "#E9D8B8", "board": "#F0B56A", "side": "#E4A558", "tray": "#7FB3C8", "tray_line": "#6AA0B6", "lamp_shade": "#F2C744", "ambient": [0.72, 0.70, 0.70], "light": [1, 0.95, 0.80], "light_power": 0.6 }
+  },
+  "shelf": { "under_board_shadow_px": 7, "under_board_shadow_alpha": 0.22, "board_highlight_px": 1.5, "board_highlight_alpha": 0.18, "wall_tile_px": 44 },
+  "lamp": {
+    "cord_color": "#2A1A12", "cord_px": 2, "bulb_from_pivot_px": 80, "sprite": "themes/{theme}/lamp.svg", "sprite_bulb_point": [30, 28],
+    "idle_deg": 4, "idle_period_ms": 4200, "spring_k": 18, "damping": 1.6, "max_deg": 28,
+    "light_z_px": 110, "light_radius_px": 420, "light_follow_per_s": 9,
+    "beam": { "sprite": "fx/beam.svg", "sprite_bulb_point": [168, 32], "blend": "screen", "tint": "theme.light" }
+  },
+  "ui": {
+    "surface": "#FFF8EC", "ink": "#4A3324", "accent": "#3D8E9E", "on_accent": "#FFFFFF", "star": "#E9B33A", "star_empty": "#C9B8A4", "cozy": "#D9534F",
+    "insert_line": "#FFFFFF", "button_shadow_alpha": 0.18, "button_shadow_dy": 3, "disabled_alpha": 0.5,
+    "radius": { "button": 14, "chip": 17, "tile": 12 },
+    "size": { "button": [156, 44], "chip": [112, 34], "round_button": 32, "level_tile": [64, 72] },
+    "font": { "family": "Rubik", "files": { "latin": "fonts/rubik-latin-wght-normal.woff2", "cyrillic": "fonts/rubik-cyrillic-wght-normal.woff2" }, "license": "fonts/OFL.txt", "source": "npm @fontsource-variable/rubik 5.3.0", "sizes": { "chip": 13, "button": 15, "level": 24 }, "weights": [400, 700] }
+  },
+  "rare": {
+    "size": [56, 184], "spine": [56, 168], "file": "rare/{id}.svg", "silhouette": "rare/silhouette.svg",
+    "editions": [
+      { "id": "wood_1", "emblem": "leaf", "leather": "#1F5B43" },
+      { "id": "wood_2", "emblem": "acorn", "leather": "#6E3B1F" },
+      { "id": "wood_3", "emblem": "mushroom", "leather": "#7A2E2E" },
+      { "id": "wood_4", "emblem": "pine", "leather": "#4A5A1E" },
+      { "id": "study_1", "emblem": "key", "leather": "#1E2338" },
+      { "id": "study_2", "emblem": "hourglass", "leather": "#2C1F33" },
+      { "id": "study_3", "emblem": "inkwell", "leather": "#123B46" },
+      { "id": "study_4", "emblem": "glasses", "leather": "#3A1A1A" },
+      { "id": "kids_1", "emblem": "balloon", "leather": "#D9634A" },
+      { "id": "kids_2", "emblem": "rocket", "leather": "#3F8FC4" },
+      { "id": "kids_3", "emblem": "fish", "leather": "#C98A1E" },
+      { "id": "kids_4", "emblem": "boat", "leather": "#57A86B" }
+    ]
+  }
+}
