@@ -71,6 +71,8 @@ src/ tests/ tools/       код
 | `docs/STYLE.md`, эталонные ассеты, палитры | «Стиль» до штаба, потом штаб; «Стиль» — по заявкам. Claude Code эталоны **не меняет** |
 | `prototype/**`, `docs/prototype-findings.md` | «Прототипы»; после «делаем» — никто |
 | `assets/**` (кроме audio) | «Стиль»; серии из кода — Claude Code по эталону |
+| `assets/style.json` (данные стиля) | «Стиль» по заявкам; Claude Code не меняет |
+| `LICENSES.md` | штаб; строки звука — «Аудио» |
 | `assets/audio/**`, лицензии звука | «Аудио» |
 | `docs/commands.md`, `src/**`, `tests/**`, `tools/**` (кроме hooks), `package.json`, конфиги сборки, `reports/F<N>.md`, `README.md` | Claude Code |
 | `.claude/**`, `tools/hooks/**` | штаб; `.claude/settings.json` коммитит владелец |
