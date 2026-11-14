@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "geometry": {
     "thickness_u": [
       24,
@@ -52,12 +52,45 @@
   "progress": {
     "pass_star": 1
   },
+  "items": {
+    "list": [
+      {
+        "id": "globe",
+        "w_u": 32
+      },
+      {
+        "id": "cactus",
+        "w_u": 30
+      },
+      {
+        "id": "mug",
+        "w_u": 34
+      }
+    ]
+  },
+  "tray": {
+    "load_max": 0.5,
+    "load_by_hgt": [
+      0.0191,
+      0.0266,
+      0.0353,
+      0.0464,
+      0.0577
+    ],
+    "load_item": {
+      "globe": 0.0165,
+      "cactus": 0.0161,
+      "mug": 0.0112
+    },
+    "freeze_ms": 5600
+  },
   "levels": [
     {
       "id": 1,
       "theme": "wood",
       "tiers": 1,
       "books": 6,
+      "items": 0,
       "hues": 3,
       "hgt": 3,
       "goals": [
@@ -84,6 +117,7 @@
       "theme": "wood",
       "tiers": 1,
       "books": 7,
+      "items": 0,
       "hues": 4,
       "hgt": 3,
       "goals": [
@@ -110,6 +144,7 @@
       "theme": "wood",
       "tiers": 2,
       "books": 10,
+      "items": 0,
       "hues": 4,
       "hgt": 4,
       "goals": [
@@ -136,6 +171,7 @@
       "theme": "wood",
       "tiers": 2,
       "books": 10,
+      "items": 1,
       "hues": 3,
       "hgt": 4,
       "goals": [
@@ -162,6 +198,7 @@
       "theme": "wood",
       "tiers": 2,
       "books": 12,
+      "items": 1,
       "hues": 4,
       "hgt": 4,
       "goals": [
@@ -186,6 +223,7 @@
       "theme": "study",
       "tiers": 2,
       "books": 12,
+      "items": 1,
       "hues": 2,
       "hgt": 4,
       "aligned": true,
@@ -220,6 +258,7 @@
       "theme": "study",
       "tiers": 2,
       "books": 12,
+      "items": 1,
       "hues": 4,
       "hgt": 5,
       "goals": [
@@ -246,6 +285,7 @@
       "theme": "study",
       "tiers": 3,
       "books": 12,
+      "items": 2,
       "hues": 3,
       "hgt": 4,
       "aligned": true,
@@ -280,6 +320,7 @@
       "theme": "study",
       "tiers": 3,
       "books": 14,
+      "items": 2,
       "hues": 5,
       "hgt": 5,
       "goals": [
@@ -304,6 +345,7 @@
       "theme": "study",
       "tiers": 3,
       "books": 14,
+      "items": 2,
       "hues": 5,
       "hgt": 4,
       "goals": [
@@ -330,6 +372,7 @@
       "theme": "kids",
       "tiers": 3,
       "books": 14,
+      "items": 2,
       "hues": 6,
       "hgt": 5,
       "goals": [
@@ -356,6 +399,7 @@
       "theme": "kids",
       "tiers": 3,
       "books": 15,
+      "items": 3,
       "hues": 3,
       "hgt": 5,
       "aligned": true,
@@ -390,6 +434,7 @@
       "theme": "kids",
       "tiers": 3,
       "books": 16,
+      "items": 3,
       "hues": 6,
       "hgt": 5,
       "goals": [
@@ -414,6 +459,7 @@
       "theme": "kids",
       "tiers": 3,
       "books": 16,
+      "items": 3,
       "hues": 6,
       "hgt": 5,
       "goals": [
@@ -440,6 +486,7 @@
       "theme": "kids",
       "tiers": 3,
       "books": 16,
+      "items": 3,
       "hues": 3,
       "hgt": 5,
       "aligned": true,
