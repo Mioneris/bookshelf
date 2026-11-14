@@ -474,7 +474,8 @@
     "maxArchiveBytes": 30000000
   },
   "ads": {
-    "lateRewardMs": 3000
+    "lateRewardMs": 3000,
+    "skipFirstResultOfSession": true
   },
   "save": {
     "autosaveSec": 20
