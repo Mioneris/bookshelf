@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/gen/. Утверждено владельцем 14.11.2026.",
+  "version": 3,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/gen/. Утверждено владельцем 14.11.2026. v3 (14.11.2026): убраны ключи слотов лотка (R-3).",
   "geometry": {
     "ref_screen": [
       360,
@@ -27,11 +27,7 @@
     "tray": {
       "w": 336,
       "h": 192,
-      "radius": 14,
-      "rows": 2,
-      "per_row": 8,
-      "slot_step": 42,
-      "rot_deg": 6
+      "radius": 14
     },
     "in_hand": {
       "scale": 1.14,
