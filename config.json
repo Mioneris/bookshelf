@@ -65,6 +65,26 @@
       {
         "id": "mug",
         "w_u": 34
+      },
+      {
+        "id": "hourglass",
+        "w_u": 30
+      },
+      {
+        "id": "clock",
+        "w_u": 32
+      },
+      {
+        "id": "teapot",
+        "w_u": 40
+      },
+      {
+        "id": "frame",
+        "w_u": 32
+      },
+      {
+        "id": "boat",
+        "w_u": 34
       }
     ]
   },
@@ -80,7 +100,12 @@
     "load_item": {
       "globe": 0.0165,
       "cactus": 0.0161,
-      "mug": 0.0112
+      "mug": 0.0112,
+      "hourglass": 0.0161,
+      "clock": 0.0139,
+      "teapot": 0.0146,
+      "frame": 0.0148,
+      "boat": 0.0177
     },
     "freeze_ms": 5600
   },
