@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Переплёт · серый прототип</title>
+<style>
+html,body{margin:0;height:100%;background:#14121a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#game{position:fixed;inset:0}
+canvas{display:block;touch-action:none}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/4.0.0/phaser.min.js"></script>
+</head>
+<body>
+<div id="game"></div>
+<script>
+/* Переплёт · серый прототип этапа 1 (заявка R-1). Phaser 4.0.0 с cdnjs: прототип не входит в сборку игры.
+   Данные уровней и числа — приложение A docs/spec.md. */
+const DATA = {"version":1,"geometry":{"thickness_u":[24,32,40],"height_classes":5,"tier_cap_u":360,"fill_max":0.8,"hue_ranks":6,"lean_free_min_u":80,"lean_deg":12},"cozy":{"w_color":0.45,"w_height":0.35,"w_fill":0.2},"rare":{"p_by_star":{"2":0.1,"3":0.3},"pity_step":0.1,"p_cap":0.9,"double_mult":2,"editions_per_theme":4,"first_guaranteed":true},"hint":{"charges":5,"source":"reference"},"shake":{"accel_ms2":15,"peaks":3,"window_ms":600,"cooldown_ms":1500,"fall_ms":1200},"input":{"snap_ms":120,"reject_ms":250},"rewarded":{"hint_per_attempt":1,"reshake_per_attempt":1,"double_per_result":1},"progress":{"pass_star":1},"levels":[{"id":1,"theme":"wood","tiers":1,"books":6,"hues":3,"hgt":3,"goals":[{"id":"color","dir":"asc","scope":"all"}],"stars":[{"color":0.6},{"color":0.85},{"color":0.97}]},{"id":2,"theme":"wood","tiers":1,"books":7,"hues":4,"hgt":3,"goals":[{"id":"color","dir":"desc","scope":"all"}],"stars":[{"color":0.65},{"color":0.85},{"color":0.97}]},{"id":3,"theme":"wood","tiers":2,"books":10,"hues":4,"hgt":4,"goals":[{"id":"color","dir":"asc","scope":"all"}],"stars":[{"color":0.65},{"color":0.85},{"color":0.97}]},{"id":4,"theme":"wood","tiers":2,"books":10,"hues":3,"hgt":4,"goals":[{"id":"height","dir":"asc","scope":"all"}],"stars":[{"height":0.65},{"height":0.85},{"height":0.97}]},{"id":5,"theme":"wood","tiers":2,"books":12,"hues":4,"hgt":4,"goals":[{"id":"cozy"}],"stars":[{"cozy":0.62},{"cozy":0.7},{"cozy":0.78}]},{"id":6,"theme":"study","tiers":2,"books":12,"hues":2,"hgt":4,"aligned":true,"goals":[{"id":"color","dir":"asc","scope":"all"},{"id":"height","dir":"asc","scope":"tier"}],"stars":[{"color":0.65},{"color":0.9,"height":0.6},{"color":0.97,"height":0.9}]},{"id":7,"theme":"study","tiers":2,"books":12,"hues":4,"hgt":5,"goals":[{"id":"height","dir":"desc","scope":"all"}],"stars":[{"height":0.65},{"height":0.85},{"height":0.97}]},{"id":8,"theme":"study","tiers":3,"books":12,"hues":3,"hgt":4,"aligned":true,"goals":[{"id":"color","dir":"asc","scope":"all"},{"id":"height","dir":"asc","scope":"tier"}],"stars":[{"color":0.7},{"color":0.9,"height":0.6},{"color":0.97,"height":0.9}]},{"id":9,"theme":"study","tiers":3,"books":14,"hues":5,"hgt":5,"goals":[{"id":"cozy"}],"stars":[{"cozy":0.64},{"cozy":0.74},{"cozy":0.82}]},{"id":10,"theme":"study","tiers":3,"books":14,"hues":5,"hgt":4,"goals":[{"id":"color","dir":"desc","scope":"all"}],"stars":[{"color":0.7},{"color":0.88},{"color":0.97}]},{"id":11,"theme":"kids","tiers":3,"books":14,"hues":6,"hgt":5,"goals":[{"id":"color","dir":"asc","scope":"all"}],"stars":[{"color":0.7},{"color":0.88},{"color":0.97}]},{"id":12,"theme":"kids","tiers":3,"books":15,"hues":3,"hgt":5,"aligned":true,"goals":[{"id":"color","dir":"asc","scope":"all"},{"id":"height","dir":"desc","scope":"tier"}],"stars":[{"color":0.7},{"color":0.9,"height":0.65},{"color":0.97,"height":0.92}]},{"id":13,"theme":"kids","tiers":3,"books":16,"hues":6,"hgt":5,"goals":[{"id":"cozy"}],"stars":[{"cozy":0.66},{"cozy":0.75},{"cozy":0.82}]},{"id":14,"theme":"kids","tiers":3,"books":16,"hues":6,"hgt":5,"goals":[{"id":"height","dir":"asc","scope":"all"}],"stars":[{"height":0.7},{"height":0.88},{"height":0.97}]},{"id":15,"theme":"kids","tiers":3,"books":16,"hues":3,"hgt":5,"aligned":true,"goals":[{"id":"color","dir":"asc","scope":"all"},{"id":"height","dir":"asc","scope":"tier"}],"stars":[{"color":0.75},{"color":0.92,"height":0.7},{"color":0.97,"height":0.95}]}]};
+</script>
+<script>
+/* ПЕРЕПЛЁТ · прототип · ДОМЕН
+   Чистая логика без Phaser и DOM: генерация набора, оценки целей, звёзды, эталонная расстановка,
+   розыгрыш редкого. Числа приходят данными (D = приложение A docs/spec.md), здесь их нет.
+   Книга: { id, hue (0-5), hgt (0-4), w (u) }. Расстановка: tiers = массив ярусов сверху вниз,
+   ярус слева направо = массив книг. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Domain = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const EPS = 1e-9;
+
+  /* ---------- ГСЧ ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashSeed(a, b) {
+    let h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul((b | 0) + 0x7F4A7C15, 0xC2B2AE35);
+    h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12;
+    return h >>> 0;
+  }
+  function shuffle(arr, rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  // как round() в Python: .5 к чётному (так считал симулятор: 3 оттенка = ранги 0, 2, 5)
+  function roundHalfEven(x) {
+    const f = Math.floor(x), d = x - f;
+    if (d < 0.5 - EPS) return f;
+    if (d > 0.5 + EPS) return f + 1;
+    return f % 2 === 0 ? f : f + 1;
+  }
+  // count различных рангов, равномерно из 0..maxRank
+  function spreadRanks(count, maxRank) {
+    if (count <= 1) return [Math.round(maxRank / 2)];
+    const r = [];
+    for (let i = 0; i < count; i++) r.push(roundHalfEven(i * maxRank / (count - 1)));
+    return r;
+  }
+
+  /* ---------- Набор книг ---------- */
+  function genSet(level, setSeed, D) {
+    const g = D.geometry;
+    const rng = mulberry32(hashSeed(setSeed, level.id));
+    const n = level.books;
+    const hueR = spreadRanks(level.hues, g.hue_ranks - 1);
+    const hgtR = spreadRanks(level.hgt, g.height_classes - 1);
+    const limit = g.fill_max * level.tiers * g.tier_cap_u;
+    let books = null;
+    for (let attempt = 0; attempt < 300 && !books; attempt++) {
+      const hues = [], hgts = [];
+      for (let i = 0; i < n; i++) { hues.push(hueR[i % hueR.length]); hgts.push(hgtR[i % hgtR.length]); }
+      shuffle(hues, rng); shuffle(hgts, rng);
+      const cand = [];
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const w = g.thickness_u[Math.floor(rng() * g.thickness_u.length)];
+        sum += w;
+        cand.push({ id: i, hue: hues[i], hgt: hgts[i], w });
+      }
+      if (sum > limit + EPS) continue;
+      if (level.aligned) {
+        const byHue = {};
+        cand.forEach(b => { byHue[b.hue] = (byHue[b.hue] || 0) + b.w; });
+        if (Object.values(byHue).some(v => v > g.tier_cap_u + EPS)) continue;
+      }
+      books = cand;
+    }
+    if (!books) { // запасной путь, на данных spec не срабатывает
+      books = [];
+      for (let i = 0; i < n; i++) books.push({ id: i, hue: hueR[i % hueR.length], hgt: hgtR[i % hgtR.length], w: g.thickness_u[0] });
+    }
+    return books;
+  }
+
+  /* ---------- Ярусы ---------- */
+  const used = tier => tier.reduce((s, b) => s + b.w, 0);
+  const emptyTiers = n => Array.from({ length: n }, () => []);
+
+  // последовательно по ярусам: ярус заполняем, пока влезает
+  function sequentialFill(sorted, nTiers, cap) {
+    const tiers = emptyTiers(nTiers);
+    let t = 0, u = 0;
+    for (const b of sorted) {
+      if (u + b.w > cap + EPS && t < nTiers - 1) { t++; u = 0; }
+      tiers[t].push(b); u += b.w;
+    }
+    return tiers;
+  }
+  // «аккуратная» стартовая полка: по оттенку, затем по высоте
+  function neatTiers(books, nTiers, cap) {
+    const sorted = books.slice().sort((a, b) => a.hue - b.hue || a.hgt - b.hgt || a.id - b.id);
+    return sequentialFill(sorted, nTiers, cap);
+  }
+  // индекс вставки: сколько книг яруса имеют центр левее точки xu (в u от левого края яруса)
+  function insertIndexU(tier, xu) {
+    let acc = 0, idx = 0;
+    for (const b of tier) { if (acc + b.w / 2 < xu) idx++; acc += b.w; }
+    return idx;
+  }
+
+  /* ---------- Оценки ---------- */
+  function kendall(seq, key, dir) {
+    let inv = 0, pairs = 0;
+    for (let i = 0; i < seq.length; i++) {
+      for (let j = i + 1; j < seq.length; j++) {
+        const a = seq[i][key], b = seq[j][key];
+        if (a === b) continue;
+        pairs++;
+        if (dir === 'asc' ? a > b : a < b) inv++;
+      }
+    }
+    return { inv, pairs };
+  }
+  function scoreOrder(goal, tiers) {
+    const key = goal.id === 'color' ? 'hue' : 'hgt';
+    let inv = 0, pairs = 0;
+    if (goal.scope === 'tier') {
+      for (const t of tiers) { const k = kendall(t, key, goal.dir); inv += k.inv; pairs += k.pairs; }
+    } else {
+      const k = kendall([].concat(...tiers), key, goal.dir); inv = k.inv; pairs = k.pairs;
+    }
+    return { score: pairs === 0 ? 1 : 1 - inv / pairs, pairs };
+  }
+  function scoreCozy(tiers, D) {
+    const g = D.geometry, w = D.cozy;
+    let cs = 0, cn = 0, hs = 0, hn = 0;
+    for (const t of tiers) {
+      for (let i = 0; i + 1 < t.length; i++) {
+        cs += Math.abs(t[i].hue - t[i + 1].hue) / (g.hue_ranks - 1); cn++;
+        hs += Math.abs(t[i].hgt - t[i + 1].hgt) / (g.height_classes - 1); hn++;
+      }
+    }
+    const cc = cn ? 1 - cs / cn : 1, ch = hn ? 1 - hs / hn : 1;
+    const fills = tiers.map(used);
+    const cf = 1 - (Math.max(...fills) - Math.min(...fills)) / g.tier_cap_u;
+    return w.w_color * cc + w.w_height * ch + w.w_fill * cf;
+  }
+  function scoreGoal(goal, tiers, D) {
+    if (goal.id === 'cozy') return { score: scoreCozy(tiers, D), pairs: 1 };
+    return scoreOrder(goal, tiers);
+  }
+  // scores по целям уровня + звёзды (условия записей накопительные)
+  function evalLevel(level, tiers, D) {
+    const scores = {}, pairs = {};
+    for (const goal of level.goals) {
+      const r = scoreGoal(goal, tiers, D);
+      scores[goal.id] = r.score; pairs[goal.id] = r.pairs;
+    }
+    let stars = 0;
+    for (let n = 0; n < level.stars.length; n++) {
+      const ok = Object.keys(level.stars[n]).every(k => scores[k] !== undefined && scores[k] >= level.stars[n][k] - EPS);
+      if (!ok) break;
+      stars = n + 1;
+    }
+    return { scores, pairs, stars };
+  }
+  // для чипов на экране: пока лоток не пуст, «пустая» оценка (нет пар) показывается как 0, не как 100%
+  function displayEval(level, tiers, D, trayLeft) {
+    const e = evalLevel(level, tiers, D);
+    if (trayLeft > 0) {
+      const placed = tiers.reduce((s, t) => s + t.length, 0);
+      for (const goal of level.goals) {
+        if (placed < 2 || (goal.id !== 'cozy' && e.pairs[goal.id] === 0)) e.scores[goal.id] = 0;
+      }
+      e.stars = 0; // звёзды засчитываются только по полной расстановке
+    }
+    return e;
+  }
+
+  /* ---------- Эталонная расстановка (для подсказки и проверок) ---------- */
+  function climbCozy(tiers, cap, D, rng, iters) {
+    let cur = scoreCozy(tiers, D);
+    const T = tiers.length;
+    for (let it = 0; it < iters; it++) {
+      const t1 = Math.floor(rng() * T);
+      if (!tiers[t1].length) continue;
+      const i1 = Math.floor(rng() * tiers[t1].length);
+      const t2 = Math.floor(rng() * T);
+      const mode = rng() < 0.5; // перенос или обмен
+      if (mode) {
+        const b = tiers[t1][i1];
+        if (t1 !== t2 && used(tiers[t2]) + b.w > cap + EPS) continue;
+        tiers[t1].splice(i1, 1);
+        const j = Math.floor(rng() * (tiers[t2].length + 1));
+        tiers[t2].splice(j, 0, b);
+        const s = scoreCozy(tiers, D);
+        if (s >= cur - EPS) cur = s;
+        else { tiers[t2].splice(j, 1); tiers[t1].splice(i1, 0, b); }
+      } else {
+        if (!tiers[t2].length) continue;
+        const i2 = Math.floor(rng() * tiers[t2].length);
+        if (t1 === t2 && i1 === i2) continue;
+        const a = tiers[t1][i1], b = tiers[t2][i2];
+        if (t1 !== t2) {
+          if (used(tiers[t1]) - a.w + b.w > cap + EPS || used(tiers[t2]) - b.w + a.w > cap + EPS) continue;
+        }
+        tiers[t1][i1] = b; tiers[t2][i2] = a;
+        const s = scoreCozy(tiers, D);
+        if (s >= cur - EPS) cur = s;
+        else { tiers[t1][i1] = a; tiers[t2][i2] = b; }
+      }
+    }
+    return cur;
+  }
+  function cozyBest(level, books, D, seed) {
+    const cap = D.geometry.tier_cap_u, T = level.tiers;
+    const rng = mulberry32(hashSeed(seed, 777));
+    let best = null, bestS = -1;
+    for (let r = 0; r < 14; r++) {
+      let tiers;
+      if (r === 0) {
+        // по оттенку, ярусы поровну по заполнению
+        const sorted = books.slice().sort((a, b) => a.hue - b.hue || a.hgt - b.hgt || a.id - b.id);
+        const total = sorted.reduce((s, b) => s + b.w, 0), target = total / T;
+        tiers = emptyTiers(T); let t = 0, u = 0;
+        for (const b of sorted) { if (u >= target - EPS && t < T - 1) { t++; u = 0; } tiers[t].push(b); u += b.w; }
+      } else {
+        tiers = emptyTiers(T);
+        for (const b of shuffle(books.slice(), rng)) {
+          let k = 0; for (let i = 1; i < T; i++) if (used(tiers[i]) < used(tiers[k])) k = i;
+          tiers[k].push(b);
+        }
+      }
+      if (tiers.some(t => used(t) > cap + EPS)) continue;
+      const s = climbCozy(tiers, cap, D, rng, 2500);
+      if (s > bestS) { bestS = s; best = tiers.map(t => t.slice()); }
+    }
+    return best || neatTiers(books, T, cap);
+  }
+  function referenceTiers(level, books, D, seed) {
+    const ids = level.goals.map(g => g.id), cap = D.geometry.tier_cap_u;
+    if (ids.includes('cozy')) return cozyBest(level, books, D, seed);
+    if (level.aligned && level.goals.length === 2) {
+      const cg = level.goals.find(g => g.id === 'color'), hg = level.goals.find(g => g.id === 'height');
+      const hues = [...new Set(books.map(b => b.hue))].sort((a, b) => cg.dir === 'asc' ? a - b : b - a);
+      if (hues.length === level.tiers) {
+        return hues.map(h => books.filter(b => b.hue === h)
+          .sort((a, b) => (hg.dir === 'asc' ? a.hgt - b.hgt : b.hgt - a.hgt) || a.id - b.id));
+      }
+    }
+    const goal = level.goals[0];
+    const key = goal.id === 'color' ? 'hue' : 'hgt', key2 = key === 'hue' ? 'hgt' : 'hue';
+    const sgn = goal.dir === 'asc' ? 1 : -1;
+    const sorted = books.slice().sort((a, b) => sgn * (a[key] - b[key]) || (a[key2] - b[key2]) || a.id - b.id);
+    return sequentialFill(sorted, level.tiers, cap);
+  }
+
+  /* ---------- Редкие издания ---------- */
+  const THEMES = ['wood', 'study', 'kids'];
+  function editionIds(theme, D) {
+    return Array.from({ length: D.rare.editions_per_theme }, (_, i) => theme + '_' + (i + 1));
+  }
+  function allEditions(D) { return [].concat(...THEMES.map(t => editionIds(t, D))); }
+  function rareChance(stars, pity, doubled, firstRoll, D) {
+    const r = D.rare;
+    if (stars < 2) return 0;
+    if (firstRoll && r.first_guaranteed) return 1;
+    const p = (r.p_by_star[String(stars)] || 0) + pity * r.pity_step;
+    return Math.min(p * (doubled ? r.double_mult : 1), r.p_cap);
+  }
+  function pickEdition(theme, owned, rng, D) {
+    let pool = editionIds(theme, D).filter(id => !owned.includes(id));
+    if (!pool.length) pool = allEditions(D).filter(id => !owned.includes(id));
+    if (!pool.length) return null;
+    return pool[Math.floor(rng() * pool.length)];
+  }
+
+  return {
+    mulberry32, hashSeed, shuffle, roundHalfEven, spreadRanks, genSet,
+    used, emptyTiers, sequentialFill, neatTiers, insertIndexU,
+    kendall, scoreGoal, scoreCozy, evalLevel, displayEval, referenceTiers,
+    THEMES, editionIds, allEditions, rareChance, pickEdition, EPS
+  };
+});
+
+</script>
+<script>
+/* ПЕРЕПЛЁТ · серый прототип этапа 1 · Phaser 4
+   Слои: Domain (domain.js, чистая логика) → сцены (рисуют и шлют команды) → заглушки платформы.
+   Числа игры — в DATA (приложение A spec). Параметры раскладки прототипа — в P ниже. */
+(function () {
+  'use strict';
+  const M = Domain, D = DATA;
+  const W = 360, H = 640; // логическое поле; холст 720×1280, камера ×2
+
+  /* ---------- параметры прототипа (не игровые числа) ---------- */
+  const P = {
+    UNLOCK_ALL: true,            // прототип: все 15 уровней открыты (для замеров 1, 8, 15); в игре — по порядку
+    K: 320 / 360,                // пикселей на u
+    shelfX: 20, boardH: 6, tierHmax: 112, shelfZoneTop: 92, shelfZoneH: 252,
+    hgtPx: [40, 48, 56, 64, 72], // высота книги по рангу (px)
+    trayTop: 354, trayH: 194, rows2: [450, 540], rows1: [495],
+    lift: 30,                    // книга держится на 30 px выше пальца
+    bannerMs: 2000
+  };
+  const HUE_COL = [0xd1493f, 0xe8893a, 0xe3c445, 0x5aa65a, 0x4a86c8, 0x8e5bb5]; // ранги оттенка 0..5
+  const THEME = {
+    wood: { name: 'Дерево', bg: 0x2b1d14, back: 0x4a3322, board: 0x8a5a36, tray: 0x3a2a1d, accent: 0xe0b070 },
+    study: { name: 'Кабинет', bg: 0x15181f, back: 0x232833, board: 0x4a3a2c, tray: 0x1d2129, accent: 0x8fa7c9 },
+    kids: { name: 'Детская', bg: 0x3a2f4a, back: 0x5a4a72, board: 0xd98e5c, tray: 0x48396a, accent: 0xffd36b }
+  };
+  const GOAL_NAME = { color: 'Цвет', height: 'Высота', cozy: 'Уют' };
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const randSeed = () => (Math.random() * 2147483647) | 0;
+
+  /* ---------- состояние в памяти (Web Storage в проекте запрещён) ---------- */
+  const S = {
+    levels: {}, owned: [], pity: 0, rolls: 0, seenGoals: [], tutorialDone: false,
+    attempts: [], misses: {}, sessionStart: 0, results: 0,
+    chainStart: null, chainN: 0, chainMs: 0, lastChain: null
+  };
+  const fmt = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  /* ---------- датчик тряски (дополнение к кнопке) ---------- */
+  const Sensor = {
+    state: 'не запрашивался', n: 0, max: 0, shakes: 0, perm: '—', handler: null,
+    peaks: [], above: false, lastFire: -1e9, started: false,
+    start() {
+      if (this.started) return; this.started = true;
+      if (typeof DeviceMotionEvent === 'undefined') { this.state = 'DeviceMotion не поддерживается'; return; }
+      try { window.addEventListener('devicemotion', e => this.onMotion(e)); this.state = 'ждём события'; }
+      catch (err) { this.state = 'ошибка: ' + err; }
+    },
+    async ask() { // iOS: разрешение только из касания; остальные — сразу
+      try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          this.perm = await DeviceMotionEvent.requestPermission();
+        } else this.perm = 'не требуется';
+      } catch (err) { this.perm = 'ошибка: ' + ((err && err.name) || err); }
+      this.start();
+    },
+    onMotion(e) {
+      let m = null; const a = e.acceleration, g = e.accelerationIncludingGravity;
+      if (a && a.x != null) m = Math.hypot(a.x, a.y, a.z);
+      else if (g && g.x != null) m = Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81);
+      if (m == null) return;
+      this.n++; this.state = 'события идут'; if (m > this.max) this.max = m;
+      const now = performance.now(), hi = m >= D.shake.accel_ms2;
+      if (hi && !this.above) this.peaks.push(now);
+      this.above = hi;
+      this.peaks = this.peaks.filter(t => now - t <= D.shake.window_ms);
+      if (this.peaks.length >= D.shake.peaks && now - this.lastFire > D.shake.cooldown_ms) {
+        this.lastFire = now; this.peaks = []; this.shakes++;
+        if (this.handler) this.handler();
+      }
+    }
+  };
+
+  /* ---------- UI-помощники ---------- */
+  function T(sc, x, y, s, size, color, o) {
+    return sc.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: size + 'px', color: color || '#ffffff', resolution: 2 }, o || {}));
+  }
+  function setupCam(sc) { const c = sc.cameras.main; c.setZoom(2); c.centerOn(W / 2, H / 2); sc.guardUntil = 0; sc.modalActive = false; }
+  function wp(sc, p) { return sc.cameras.main.getWorldPoint(p.x, p.y); }
+  function drawStar(g, cx, cy, r, color, alpha) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr }); }
+    g.fillStyle(color, alpha == null ? 1 : alpha); g.fillPoints(pts, true);
+  }
+  function Btn(sc, x, y, w, h, label, onTap, o) {
+    o = o || {};
+    const c = sc.add.container(x, y).setDepth(o.depth || 10);
+    const bg = sc.add.graphics();
+    const txt = T(sc, 0, 0, label, o.size || 14, '#ffffff', { align: 'center' }).setOrigin(0.5);
+    const zone = sc.add.zone(0, 0, w, h).setInteractive();
+    c.add([bg, txt, zone]);
+    c.enabled = true; c.fill = o.fill || 0x4a6fa5; c.txt = txt;
+    c.redraw = () => {
+      bg.clear(); bg.fillStyle(c.enabled ? c.fill : 0x55505a, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
+      bg.lineStyle(2, 0xffffff, c.enabled ? 0.35 : 0.12); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 10);
+      txt.setAlpha(c.enabled ? 1 : 0.45);
+    };
+    c.setEnabled = v => { c.enabled = v; c.redraw(); return c; };
+    c.setLabel = s => { txt.setText(s); return c; };
+    c.setFill = f => { c.fill = f; c.redraw(); return c; };
+    c.pulse = on => {
+      if (c._pt) { c._pt.stop(); c._pt = null; c.setScale(1); }
+      if (on) c._pt = sc.tweens.add({ targets: c, scale: 1.07, duration: 480, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return c;
+    };
+    let down = false;
+    zone.on('pointerdown', () => { down = true; });
+    zone.on('pointerout', () => { down = false; });
+    zone.on('pointerup', () => {
+      if (!down) return; down = false;
+      if (!c.enabled || !c.visible) return;
+      if (sc.time.now < (sc.guardUntil || 0)) return;          // InputGuard 300 мс после рекламы
+      if (!o.modal && sc.modalActive) return;
+      onTap(c);
+    });
+    c.redraw();
+    return c;
+  }
+  function toast(sc, msg, y) {
+    const t = T(sc, W / 2, y || 300, msg, 16, '#ffffff', { backgroundColor: '#000000cc', padding: { x: 12, y: 7 }, align: 'center' }).setOrigin(0.5).setDepth(900);
+    sc.tweens.add({ targets: t, alpha: 0, y: (y || 300) - 24, delay: 1000, duration: 500, onComplete: () => t.destroy() });
+  }
+  function openModal(sc, o) { // o: title, lines[], buttons[{label, fill, fn}], h
+    sc.modalActive = true; sc.modalT0 = Date.now();
+    const items = [], ph = o.h || 200, pw = 300;
+    const block = sc.add.rectangle(W / 2, H / 2, W + 60, H + 60, 0x000000, 0.7).setDepth(1000).setInteractive();
+    const panel = sc.add.graphics().setDepth(1001);
+    panel.fillStyle(0x2a2630, 1); panel.fillRoundedRect(W / 2 - pw / 2, H / 2 - ph / 2, pw, ph, 14);
+    panel.lineStyle(2, 0x6b6475, 1); panel.strokeRoundedRect(W / 2 - pw / 2, H / 2 - ph / 2, pw, ph, 14);
+    items.push(block, panel);
+    let y = H / 2 - ph / 2 + 22;
+    if (o.title) { items.push(T(sc, W / 2, y, o.title, 18, '#ffffff', { align: 'center' }).setOrigin(0.5, 0).setDepth(1002)); y += 32; }
+    (o.lines || []).forEach(l => { items.push(T(sc, W / 2, y, l, 13, '#c9c3d4', { align: 'center', wordWrap: { width: pw - 30 } }).setOrigin(0.5, 0).setDepth(1002)); y += 20; });
+    y += 6;
+    const close = () => {
+      items.forEach(i => i.destroy()); sc.modalActive = false; sc.guardUntil = sc.time.now + 300;
+      if (sc.onModalClosed) sc.onModalClosed(Date.now() - sc.modalT0);
+    };
+    (o.buttons || []).forEach((b, i) => {
+      const btn = Btn(sc, W / 2, y + 20 + i * 46, pw - 40, 38, b.label, () => { close(); if (b.fn) b.fn(); }, { fill: b.fill || 0x4a6fa5, depth: 1003, modal: true, size: 14 });
+      items.push(btn);
+    });
+    return { close };
+  }
+
+  /* ---------- заглушки платформы: реклама ---------- */
+  const Plat = {
+    // rewarded: исходы «просмотрено / закрыто раньше / недоступно» (2.2.5: награда только за «просмотрено»)
+    rewarded(sc, what, onReward) {
+      openModal(sc, {
+        title: 'Здесь rewarded', lines: ['Награда: ' + what, 'Выбери исход заглушки'], h: 270,
+        buttons: [
+          { label: 'Просмотрено → награда', fill: 0x3f8f55, fn: () => onReward() },
+          { label: 'Закрыто раньше → без награды', fill: 0x8f6a3f, fn: () => toast(sc, 'Реклама закрыта: награды нет') },
+          { label: 'Недоступно', fill: 0x7a4040, fn: () => toast(sc, 'Реклама недоступна') }
+        ]
+      });
+    },
+    // interstitial: не на первом результате сессии; свои таймеры не держим (частоту решает SDK)
+    interstitial(sc, place, then) {
+      if (S.results < 2) { then(); return; }
+      openModal(sc, { title: 'Здесь interstitial', lines: ['Место: ' + place], h: 150, buttons: [{ label: 'Закрыть рекламу', fn: then }] });
+    }
+  };
+
+  /* ---------- раскладка ---------- */
+  function layout(L) {
+    const tierH = Math.min(P.tierHmax, Math.floor(P.shelfZoneH / L.tiers));
+    const top = P.shelfZoneTop + Math.floor((P.shelfZoneH - tierH * L.tiers) / 2);
+    return { tierH, top, bandTop: i => top + tierH * i, bottom: i => top + tierH * (i + 1), base: i => top + tierH * (i + 1) - P.boardH };
+  }
+  function traySlots(n) {
+    const rows = n <= 8 ? 1 : 2, per = rows === 1 ? n : Math.ceil(n / 2), sw = Math.min(46, 330 / per);
+    const ys = rows === 1 ? P.rows1 : P.rows2, out = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < per && out.length < n; c++) out.push({ x: W / 2 - per * sw / 2 + sw * (c + 0.5), y: ys[r] });
+    return out;
+  }
+  function drawBook(g, b) {
+    const w = b.w * P.K, h = P.hgtPx[b.hgt];
+    g.clear();
+    g.fillStyle(HUE_COL[b.hue], 1); g.fillRoundedRect(-w / 2, -h, w, h, 3);
+    g.fillStyle(0x000000, 0.22); g.fillRect(-w / 2, -h + 7, w, 3); g.fillRect(-w / 2, -10, w, 3);
+    g.fillStyle(0xffffff, 0.2); g.fillRect(-w / 2 + 2, -h + 3, 2, h - 6);
+    g.lineStyle(1, 0x000000, 0.5); g.strokeRoundedRect(-w / 2, -h, w, h, 3);
+  }
+  function drawGoalIcon(g, goal, cx, cy) {
+    if (goal.id === 'color') {
+      const idx = goal.dir === 'asc' ? [0, 2, 3, 5] : [5, 3, 2, 0];
+      idx.forEach((c, i) => { g.fillStyle(HUE_COL[c], 1); g.fillRect(cx - 10 + i * 5.2, cy - 9, 4.6, 18); });
+    } else if (goal.id === 'height') {
+      const hs = goal.dir === 'asc' ? [6, 10, 14, 18] : [18, 14, 10, 6];
+      hs.forEach((h, i) => { g.fillStyle(0xd9d2c3, 1); g.fillRect(cx - 10 + i * 5.2, cy + 9 - h, 4.6, h); });
+    } else { // уют: домик
+      g.fillStyle(0xf3c98b, 1); g.fillTriangle(cx - 11, cy - 1, cx, cy - 11, cx + 11, cy - 1);
+      g.fillStyle(0xd9a46b, 1); g.fillRect(cx - 8, cy - 1, 16, 11);
+      g.fillStyle(0x6b4a2b, 1); g.fillRect(cx - 2, cy + 3, 4, 7);
+    }
+  }
+
+  /* =====================================================================
+     Boot
+     ===================================================================== */
+  class BootScene extends Phaser.Scene {
+    constructor() { super('Boot'); }
+    create() { Sensor.start(); this.scene.start('Game', { level: 1 }); }
+  }
+
+  /* =====================================================================
+     Game
+     ===================================================================== */
+  class GameScene extends Phaser.Scene {
+    constructor() { super('Game'); }
+    init(d) {
+      this.levelId = d.level; this.retry = !!d.retry; this.chain = !!d.chain;
+      this.setSeed = d.seed != null ? d.seed : randSeed();
+      if (!d.chain && !d.retry) { S.chainStart = null; }
+    }
+    create() {
+      setupCam(this);
+      this.L = D.levels.find(l => l.id === this.levelId);
+      this.th = THEME[this.L.theme]; this.geom = layout(this.L);
+      this.cap = D.geometry.tier_cap_u;
+      this.tut = !S.tutorialDone && this.L.id === 1;
+      this.phase = 'ready'; this.drag = null; this.pausedTotal = 0; this.t0 = 0; this.via = '—';
+      this.adHintUsed = false; this.adReshakeUsed = false;
+
+      this.add.rectangle(W / 2, H / 2, W + 400, H + 800, this.th.bg).setDepth(-10);
+      this.drawStatic();
+      this.guides = this.add.graphics().setDepth(50);
+      this.hand = this.add.graphics().setDepth(60).setVisible(false);
+      this.setupChips();
+      this.buildBooks(this.setSeed);
+      this.setupButtons();
+      this.input.on('pointerdown', p => this.onDown(p));
+      this.input.on('pointermove', p => this.onMove(p));
+      this.input.on('pointerup', p => this.onUp(p));
+      this.input.on('pointerupoutside', p => this.onUp(p));
+      this.onModalClosed = ms => { this.pausedTotal += ms; };
+      Sensor.handler = () => { if (this.phase === 'ready' && !this.modalActive) this.startShake('тряска'); };
+      this.events.once('shutdown', () => { Sensor.handler = null; });
+      window.__dbg = { scene: this, S, M, D, P, Sensor };
+
+      this.updateAll();
+      if (this.retry) this.startRetry(); else this.enterReady();
+    }
+
+    /* ----- статическая сцена ----- */
+    drawStatic() {
+      const th = this.th, L = this.L, g = this.geom;
+      this.tierG = [];
+      for (let i = 0; i < L.tiers; i++) {
+        const t = this.add.graphics().setDepth(0);
+        t.fillStyle(th.back, 1); t.fillRect(P.shelfX - 8, g.bandTop(i), 336, g.tierH - P.boardH);
+        t.fillStyle(0x000000, 0.18); t.fillRect(P.shelfX - 8, g.bandTop(i), 336, 5);
+        t.fillStyle(th.board, 1); t.fillRect(P.shelfX - 12, g.bottom(i) - P.boardH, 344, P.boardH);
+        t.fillStyle(0x000000, 0.25); t.fillRect(P.shelfX - 12, g.bottom(i) - 2, 344, 2);
+        this.tierG.push(t);
+      }
+      const side = this.add.graphics().setDepth(0);
+      side.fillStyle(th.board, 1);
+      side.fillRect(P.shelfX - 14, g.top, 6, g.tierH * L.tiers); side.fillRect(P.shelfX + 328, g.top, 6, g.tierH * L.tiers);
+      const tray = this.add.graphics().setDepth(1);
+      tray.fillStyle(th.tray, 0.95); tray.fillRoundedRect(10, P.trayTop, 340, P.trayH, 12);
+      tray.lineStyle(2, 0xffffff, 0.08); tray.strokeRoundedRect(10, P.trayTop, 340, P.trayH, 12);
+      const head = this.add.graphics().setDepth(1);
+      head.fillStyle(0x000000, 0.25); head.fillRect(0, 0, W, 40);
+      this.titleTxt = T(this, 52, 20, 'Ур. ' + L.id + ' · ' + th.name, 14, '#f0e8d8').setOrigin(0, 0.5).setDepth(5);
+      this.starG = this.add.graphics().setDepth(5);
+      // лампа
+      this.lamp = this.add.graphics({ x: 332, y: 0 }).setDepth(6);
+      this.lamp.lineStyle(1.5, 0xcfc6b0, 1); this.lamp.lineBetween(0, 0, 0, 20);
+      this.lamp.fillStyle(0xe8c070, 1); this.lamp.fillTriangle(-13, 34, 13, 34, 0, 18);
+      this.lamp.fillStyle(0xfff0b0, 0.9); this.lamp.fillCircle(0, 36, 4);
+      this.tweens.add({ targets: this.lamp, angle: { from: -6, to: 6 }, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+
+    /* ----- чипы целей ----- */
+    setupChips() {
+      const goals = this.L.goals, one = goals.length === 1;
+      this.chips = goals.map((goal, i) => {
+        const x = one ? 12 : (i === 0 ? 12 : 184), w = one ? 336 : 164, y = 46, h = 36;
+        const c = this.add.container(x, y).setDepth(5);
+        const g = this.add.graphics(); const txt = T(this, w - 8, h / 2, '0%', 14, '#ffffff').setOrigin(1, 0.5);
+        c.add([g, txt]);
+        return { goal, c, g, txt, x, w, h };
+      });
+    }
+    drawChips() {
+      const ev = this.ev;
+      this.chips.forEach(ch => {
+        const { goal, g, txt, w, h } = ch, sc = ev.scores[goal.id] || 0;
+        g.clear();
+        g.fillStyle(0x000000, 0.35); g.fillRoundedRect(0, 0, w, h, 8);
+        drawGoalIcon(g, goal, 20, h / 2);
+        const bx = 38, bw = w - 38 - 54, by = h / 2 - 4;
+        g.fillStyle(0xffffff, 0.12); g.fillRoundedRect(bx, by, bw, 8, 4);
+        g.fillStyle(this.th.accent, 1); g.fillRoundedRect(bx, by, Math.max(2, bw * Math.min(1, sc)), 8, 4);
+        this.L.stars.forEach((req, n) => { // засечка порога звезды n+1: золотая, когда достигнута
+          const thr = req[goal.id]; if (thr == null) return;
+          g.fillStyle(sc >= thr - M.EPS ? 0xffd54a : 0xffffff, sc >= thr - M.EPS ? 1 : 0.55);
+          g.fillRect(bx + bw * thr - 1.25, by - 5, 2.5, 18);
+        });
+        txt.setText(Math.round(sc * 100) + '%');
+      });
+    }
+    drawStars() {
+      const g = this.starG; g.clear();
+      for (let i = 0; i < 3; i++) drawStar(g, 214 + i * 24, 20, 9, i < this.ev.stars ? 0xffd54a : 0x4a4550, 1);
+    }
+    flashChips() {
+      const bad = this.chips.filter(ch => (this.ev.scores[ch.goal.id] || 0) < (this.L.stars[0][ch.goal.id] != null ? this.L.stars[0][ch.goal.id] - M.EPS : 2));
+      (bad.length ? bad : this.chips).forEach(ch => this.tweens.add({ targets: ch.c, alpha: 0.25, duration: 130, yoyo: true, repeat: 3 }));
+    }
+
+    /* ----- кнопки ----- */
+    setupButtons() {
+      this.pauseBtn = Btn(this, 26, 20, 30, 28, 'II', () => this.pause(), { size: 14, fill: 0x3d3945 });
+      this.mainBtn = Btn(this, 180, 594, 116, 46, 'Встряхнуть', () => this.onMain(), { size: 15, fill: 0x3f8f55 });
+      this.hintBtn = Btn(this, 62, 594, 100, 46, 'Реклама:\nподсказка', () => {
+        if (this.phase !== 'play' || this.adHintUsed) return;
+        Plat.rewarded(this, 'подсказка слотов (' + D.hint.charges + ' книг)', () => {
+          this.adHintUsed = true; this.hintLeft = D.hint.charges; this.hintBtn.setEnabled(false);
+          toast(this, 'Подсказка: следующие ' + D.hint.charges + ' книг');
+        });
+      }, { size: 11, fill: 0x6a4f9a });
+      this.reshakeBtn = Btn(this, 298, 594, 100, 46, 'Реклама:\nещё встряска', () => {
+        if (this.phase !== 'play' || this.adReshakeUsed) return;
+        Plat.rewarded(this, 'новая встряска (новый набор)', () => { this.adReshakeUsed = true; this.reshake(); });
+      }, { size: 11, fill: 0x6a4f9a });
+      this.hintBtn.setVisible(false); this.reshakeBtn.setVisible(false);
+    }
+    updateButtons() {
+      const play = this.phase === 'play';
+      this.hintBtn.setVisible(play && !this.tut).setEnabled(!this.adHintUsed);
+      this.reshakeBtn.setVisible(play && !this.tut).setEnabled(!this.adReshakeUsed);
+      if (this.phase === 'ready') { this.mainBtn.setLabel('Встряхнуть').setFill(0x3f8f55).setEnabled(true).pulse(true); this.mainBtn.setVisible(true); }
+      else if (play) {
+        const ready = this.trayLeft() === 0 && !this.drag;
+        this.mainBtn.setLabel('Готово').setFill(0x3f8f55).setEnabled(ready).pulse(ready);
+        this.mainBtn.setVisible(true);
+      } else this.mainBtn.pulse(false).setVisible(false);
+    }
+    onMain() {
+      if (this.phase === 'ready') this.startShake('кнопка');
+      else if (this.phase === 'play') this.onDone();
+    }
+    pause() {
+      if (this.drag || this.phase === 'falling') return;
+      openModal(this, {
+        title: 'Пауза', h: 230,
+        buttons: [
+          { label: 'Продолжить' },
+          { label: 'Заново (тот же набор)', fn: () => this.scene.restart({ level: this.levelId, seed: this.setSeed, retry: true, chain: this.chain }) },
+          { label: 'В меню', fn: () => Plat.interstitial(this, 'ad_pause_menu', () => this.scene.start('Menu')) }
+        ]
+      });
+    }
+
+    /* ----- набор книг ----- */
+    buildBooks(seed) {
+      if (this.nodes) Object.values(this.nodes).forEach(n => n.destroy());
+      this.setSeed = seed;
+      this.books = M.genSet(this.L, seed, D);
+      this.byId = {}; this.nodes = {};
+      this.books.forEach(b => { this.byId[b.id] = b; });
+      this.tiers = M.neatTiers(this.books, this.L.tiers, this.cap);
+      // слоты лотка: фиксированные места, случайный поворот (order_seed)
+      const rng = M.mulberry32(M.hashSeed(seed, 99));
+      const slots = traySlots(this.books.length);
+      this.slotPos = slots.map(s => ({ x: s.x + (rng() - 0.5) * 4, y: s.y, rot: (rng() - 0.5) * 10 }));
+      const order = M.shuffle(this.books.map(b => b.id), rng);
+      this.slotOf = {}; order.forEach((id, i) => { this.slotOf[id] = i; });
+      this.books.forEach(b => {
+        const g = this.add.graphics().setDepth(5); drawBook(g, b);
+        this.nodes[b.id] = g;
+      });
+      this.tiers.forEach((_, ti) => this.relayoutTier(ti, false));
+      this.ref = null; this.refPos = null;
+      this.hintLeft = 0; this.hinted = new Set(); this.hintFor = null;
+    }
+    trayLeft() { return this.books.length - this.tiers.reduce((s, t) => s + t.length, 0); }
+    findTier(id) {
+      for (let ti = 0; ti < this.tiers.length; ti++) { const idx = this.tiers[ti].findIndex(b => b.id === id); if (idx >= 0) return { ti, idx }; }
+      return null;
+    }
+    shelfPos(ti, idx) {
+      const row = this.tiers[ti]; let u = 0; for (let i = 0; i < idx; i++) u += row[i].w;
+      return { x: P.shelfX + (u + row[idx].w / 2) * P.K, y: this.geom.base(ti) };
+    }
+    relayoutTier(ti, animate) {
+      this.tiers[ti].forEach((b, idx) => {
+        const p = this.shelfPos(ti, idx), n = this.nodes[b.id];
+        this.tweens.killTweensOf(n); n.setDepth(5); n.setScale(1);
+        if (animate) this.tweens.add({ targets: n, x: p.x, y: p.y, angle: 0, duration: D.input.snap_ms, ease: 'Quad.easeOut' });
+        else { n.setPosition(p.x, p.y); n.angle = 0; }
+      });
+    }
+    toTray(id, dur, ease) {
+      const n = this.nodes[id], s = this.slotPos[this.slotOf[id]];
+      this.tweens.killTweensOf(n); n.setDepth(5); n.setScale(1);
+      this.tweens.add({ targets: n, x: s.x, y: s.y, angle: s.rot, duration: dur, ease: ease || 'Quad.easeOut' });
+    }
+    setAllToTray() {
+      this.tiers = M.emptyTiers(this.L.tiers);
+      this.books.forEach(b => { const s = this.slotPos[this.slotOf[b.id]], n = this.nodes[b.id]; n.setPosition(s.x, s.y); n.angle = s.rot; });
+    }
+
+    /* ----- фазы ----- */
+    enterReady() {
+      this.phase = 'ready';
+      if (this.tut) {
+        if (!S.seenGoals.includes('color')) S.seenGoals.push('color');
+        this.showHandAt(this.mainBtn.x, this.mainBtn.y, null);
+      } else {
+        const msgs = [];
+        this.L.goals.forEach(g => { if (!S.seenGoals.includes(g.id)) { S.seenGoals.push(g.id); msgs.push(GOAL_NAME[g.id]); } });
+        if (this.L.aligned && !S.seenGoals.includes('aligned')) { S.seenGoals.push('aligned'); msgs.push('Один оттенок — один ярус'); }
+        if (msgs.length) this.showBanner(msgs);
+      }
+      this.updateButtons();
+    }
+    showBanner(msgs) {
+      const t = T(this, W / 2, 120, msgs.join('\n'), 20, '#ffffff', { backgroundColor: '#000000cc', padding: { x: 16, y: 10 }, align: 'center' }).setOrigin(0.5).setDepth(800);
+      this.tweens.add({ targets: t, alpha: 0, delay: P.bannerMs, duration: 400, onComplete: () => t.destroy() });
+    }
+    startRetry() { // «Ещё раз»: те же книги в лотке в том же порядке, без встряски
+      this.setAllToTray();
+      this.books.forEach(b => { const n = this.nodes[b.id]; n.setAlpha(0); this.tweens.add({ targets: n, alpha: 1, duration: 250 }); });
+      this.phase = 'play'; this.t0 = Date.now(); this.via = 'повтор';
+      this.updateAll(); this.afterPlayStart();
+    }
+    startShake(via) {
+      if (this.phase !== 'ready') return;
+      this.phase = 'asking'; this.updateButtons(); this.hideHand();
+      Sensor.ask().then(() => this.doShake(via));
+    }
+    doShake(via, reshake) {
+      this.phase = 'falling'; this.via = via;
+      if (!reshake) { this.t0 = Date.now(); this.pausedTotal = 0; this.adHintUsed = false; this.adReshakeUsed = false; }
+      if (!S.sessionStart) S.sessionStart = Date.now();
+      if (!S.chainStart) { S.chainStart = Date.now(); S.chainN = 0; S.chainMs = 0; }
+      this.updateButtons();
+      const fall = D.shake.fall_ms, rng = Math.random;
+      // лампа и ярусы дрожат; физика (Matter) в реальной игре только здесь, в прототипе — твины
+      this.tweens.add({ targets: this.lamp, angle: { from: -22, to: 22 }, duration: 180, yoyo: true, repeat: 5, ease: 'Sine.easeInOut' });
+      this.tierG.forEach(t => this.tweens.add({ targets: t, x: { from: -3, to: 3 }, duration: 55, yoyo: true, repeat: 11, onComplete: () => { t.x = 0; } }));
+      this.books.forEach(b => {
+        const n = this.nodes[b.id], s = this.slotPos[this.slotOf[b.id]], delay = rng() * 220, dur = fall - 220;
+        this.tweens.add({ targets: n, x: s.x, duration: dur, delay, ease: 'Cubic.easeOut' });
+        this.tweens.add({ targets: n, y: s.y, duration: dur, delay, ease: 'Bounce.easeOut' });
+        this.tweens.add({ targets: n, angle: s.rot, duration: dur * 0.6, delay, ease: 'Back.easeOut' });
+      });
+      this.tiers = M.emptyTiers(this.L.tiers);
+      this.updateAll();
+      this.time.delayedCall(fall + 120, () => { if (this.phase !== 'falling') return; this.phase = 'play'; this.afterPlayStart(); this.updateAll(); });
+    }
+    afterPlayStart() {
+      this.updateButtons();
+      if (this.tut) this.refreshHand();
+    }
+    reshake() { // rewarded: новый набор, лоток заново
+      if (this.phase !== 'play') return;
+      this.phase = 'falling'; this.updateButtons(); this.hideHand();
+      Object.values(this.nodes).forEach(n => this.tweens.add({ targets: n, alpha: 0, duration: 200 }));
+      this.time.delayedCall(220, () => {
+        this.buildBooks(randSeed());
+        Object.values(this.nodes).forEach(n => n.setAlpha(1));
+        this.adReshakeUsed = true;
+        this.doShake('реклама', true);
+      });
+    }
+
+    /* ----- счёт ----- */
+    updateAll() {
+      if (this.phase === 'ready' || this.phase === 'asking') { // до встряски оценок нет
+        const z = {}; this.L.goals.forEach(g => { z[g.id] = 0; });
+        this.ev = { scores: z, pairs: {}, stars: 0 };
+      } else this.ev = M.displayEval(this.L, this.tiers, D, this.trayLeft());
+      this.drawChips(); this.drawStars();
+      if (this.phase === 'play') this.updateButtons();
+    }
+    elapsed() { return Date.now() - this.t0 - this.pausedTotal; }
+    onDone() {
+      if (this.trayLeft() !== 0 || this.drag) return;
+      const ev = M.evalLevel(this.L, this.tiers, D);
+      if (ev.stars < D.progress.pass_star) {
+        S.misses[this.L.id] = (S.misses[this.L.id] || 0) + 1;
+        this.ev = M.displayEval(this.L, this.tiers, D, 0);
+        toast(this, 'Ещё чуть-чуть', 330); this.flashChips();
+        return;
+      }
+      const ms = this.elapsed();
+      S.attempts.push({ level: this.L.id, ms, stars: ev.stars, via: this.via, at: Date.now() });
+      S.levels[this.L.id] = Math.max(S.levels[this.L.id] || 0, ev.stars);
+      if (this.L.id === 1) S.tutorialDone = true;
+      this.scene.start('Result', { level: this.L.id, ev, seed: this.setSeed, ms, chain: true });
+    }
+
+    /* ----- эталон и подсказка ----- */
+    ensureRef() {
+      if (this.ref) return;
+      this.ref = M.referenceTiers(this.L, this.books, D, this.setSeed);
+      this.refPos = {}; this.ref.forEach((t, ti) => t.forEach((b, pos) => { this.refPos[b.id] = { ti, pos }; }));
+    }
+    hintSlot(id) {
+      this.ensureRef();
+      const rp = this.refPos[id], row = this.tiers[rp.ti];
+      let idx = 0, u = 0;
+      const key = r => r.ti * 1000 + r.pos, mine = key(rp);
+      row.forEach(b => { if (b.id !== id && key(this.refPos[b.id]) < mine) idx++; });
+      for (let i = 0; i < idx && i < row.length; i++) u += row[i].w;
+      return { ti: rp.ti, idx, x: P.shelfX + u * P.K, y: this.geom.base(rp.ti) };
+    }
+    nextTutBook() { // первая в порядке чтения книга, которая ещё в лотке
+      this.ensureRef();
+      for (const t of this.ref) for (const b of t) if (!this.findTier(b.id)) return b.id;
+      return null;
+    }
+
+    /* ----- рука-подсказка (обучение, ур. 1) ----- */
+    hideHand() { if (this.handTween) { this.handTween.stop(); this.handTween = null; } this.hand.setVisible(false); }
+    showHandAt(sx, sy, target) {
+      this.hideHand();
+      const h = this.hand; h.clear();
+      h.fillStyle(0xffffff, 0.8); h.fillCircle(0, 0, 13); h.lineStyle(3, 0x3f8f55, 1); h.strokeCircle(0, 0, 13);
+      h.setPosition(sx, sy).setVisible(true);
+      if (target) this.handTween = this.tweens.add({ targets: h, x: { from: sx, to: target.x }, y: { from: sy, to: target.y }, duration: 900, hold: 450, repeat: -1, repeatDelay: 250, ease: 'Sine.easeInOut' });
+      else this.handTween = this.tweens.add({ targets: h, scale: { from: 1, to: 0.7 }, duration: 450, yoyo: true, repeat: -1 });
+    }
+    refreshHand() {
+      if (!this.tut || this.phase !== 'play' || this.drag) { if (this.tut && this.phase === 'play') this.hideHand(); return; }
+      this.drawGuides();
+      const id = this.nextTutBook();
+      if (id == null) { this.hideHand(); return; }
+      const n = this.nodes[id], b = this.byId[id], s = this.hintSlot(id);
+      this.showHandAt(n.x, n.y - P.hgtPx[b.hgt] / 2, { x: s.x + b.w * P.K / 2, y: s.y - P.hgtPx[b.hgt] / 2 });
+    }
+
+    /* ----- ввод: перетаскивание ----- */
+    hitBook(x, y) {
+      let best = null, bd = 1e9;
+      for (const b of this.books) {
+        const n = this.nodes[b.id], w = b.w * P.K, h = P.hgtPx[b.hgt];
+        if (x < n.x - w / 2 - 4 || x > n.x + w / 2 + 4 || y < n.y - h - 4 || y > n.y + 3) continue;
+        const d = Math.abs(x - n.x); if (d < bd) { bd = d; best = b.id; }
+      }
+      return best;
+    }
+    tierAt(cx, cy) {
+      if (cx < 6 || cx > W - 6) return -1;
+      const g = this.geom;
+      for (let i = 0; i < this.L.tiers; i++) {
+        const top = g.bandTop(i) - (i === 0 ? 24 : 0), bot = g.bottom(i) + (i === this.L.tiers - 1 ? 8 : 0);
+        if (cy >= top && cy < bot) return i;
+      }
+      return -1;
+    }
+    onDown(p) {
+      if (this.modalActive || this.phase !== 'play' || this.drag || this.time.now < this.guardUntil) return;
+      const pt = wp(this, p), id = this.hitBook(pt.x, pt.y);
+      if (id == null) return;
+      const f = this.findTier(id);
+      let from = { t: 'tray' };
+      if (f) { from = { t: 'tier', ti: f.ti, idx: f.idx }; this.tiers[f.ti].splice(f.idx, 1); this.relayoutTier(f.ti, true); }
+      const n = this.nodes[id]; this.tweens.killTweensOf(n); n.setDepth(100); n.setScale(1.1); n.angle = 0;
+      this.drag = { id, pid: p.id, from, hover: -1, idx: 0 };
+      if (this.tut) this.hideHand();
+      this.hintFor = null;
+      if (this.tut || this.hinted.has(id)) this.hintFor = id;
+      else if (this.hintLeft > 0) { this.hintLeft--; this.hinted.add(id); this.hintFor = id; }
+      this.moveDrag(pt);
+      this.updateAll();
+    }
+    onMove(p) {
+      if (!this.drag || p.id !== this.drag.pid) return;
+      this.moveDrag(wp(this, p));
+    }
+    moveDrag(pt) {
+      const d = this.drag, b = this.byId[d.id], n = this.nodes[d.id], h = P.hgtPx[b.hgt];
+      n.setPosition(Math.max(10, Math.min(W - 10, pt.x)), pt.y - P.lift + h / 2);
+      const cx = n.x, cy = n.y - h / 2;
+      d.hover = this.tierAt(cx, cy);
+      if (d.hover >= 0) d.idx = M.insertIndexU(this.tiers[d.hover], (cx - P.shelfX) / P.K);
+      this.drawGuides();
+    }
+    drawGuides() {
+      const g = this.guides; g.clear();
+      const d = this.drag, geo = this.geom;
+      let hintId = null;
+      if (d) { if (this.hintFor === d.id) hintId = d.id; }
+      else if (this.tut && this.phase === 'play') hintId = this.nextTutBook();
+      if (d && d.hover >= 0 && M.used(this.tiers[d.hover]) + this.byId[d.id].w <= this.cap + M.EPS) {
+        let u = 0; for (let i = 0; i < d.idx; i++) u += this.tiers[d.hover][i].w;
+        g.fillStyle(0xffffff, 0.08); g.fillRect(P.shelfX - 8, geo.bandTop(d.hover), 336, geo.tierH - P.boardH);
+        g.fillStyle(0xffffff, 0.7); g.fillRect(P.shelfX + u * P.K - 1, geo.base(d.hover) - 78, 2, 78);
+      }
+      if (hintId != null) {
+        const s = this.hintSlot(hintId);
+        g.fillStyle(0xffd54a, 0.16); g.fillRect(P.shelfX - 8, geo.bandTop(s.ti), 336, geo.tierH - P.boardH);
+        g.fillStyle(0xffd54a, 1); g.fillRect(s.x - 1.5, s.y - 80, 3, 80);
+        g.fillTriangle(s.x - 6, s.y - 84, s.x + 6, s.y - 84, s.x, s.y - 76);
+      }
+    }
+    onUp(p) {
+      const d = this.drag; if (!d || p.id !== d.pid) return;
+      this.drag = null; this.hintFor = null; this.guides.clear();
+      const b = this.byId[d.id], n = this.nodes[d.id]; n.setScale(1);
+      if (d.hover >= 0) {
+        const row = this.tiers[d.hover];
+        if (M.used(row) + b.w <= this.cap + M.EPS) {
+          row.splice(d.idx, 0, b); this.relayoutTier(d.hover, true);
+        } else { // не влезает: назад без красного и штрафа, ярус подпрыгивает
+          this.tweens.add({ targets: this.tierG[d.hover], y: -3, duration: D.input.reject_ms / 2, yoyo: true, ease: 'Sine.easeOut', onComplete: () => { this.tierG[d.hover].y = 0; } });
+          this.returnHome(d);
+        }
+      } else if (d.from.t === 'tier') this.toTray(d.id, D.input.reject_ms);
+      else this.toTray(d.id, D.input.reject_ms);
+      this.updateAll(); this.drawGuides();
+      if (this.tut) this.refreshHand();
+    }
+    returnHome(d) {
+      if (d.from.t === 'tier') {
+        const row = this.tiers[d.from.ti]; row.splice(Math.min(d.from.idx, row.length), 0, this.byId[d.id]);
+        this.relayoutTier(d.from.ti, true);
+      } else this.toTray(d.id, D.input.reject_ms);
+    }
+  }
+
+  /* =====================================================================
+     Result
+     ===================================================================== */
+  class ResultScene extends Phaser.Scene {
+    constructor() { super('Result'); }
+    init(d) { this.d = d; }
+    create() {
+      setupCam(this);
+      const d = this.d, L = D.levels.find(l => l.id === d.level), th = THEME[L.theme];
+      S.results++;
+      if (S.chainStart) { S.chainN++; S.chainMs = Date.now() - S.chainStart; }
+      this.add.rectangle(W / 2, H / 2, W + 400, H + 800, th.bg).setDepth(-10);
+      T(this, W / 2, 34, 'Уровень ' + L.id + ' пройден', 20, '#f0e8d8').setOrigin(0.5);
+      T(this, W / 2, 58, fmt(d.ms) + ' · ' + Math.round(d.ms / 1000) + ' с', 12, '#a9a29a').setOrigin(0.5);
+      const sg = this.add.graphics();
+      for (let i = 0; i < 3; i++) {
+        const on = i < d.ev.stars, st = this.add.graphics().setPosition(W / 2 + (i - 1) * 74, 120);
+        drawStar(st, 0, 0, 30, on ? 0xffd54a : 0x4a4550, 1); st.setScale(0);
+        this.tweens.add({ targets: st, scale: 1, duration: 300, delay: 150 + i * 160, ease: 'Back.easeOut' });
+      }
+      // итоговые чипы
+      L.goals.forEach((goal, i) => {
+        const one = L.goals.length === 1, x = one ? 12 : (i === 0 ? 12 : 184), w = one ? 336 : 164;
+        const g = this.add.graphics().setPosition(x, 176);
+        const sc = d.ev.scores[goal.id];
+        g.fillStyle(0x000000, 0.35); g.fillRoundedRect(0, 0, w, 36, 8); drawGoalIcon(g, goal, 20, 18);
+        const bx = 38, bw = w - 38 - 54;
+        g.fillStyle(0xffffff, 0.12); g.fillRoundedRect(bx, 14, bw, 8, 4);
+        g.fillStyle(th.accent, 1); g.fillRoundedRect(bx, 14, Math.max(2, bw * sc), 8, 4);
+        L.stars.forEach(req => { const thr = req[goal.id]; if (thr == null) return; const lit = sc >= thr - M.EPS; g.fillStyle(lit ? 0xffd54a : 0xffffff, lit ? 1 : 0.55); g.fillRect(bx + bw * thr - 1.25, 9, 2.5, 18); });
+        T(this, x + w - 8, 176 + 18, Math.round(sc * 100) + '%', 14).setOrigin(1, 0.5);
+      });
+      this.rareLayer = []; this.buildRare(L, th);
+      // навигация
+      const nav = (label, x, fn, fill) => Btn(this, x, 600, 108, 44, label, fn, { size: 14, fill });
+      if (L.id < D.levels.length) nav('Дальше', 66, () => Plat.interstitial(this, 'ad_result', () => this.scene.start('Game', { level: L.id + 1, chain: true })), 0x3f8f55);
+      nav('Ещё раз', 180, () => Plat.interstitial(this, 'ad_result', () => this.scene.start('Game', { level: L.id, seed: d.seed, retry: true, chain: true })), 0x4a6fa5);
+      nav('В меню', 294, () => Plat.interstitial(this, 'ad_result', () => this.scene.start('Menu')), 0x5a5560);
+      window.__dbg = { scene: this, S, M, D, P, Sensor };
+    }
+    buildRare(L, th) {
+      const d = this.d, all = M.allEditions(D), done = all.every(id => S.owned.includes(id));
+      if (d.ev.stars < 2 || done) { if (d.ev.stars < 2) T(this, W / 2, 330, 'Редкое издание — от ★★', 13, '#8f8a96').setOrigin(0.5); return; }
+      this.firstRoll = S.rolls === 0; this.doubled = false; this.rolled = false;
+      const px = 30, py = 238, pw = 300, ph = 250;
+      const panel = this.add.graphics();
+      panel.fillStyle(0x000000, 0.35); panel.fillRoundedRect(px, py, pw, ph, 14); panel.lineStyle(2, th.accent, 0.6); panel.strokeRoundedRect(px, py, pw, ph, 14);
+      T(this, W / 2, py + 22, 'Редкое издание', 18, '#f0e8d8').setOrigin(0.5);
+      this.chanceTxt = T(this, W / 2, py + 58, '', 30, '#ffd54a').setOrigin(0.5);
+      this.subTxt = T(this, W / 2, py + 90, '', 12, '#a9a29a', { align: 'center' }).setOrigin(0.5);
+      this.openBtn = Btn(this, W / 2, py + 140, 220, 44, 'Открыть', () => this.roll(L, th), { size: 16, fill: 0x3f8f55 });
+      this.dblBtn = Btn(this, W / 2, py + 196, 220, 44, 'Реклама: двойной шанс', () => {
+        Plat.rewarded(this, 'шанс ×' + D.rare.double_mult, () => { this.doubled = true; this.dblBtn.setEnabled(false); this.refreshChance(); });
+      }, { size: 13, fill: 0x6a4f9a });
+      this.refreshChance();
+    }
+    chance() { return M.rareChance(this.d.ev.stars, S.pity, this.doubled, this.firstRoll, D); }
+    refreshChance() {
+      const p = this.chance();
+      this.chanceTxt.setText(Math.round(p * 100) + '%');
+      this.subTxt.setText(this.firstRoll ? 'первое издание — гарантировано' : ('неудач подряд: ' + S.pity + (this.doubled ? ' · двойной шанс' : '')));
+      this.dblBtn.setVisible(!this.firstRoll && p < D.rare.p_cap - 1e-9 && !this.rolled);
+    }
+    roll(L, th) {
+      if (this.rolled) return; this.rolled = true;
+      const p = this.chance(), got = Math.random() < p;
+      S.rolls++;
+      this.openBtn.setVisible(false); this.dblBtn.setVisible(false);
+      let id = null;
+      if (got) { id = M.pickEdition(L.theme, S.owned, Math.random, D); if (id) { S.owned.push(id); S.pity = 0; } }
+      else S.pity++;
+      if (id) {
+        this.chanceTxt.setText('Новое издание!'); this.chanceTxt.setFontSize(22);
+        this.subTxt.setText('коллекция: ' + S.owned.length + ' / ' + M.allEditions(D).length);
+        const g = this.add.graphics().setPosition(W / 2, 450);
+        const theme = id.split('_')[0], col = THEME[theme].accent;
+        g.fillStyle(col, 1); g.fillRoundedRect(-24, -88, 48, 88, 4); g.fillStyle(0x000000, 0.25); g.fillRect(-24, -80, 48, 4); g.fillRect(-24, -12, 48, 4);
+        g.lineStyle(2, 0xffffff, 0.8); g.strokeRoundedRect(-24, -88, 48, 88, 4); g.setScale(0);
+        this.tweens.add({ targets: g, scale: 1, duration: 350, ease: 'Back.easeOut' });
+        T(this, W / 2, 462, id, 13, '#f0e8d8').setOrigin(0.5);
+      } else {
+        this.chanceTxt.setText('Не в этот раз'); this.chanceTxt.setFontSize(22);
+        this.subTxt.setText('шанс в следующий раз растёт');
+      }
+    }
+  }
+
+  /* =====================================================================
+     Menu
+     ===================================================================== */
+  class MenuScene extends Phaser.Scene {
+    constructor() { super('Menu'); }
+    create() {
+      setupCam(this);
+      if (S.chainStart) { S.lastChain = { n: S.chainN, ms: S.chainMs }; S.chainStart = null; }
+      this.add.rectangle(W / 2, H / 2, W + 400, H + 800, 0x1d1a22).setDepth(-10);
+      T(this, W / 2, 34, 'ПЕРЕПЛЁТ', 28, '#f0e8d8').setOrigin(0.5);
+      T(this, W / 2, 62, 'серый прототип · этап 1', 12, '#8f8a96').setOrigin(0.5);
+      const cw = 60, chh = 74, gap = 6, x0 = (W - (5 * cw + 4 * gap)) / 2, y0 = 100;
+      D.levels.forEach((L, i) => {
+        const col = i % 5, row = Math.floor(i / 5), x = x0 + col * (cw + gap), y = y0 + row * (chh + gap + 22);
+        const th = THEME[L.theme], open = P.UNLOCK_ALL || i === 0 || S.levels[D.levels[i - 1].id] >= D.progress.pass_star;
+        const g = this.add.graphics();
+        g.fillStyle(open ? th.back : 0x2a2630, 1); g.fillRoundedRect(x, y, cw, chh, 8);
+        g.lineStyle(2, open ? th.accent : 0x444, 0.7); g.strokeRoundedRect(x, y, cw, chh, 8);
+        drawGoalIcon(g, L.goals[0], x + 20, y + 52); if (L.goals[1]) drawGoalIcon(g, L.goals[1], x + 42, y + 52);
+        T(this, x + cw / 2, y + 14, String(L.id), 18, '#ffffff').setOrigin(0.5);
+        const best = S.levels[L.id] || 0;
+        for (let s = 0; s < 3; s++) drawStar(g, x + 12 + s * 18, y + 32, 6.5, s < best ? 0xffd54a : 0x4a4550, 1);
+        const z = this.add.zone(x + cw / 2, y + chh / 2, cw, chh).setInteractive();
+        let down = false; z.on('pointerdown', () => { down = true; }); z.on('pointerout', () => { down = false; });
+        z.on('pointerup', () => { if (down && open) this.scene.start('Game', { level: L.id }); });
+        if (col === 0) T(this, x, y - 14, th.name, 10, '#8f8a96');
+      });
+      const next = D.levels.find(l => !(S.levels[l.id] >= D.progress.pass_star)) || D.levels[0];
+      const info = [];
+      info.push('Пройдено: ' + Object.keys(S.levels).filter(k => S.levels[k] >= 1).length + ' / ' + D.levels.length + ' · издания: ' + S.owned.length + ' / ' + M.allEditions(D).length);
+      if (S.lastChain) info.push('Цепочка «Дальше»: ' + S.lastChain.n + ' ур. за ' + fmt(S.lastChain.ms));
+      T(this, W / 2, 458, info.join('\n'), 12, '#a9a29a', { align: 'center' }).setOrigin(0.5, 0);
+      Btn(this, W / 2, 540, 300, 50, 'Играть · ур. ' + next.id, () => this.scene.start('Game', { level: next.id }), { size: 18, fill: 0x3f8f55 });
+      Btn(this, 100, 600, 140, 40, 'Коллекция', () => this.scene.start('Collection'), { size: 14, fill: 0x4a6fa5 });
+      Btn(this, 260, 600, 140, 40, 'Замеры', () => this.scene.start('Stats'), { size: 14, fill: 0x6a4f9a });
+      window.__dbg = { scene: this, S, M, D, P, Sensor };
+    }
+  }
+
+  /* =====================================================================
+     Collection
+     ===================================================================== */
+  class CollectionScene extends Phaser.Scene {
+    constructor() { super('Collection'); }
+    create() {
+      setupCam(this);
+      this.add.rectangle(W / 2, H / 2, W + 400, H + 800, 0x1d1a22).setDepth(-10);
+      T(this, W / 2, 30, 'Коллекция ' + S.owned.length + ' / ' + M.allEditions(D).length, 20, '#f0e8d8').setOrigin(0.5);
+      M.THEMES.forEach((tk, r) => {
+        const th = THEME[tk], y = 66 + r * 160;
+        T(this, 18, y, th.name, 13, '#a9a29a');
+        M.editionIds(tk, D).forEach((id, c) => {
+          const x = 18 + c * 83, own = S.owned.includes(id), g = this.add.graphics().setPosition(x, y + 24);
+          g.fillStyle(own ? th.accent : 0x2c2833, 1); g.fillRoundedRect(0, 0, 74, 118, 6);
+          g.lineStyle(2, 0xffffff, own ? 0.7 : 0.12); g.strokeRoundedRect(0, 0, 74, 118, 6);
+          if (own) { g.fillStyle(0x000000, 0.22); g.fillRect(0, 12, 74, 5); g.fillRect(0, 100, 74, 5); }
+          T(this, x + 37, y + 24 + 59, own ? id : '?', own ? 13 : 22, own ? '#1d1a22' : '#55505a').setOrigin(0.5);
+          if (own) { const z = this.add.zone(x + 37, y + 24 + 59, 74, 118).setInteractive(); z.on('pointerup', () => toast(this, th.name + ' · ' + id, 560)); }
+        });
+      });
+      Btn(this, W / 2, 610, 160, 40, 'Назад', () => this.scene.start('Menu'), { size: 14, fill: 0x5a5560 });
+      window.__dbg = { scene: this, S, M, D, P, Sensor };
+    }
+  }
+
+  /* =====================================================================
+     Замеры (для findings)
+     ===================================================================== */
+  class StatsScene extends Phaser.Scene {
+    constructor() { super('Stats'); }
+    create() {
+      setupCam(this);
+      this.add.rectangle(W / 2, H / 2, W + 400, H + 800, 0x1d1a22).setDepth(-10);
+      T(this, W / 2, 24, 'Замеры', 20, '#f0e8d8').setOrigin(0.5);
+      const lines = [];
+      lines.push('Сессия с первой встряски: ' + (S.sessionStart ? fmt(Date.now() - S.sessionStart) : '—'));
+      lines.push('Цепочка «Дальше»: ' + (S.lastChain ? S.lastChain.n + ' ур. за ' + fmt(S.lastChain.ms) : (S.chainStart ? S.chainN + ' ур. за ' + fmt(S.chainMs) + ' (идёт)' : '—')));
+      lines.push('Датчик: ' + Sensor.state + ' · разрешение: ' + Sensor.perm);
+      lines.push('  событий ' + Sensor.n + ' · макс ' + Sensor.max.toFixed(1) + ' м/с² · тряска сработала ' + Sensor.shakes);
+      lines.push('');
+      lines.push('Ур | прох | время, с (ср) | ★1/★2/★3 | мимо');
+      const byL = {};
+      S.attempts.forEach(a => { (byL[a.level] = byL[a.level] || []).push(a); });
+      Object.keys(byL).map(Number).sort((a, b) => a - b).forEach(lv => {
+        const a = byL[lv], ts = a.map(x => Math.round(x.ms / 1000));
+        const st = [1, 2, 3].map(s => a.filter(x => x.stars === s).length);
+        lines.push(String(lv).padStart(2) + ' | ' + String(a.length).padStart(3) + '  | ' + ts.join(', ') + ' (' + Math.round(ts.reduce((x, y) => x + y, 0) / ts.length) + ') | ' + st.join('/') + ' | ' + (S.misses[lv] || 0));
+      });
+      Object.keys(S.misses).filter(k => !byL[k]).forEach(k => lines.push(String(k).padStart(2) + ' |   0  | — | — | ' + S.misses[k]));
+      lines.push('');
+      lines.push('Последние:');
+      S.attempts.slice(-8).forEach(a => lines.push('  ур' + a.level + ' · ' + Math.round(a.ms / 1000) + ' с · ' + '★'.repeat(a.stars) + ' · ' + a.via));
+      this.txt = lines.join('\n');
+      T(this, 14, 50, this.txt, 11, '#d9d2c3', { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', lineSpacing: 3 });
+      Btn(this, 100, 610, 140, 38, 'Копировать', () => {
+        try { navigator.clipboard.writeText(this.txt).then(() => toast(this, 'Скопировано', 560), () => toast(this, 'Буфер недоступен', 560)); }
+        catch (e) { toast(this, 'Буфер недоступен', 560); }
+      }, { size: 13, fill: 0x4a6fa5 });
+      Btn(this, 260, 610, 140, 38, 'Назад', () => this.scene.start('Menu'), { size: 14, fill: 0x5a5560 });
+      window.__dbg = { scene: this, S, M, D, P, Sensor };
+    }
+  }
+
+  /* ---------- запуск ---------- */
+  new Phaser.Game({
+    type: Phaser.AUTO, parent: 'game', backgroundColor: '#14121a',
+    width: W * 2, height: H * 2,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    input: { activePointers: 2 },
+    render: { antialias: true },
+    scene: [BootScene, GameScene, ResultScene, MenuScene, CollectionScene, StatsScene]
+  });
+})();
+
+</script>
+</body>
+</html>
