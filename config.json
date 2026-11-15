@@ -55,10 +55,6 @@
   "items": {
     "list": [
       {
-        "id": "globe",
-        "w_u": 32
-      },
-      {
         "id": "cactus",
         "w_u": 30
       },
@@ -67,11 +63,7 @@
         "w_u": 34
       },
       {
-        "id": "hourglass",
-        "w_u": 30
-      },
-      {
-        "id": "clock",
+        "id": "frame",
         "w_u": 32
       },
       {
@@ -79,12 +71,24 @@
         "w_u": 40
       },
       {
-        "id": "frame",
+        "id": "vase",
         "w_u": 32
       },
       {
-        "id": "boat",
+        "id": "candle",
+        "w_u": 30
+      },
+      {
+        "id": "camera",
+        "w_u": 32
+      },
+      {
+        "id": "headphones",
         "w_u": 34
+      },
+      {
+        "id": "rocket",
+        "w_u": 27
       }
     ]
   },
