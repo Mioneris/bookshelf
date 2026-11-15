@@ -1,0 +1,1932 @@
+{
+ "note": "Модели assets/models/shelf.glb (генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: hybrid.py --game). Размеры в u; tris — треугольники.",
+ "models": {
+  "book_t0_h0_w24": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 0,
+   "thickness_u": 24,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    24.0,
+    50.286,
+    32.183
+   ],
+   "motif": "arch",
+   "detail": "print bands2"
+  },
+  "book_t0_h0_w32": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 0,
+   "thickness_u": 32,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    32.0,
+    50.286,
+    32.183
+   ],
+   "motif": "arch",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t0_h0_w40": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 0,
+   "thickness_u": 40,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    40.0,
+    50.286,
+    32.183
+   ],
+   "motif": "arch",
+   "detail": "print bands2"
+  },
+  "book_t0_h1_w24": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 1,
+   "thickness_u": 24,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    24.0,
+    59.429,
+    38.034
+   ],
+   "motif": "arch",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t0_h1_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 1,
+   "thickness_u": 32,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    32.0,
+    59.429,
+    38.034
+   ],
+   "motif": "arch",
+   "detail": "print"
+  },
+  "book_t0_h1_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 1,
+   "thickness_u": 40,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    40.0,
+    59.429,
+    38.034
+   ],
+   "motif": "arch",
+   "detail": "print"
+  },
+  "book_t0_h2_w24": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 2,
+   "thickness_u": 24,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    24.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cloud",
+   "detail": "print corners clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t0_h2_w32": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 2,
+   "thickness_u": 32,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    32.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cloud",
+   "detail": "print bands2"
+  },
+  "book_t0_h2_w40": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 2,
+   "thickness_u": 40,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    40.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cloud",
+   "detail": "print bands2"
+  },
+  "book_t0_h3_w24": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 3,
+   "thickness_u": 24,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    24.0,
+    77.714,
+    49.737
+   ],
+   "motif": "arch",
+   "detail": "label"
+  },
+  "book_t0_h3_w32": {
+   "tris": 274,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 3,
+   "thickness_u": 32,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    32.0,
+    77.714,
+    49.737
+   ],
+   "motif": "arch",
+   "detail": "boss"
+  },
+  "book_t0_h3_w40": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 3,
+   "thickness_u": 40,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    40.0,
+    77.714,
+    49.737
+   ],
+   "motif": "arch",
+   "detail": "label"
+  },
+  "book_t0_h4_w24": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 4,
+   "thickness_u": 24,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    24.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "boss frame"
+  },
+  "book_t0_h4_w32": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 4,
+   "thickness_u": 32,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    32.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "boss"
+  },
+  "book_t0_h4_w40": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 0,
+   "hgt": 4,
+   "thickness_u": 40,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    40.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "boss"
+  },
+  "mag_t0_h2": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 0,
+   "hgt": 2,
+   "thickness_u": 12,
+   "height_u": 68.571,
+   "depth_u": 49.371,
+   "collider_u": [
+    12.0,
+    68.571,
+    49.371
+   ],
+   "motif": "mount"
+  },
+  "mag_t0_h3": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 0,
+   "hgt": 3,
+   "thickness_u": 12,
+   "height_u": 77.714,
+   "depth_u": 55.954,
+   "collider_u": [
+    12.0,
+    77.714,
+    55.954
+   ],
+   "motif": "star"
+  },
+  "comic_t0_h1": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 0,
+   "hgt": 1,
+   "thickness_u": 10,
+   "height_u": 59.429,
+   "depth_u": 38.629,
+   "collider_u": [
+    10.0,
+    59.429,
+    38.629
+   ],
+   "motif": "leaf"
+  },
+  "comic_t0_h2": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 0,
+   "hgt": 2,
+   "thickness_u": 10,
+   "height_u": 68.571,
+   "depth_u": 44.571,
+   "collider_u": [
+    10.0,
+    68.571,
+    44.571
+   ],
+   "motif": "cloud"
+  },
+  "book_t1_h0_w24": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 0,
+   "thickness_u": 24,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    24.0,
+    50.286,
+    32.183
+   ],
+   "motif": "cloud",
+   "detail": "boss"
+  },
+  "book_t1_h0_w32": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 0,
+   "thickness_u": 32,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    32.0,
+    50.286,
+    32.183
+   ],
+   "motif": "cloud",
+   "detail": "label"
+  },
+  "book_t1_h0_w40": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 0,
+   "thickness_u": 40,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    40.0,
+    50.286,
+    32.183
+   ],
+   "motif": "cloud",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t1_h1_w24": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 1,
+   "thickness_u": 24,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    24.0,
+    59.429,
+    38.034
+   ],
+   "motif": "cat",
+   "detail": "label"
+  },
+  "book_t1_h1_w32": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 1,
+   "thickness_u": 32,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    32.0,
+    59.429,
+    38.034
+   ],
+   "motif": "cat",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t1_h1_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 1,
+   "thickness_u": 40,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    40.0,
+    59.429,
+    38.034
+   ],
+   "motif": "cat",
+   "detail": "print"
+  },
+  "book_t1_h2_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 2,
+   "thickness_u": 24,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    24.0,
+    68.571,
+    43.886
+   ],
+   "motif": "star",
+   "detail": "print"
+  },
+  "book_t1_h2_w32": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 2,
+   "thickness_u": 32,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    32.0,
+    68.571,
+    43.886
+   ],
+   "motif": "star",
+   "detail": "label"
+  },
+  "book_t1_h2_w40": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 2,
+   "thickness_u": 40,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    40.0,
+    68.571,
+    43.886
+   ],
+   "motif": "star",
+   "detail": "print bands2"
+  },
+  "book_t1_h3_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 3,
+   "thickness_u": 24,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    24.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print"
+  },
+  "book_t1_h3_w32": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 3,
+   "thickness_u": 32,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    32.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "label"
+  },
+  "book_t1_h3_w40": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 3,
+   "thickness_u": 40,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    40.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "label"
+  },
+  "book_t1_h4_w24": {
+   "tris": 262,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 4,
+   "thickness_u": 24,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    24.0,
+    86.857,
+    55.589
+   ],
+   "motif": "leaf",
+   "detail": "boss frame"
+  },
+  "book_t1_h4_w32": {
+   "tris": 262,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 4,
+   "thickness_u": 32,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    32.0,
+    86.857,
+    55.589
+   ],
+   "motif": "leaf",
+   "detail": "boss"
+  },
+  "book_t1_h4_w40": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 1,
+   "hgt": 4,
+   "thickness_u": 40,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    40.0,
+    86.857,
+    55.589
+   ],
+   "motif": "leaf",
+   "detail": "boss"
+  },
+  "mag_t1_h2": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 1,
+   "hgt": 2,
+   "thickness_u": 12,
+   "height_u": 68.571,
+   "depth_u": 49.371,
+   "collider_u": [
+    12.0,
+    68.571,
+    49.371
+   ],
+   "motif": "cloud"
+  },
+  "mag_t1_h3": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 1,
+   "hgt": 3,
+   "thickness_u": 12,
+   "height_u": 77.714,
+   "depth_u": 55.954,
+   "collider_u": [
+    12.0,
+    77.714,
+    55.954
+   ],
+   "motif": "cloud"
+  },
+  "comic_t1_h1": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 1,
+   "hgt": 1,
+   "thickness_u": 10,
+   "height_u": 59.429,
+   "depth_u": 38.629,
+   "collider_u": [
+    10.0,
+    59.429,
+    38.629
+   ],
+   "motif": "cat"
+  },
+  "comic_t1_h2": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 1,
+   "hgt": 2,
+   "thickness_u": 10,
+   "height_u": 68.571,
+   "depth_u": 44.571,
+   "collider_u": [
+    10.0,
+    68.571,
+    44.571
+   ],
+   "motif": "arch"
+  },
+  "book_t2_h0_w24": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 0,
+   "thickness_u": 24,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    24.0,
+    50.286,
+    32.183
+   ],
+   "motif": "heart",
+   "detail": "boss frame"
+  },
+  "book_t2_h0_w32": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 0,
+   "thickness_u": 32,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    32.0,
+    50.286,
+    32.183
+   ],
+   "motif": "heart",
+   "detail": "label"
+  },
+  "book_t2_h0_w40": {
+   "tris": 262,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 0,
+   "thickness_u": 40,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    40.0,
+    50.286,
+    32.183
+   ],
+   "motif": "heart",
+   "detail": "boss"
+  },
+  "book_t2_h1_w24": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 1,
+   "thickness_u": 24,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    24.0,
+    59.429,
+    38.034
+   ],
+   "motif": "sun",
+   "detail": "label"
+  },
+  "book_t2_h1_w32": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 1,
+   "thickness_u": 32,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    32.0,
+    59.429,
+    38.034
+   ],
+   "motif": "sun",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t2_h1_w40": {
+   "tris": 278,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 1,
+   "thickness_u": 40,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    40.0,
+    59.429,
+    38.034
+   ],
+   "motif": "sun",
+   "detail": "label"
+  },
+  "book_t2_h2_w24": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 2,
+   "thickness_u": 24,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    24.0,
+    68.571,
+    43.886
+   ],
+   "motif": "sun",
+   "detail": "print bands"
+  },
+  "book_t2_h2_w32": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 2,
+   "thickness_u": 32,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    32.0,
+    68.571,
+    43.886
+   ],
+   "motif": "sun",
+   "detail": "print bands"
+  },
+  "book_t2_h2_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 2,
+   "thickness_u": 40,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    40.0,
+    68.571,
+    43.886
+   ],
+   "motif": "sun",
+   "detail": "print bands"
+  },
+  "book_t2_h3_w24": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 3,
+   "thickness_u": 24,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    24.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t2_h3_w32": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 3,
+   "thickness_u": 32,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    32.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t2_h3_w40": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 3,
+   "thickness_u": 40,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    40.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t2_h4_w24": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 4,
+   "thickness_u": 24,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    24.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "print bands"
+  },
+  "book_t2_h4_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 4,
+   "thickness_u": 32,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    32.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "print"
+  },
+  "book_t2_h4_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 2,
+   "hgt": 4,
+   "thickness_u": 40,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    40.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "print bands"
+  },
+  "mag_t2_h2": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 2,
+   "hgt": 2,
+   "thickness_u": 12,
+   "height_u": 68.571,
+   "depth_u": 49.371,
+   "collider_u": [
+    12.0,
+    68.571,
+    49.371
+   ],
+   "motif": "arch"
+  },
+  "mag_t2_h3": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 2,
+   "hgt": 3,
+   "thickness_u": 12,
+   "height_u": 77.714,
+   "depth_u": 55.954,
+   "collider_u": [
+    12.0,
+    77.714,
+    55.954
+   ],
+   "motif": "leaf"
+  },
+  "comic_t2_h1": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 2,
+   "hgt": 1,
+   "thickness_u": 10,
+   "height_u": 59.429,
+   "depth_u": 38.629,
+   "collider_u": [
+    10.0,
+    59.429,
+    38.629
+   ],
+   "motif": "heart"
+  },
+  "comic_t2_h2": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 2,
+   "hgt": 2,
+   "thickness_u": 10,
+   "height_u": 68.571,
+   "depth_u": 44.571,
+   "collider_u": [
+    10.0,
+    68.571,
+    44.571
+   ],
+   "motif": "mount"
+  },
+  "book_t3_h0_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 0,
+   "thickness_u": 24,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    24.0,
+    50.286,
+    32.183
+   ],
+   "motif": "arch",
+   "detail": "plain"
+  },
+  "book_t3_h0_w32": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 0,
+   "thickness_u": 32,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    32.0,
+    50.286,
+    32.183
+   ],
+   "motif": "arch",
+   "detail": "boss frame"
+  },
+  "book_t3_h0_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 0,
+   "thickness_u": 40,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    40.0,
+    50.286,
+    32.183
+   ],
+   "motif": "arch",
+   "detail": "plain"
+  },
+  "book_t3_h1_w24": {
+   "tris": 262,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 1,
+   "thickness_u": 24,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    24.0,
+    59.429,
+    38.034
+   ],
+   "motif": "cat",
+   "detail": "boss frame"
+  },
+  "book_t3_h1_w32": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 1,
+   "thickness_u": 32,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    32.0,
+    59.429,
+    38.034
+   ],
+   "motif": "cat",
+   "detail": "boss frame"
+  },
+  "book_t3_h1_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 1,
+   "thickness_u": 40,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    40.0,
+    59.429,
+    38.034
+   ],
+   "motif": "cat",
+   "detail": "plain"
+  },
+  "book_t3_h2_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 2,
+   "thickness_u": 24,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    24.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cat",
+   "detail": "plain"
+  },
+  "book_t3_h2_w32": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 2,
+   "thickness_u": 32,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    32.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cat",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t3_h2_w40": {
+   "tris": 302,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 2,
+   "thickness_u": 40,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    40.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cat",
+   "detail": "print clasp",
+   "clasp_out_u": 1.5
+  },
+  "book_t3_h3_w24": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 3,
+   "thickness_u": 24,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    24.0,
+    77.714,
+    49.737
+   ],
+   "motif": "leaf",
+   "detail": "print bands2"
+  },
+  "book_t3_h3_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 3,
+   "thickness_u": 32,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    32.0,
+    77.714,
+    49.737
+   ],
+   "motif": "leaf",
+   "detail": "print"
+  },
+  "book_t3_h3_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 3,
+   "thickness_u": 40,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    40.0,
+    77.714,
+    49.737
+   ],
+   "motif": "leaf",
+   "detail": "print"
+  },
+  "book_t3_h4_w24": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 4,
+   "thickness_u": 24,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    24.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "boss frame"
+  },
+  "book_t3_h4_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 4,
+   "thickness_u": 32,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    32.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "plain"
+  },
+  "book_t3_h4_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 3,
+   "hgt": 4,
+   "thickness_u": 40,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    40.0,
+    86.857,
+    55.589
+   ],
+   "motif": "star",
+   "detail": "print bands"
+  },
+  "mag_t3_h2": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 3,
+   "hgt": 2,
+   "thickness_u": 12,
+   "height_u": 68.571,
+   "depth_u": 49.371,
+   "collider_u": [
+    12.0,
+    68.571,
+    49.371
+   ],
+   "motif": "drop"
+  },
+  "mag_t3_h3": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 3,
+   "hgt": 3,
+   "thickness_u": 12,
+   "height_u": 77.714,
+   "depth_u": 55.954,
+   "collider_u": [
+    12.0,
+    77.714,
+    55.954
+   ],
+   "motif": "star"
+  },
+  "comic_t3_h1": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 3,
+   "hgt": 1,
+   "thickness_u": 10,
+   "height_u": 59.429,
+   "depth_u": 38.629,
+   "collider_u": [
+    10.0,
+    59.429,
+    38.629
+   ],
+   "motif": "star"
+  },
+  "comic_t3_h2": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 3,
+   "hgt": 2,
+   "thickness_u": 10,
+   "height_u": 68.571,
+   "depth_u": 44.571,
+   "collider_u": [
+    10.0,
+    68.571,
+    44.571
+   ],
+   "motif": "arch"
+  },
+  "book_t4_h0_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 0,
+   "thickness_u": 24,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    24.0,
+    50.286,
+    32.183
+   ],
+   "motif": "sun",
+   "detail": "plain"
+  },
+  "book_t4_h0_w32": {
+   "tris": 262,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 0,
+   "thickness_u": 32,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    32.0,
+    50.286,
+    32.183
+   ],
+   "motif": "sun",
+   "detail": "boss frame"
+  },
+  "book_t4_h0_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 0,
+   "thickness_u": 40,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    40.0,
+    50.286,
+    32.183
+   ],
+   "motif": "sun",
+   "detail": "print bands"
+  },
+  "book_t4_h1_w24": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 1,
+   "thickness_u": 24,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    24.0,
+    59.429,
+    38.034
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t4_h1_w32": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 1,
+   "thickness_u": 32,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    32.0,
+    59.429,
+    38.034
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t4_h1_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 1,
+   "thickness_u": 40,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    40.0,
+    59.429,
+    38.034
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t4_h2_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 2,
+   "thickness_u": 24,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    24.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cat",
+   "detail": "plain"
+  },
+  "book_t4_h2_w32": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 2,
+   "thickness_u": 32,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    32.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cat",
+   "detail": "print bands"
+  },
+  "book_t4_h2_w40": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 2,
+   "thickness_u": 40,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    40.0,
+    68.571,
+    43.886
+   ],
+   "motif": "cat",
+   "detail": "print bands"
+  },
+  "book_t4_h3_w24": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 3,
+   "thickness_u": 24,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    24.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t4_h3_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 3,
+   "thickness_u": 32,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    32.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print"
+  },
+  "book_t4_h3_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 3,
+   "thickness_u": 40,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    40.0,
+    77.714,
+    49.737
+   ],
+   "motif": "drop",
+   "detail": "print bands"
+  },
+  "book_t4_h4_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 4,
+   "thickness_u": 24,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    24.0,
+    86.857,
+    55.589
+   ],
+   "motif": "heart",
+   "detail": "plain"
+  },
+  "book_t4_h4_w32": {
+   "tris": 298,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 4,
+   "thickness_u": 32,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    32.0,
+    86.857,
+    55.589
+   ],
+   "motif": "heart",
+   "detail": "print bands"
+  },
+  "book_t4_h4_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 4,
+   "hgt": 4,
+   "thickness_u": 40,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    40.0,
+    86.857,
+    55.589
+   ],
+   "motif": "heart",
+   "detail": "print"
+  },
+  "mag_t4_h2": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 4,
+   "hgt": 2,
+   "thickness_u": 12,
+   "height_u": 68.571,
+   "depth_u": 49.371,
+   "collider_u": [
+    12.0,
+    68.571,
+    49.371
+   ],
+   "motif": "heart"
+  },
+  "mag_t4_h3": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 4,
+   "hgt": 3,
+   "thickness_u": 12,
+   "height_u": 77.714,
+   "depth_u": 55.954,
+   "collider_u": [
+    12.0,
+    77.714,
+    55.954
+   ],
+   "motif": "star"
+  },
+  "comic_t4_h1": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 4,
+   "hgt": 1,
+   "thickness_u": 10,
+   "height_u": 59.429,
+   "depth_u": 38.629,
+   "collider_u": [
+    10.0,
+    59.429,
+    38.629
+   ],
+   "motif": "leaf"
+  },
+  "comic_t4_h2": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 4,
+   "hgt": 2,
+   "thickness_u": 10,
+   "height_u": 68.571,
+   "depth_u": 44.571,
+   "collider_u": [
+    10.0,
+    68.571,
+    44.571
+   ],
+   "motif": "sun"
+  },
+  "book_t5_h0_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 0,
+   "thickness_u": 24,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    24.0,
+    50.286,
+    32.183
+   ],
+   "motif": "mount",
+   "detail": "print"
+  },
+  "book_t5_h0_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 0,
+   "thickness_u": 32,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    32.0,
+    50.286,
+    32.183
+   ],
+   "motif": "mount",
+   "detail": "print"
+  },
+  "book_t5_h0_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 0,
+   "thickness_u": 40,
+   "height_u": 50.286,
+   "depth_u": 32.183,
+   "collider_u": [
+    40.0,
+    50.286,
+    32.183
+   ],
+   "motif": "mount",
+   "detail": "print"
+  },
+  "book_t5_h1_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 1,
+   "thickness_u": 24,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    24.0,
+    59.429,
+    38.034
+   ],
+   "motif": "arch",
+   "detail": "print"
+  },
+  "book_t5_h1_w32": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 1,
+   "thickness_u": 32,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    32.0,
+    59.429,
+    38.034
+   ],
+   "motif": "arch",
+   "detail": "label corners"
+  },
+  "book_t5_h1_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 1,
+   "thickness_u": 40,
+   "height_u": 59.429,
+   "depth_u": 38.034,
+   "collider_u": [
+    40.0,
+    59.429,
+    38.034
+   ],
+   "motif": "arch",
+   "detail": "print"
+  },
+  "book_t5_h2_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 2,
+   "thickness_u": 24,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    24.0,
+    68.571,
+    43.886
+   ],
+   "motif": "mount",
+   "detail": "print"
+  },
+  "book_t5_h2_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 2,
+   "thickness_u": 32,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    32.0,
+    68.571,
+    43.886
+   ],
+   "motif": "mount",
+   "detail": "print"
+  },
+  "book_t5_h2_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 2,
+   "thickness_u": 40,
+   "height_u": 68.571,
+   "depth_u": 43.886,
+   "collider_u": [
+    40.0,
+    68.571,
+    43.886
+   ],
+   "motif": "mount",
+   "detail": "print"
+  },
+  "book_t5_h3_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 3,
+   "thickness_u": 24,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    24.0,
+    77.714,
+    49.737
+   ],
+   "motif": "cat",
+   "detail": "print"
+  },
+  "book_t5_h3_w32": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 3,
+   "thickness_u": 32,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    32.0,
+    77.714,
+    49.737
+   ],
+   "motif": "cat",
+   "detail": "print"
+  },
+  "book_t5_h3_w40": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 3,
+   "thickness_u": 40,
+   "height_u": 77.714,
+   "depth_u": 49.737,
+   "collider_u": [
+    40.0,
+    77.714,
+    49.737
+   ],
+   "motif": "cat",
+   "detail": "print"
+  },
+  "book_t5_h4_w24": {
+   "tris": 226,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 4,
+   "thickness_u": 24,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    24.0,
+    86.857,
+    55.589
+   ],
+   "motif": "leaf",
+   "detail": "print"
+  },
+  "book_t5_h4_w32": {
+   "tris": 310,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 4,
+   "thickness_u": 32,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    32.0,
+    86.857,
+    55.589
+   ],
+   "motif": "leaf",
+   "detail": "label corners"
+  },
+  "book_t5_h4_w40": {
+   "tris": 334,
+   "kind": "book",
+   "hue": 5,
+   "hgt": 4,
+   "thickness_u": 40,
+   "height_u": 86.857,
+   "depth_u": 55.589,
+   "collider_u": [
+    40.0,
+    86.857,
+    55.589
+   ],
+   "motif": "leaf",
+   "detail": "print corners clasp",
+   "clasp_out_u": 1.5
+  },
+  "mag_t5_h2": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 5,
+   "hgt": 2,
+   "thickness_u": 12,
+   "height_u": 68.571,
+   "depth_u": 49.371,
+   "collider_u": [
+    12.0,
+    68.571,
+    49.371
+   ],
+   "motif": "star"
+  },
+  "mag_t5_h3": {
+   "tris": 68,
+   "kind": "mag",
+   "hue": 5,
+   "hgt": 3,
+   "thickness_u": 12,
+   "height_u": 77.714,
+   "depth_u": 55.954,
+   "collider_u": [
+    12.0,
+    77.714,
+    55.954
+   ],
+   "motif": "cat"
+  },
+  "comic_t5_h1": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 5,
+   "hgt": 1,
+   "thickness_u": 10,
+   "height_u": 59.429,
+   "depth_u": 38.629,
+   "collider_u": [
+    10.0,
+    59.429,
+    38.629
+   ],
+   "motif": "cat"
+  },
+  "comic_t5_h2": {
+   "tris": 92,
+   "kind": "comic",
+   "hue": 5,
+   "hgt": 2,
+   "thickness_u": 10,
+   "height_u": 68.571,
+   "depth_u": 44.571,
+   "collider_u": [
+    10.0,
+    68.571,
+    44.571
+   ],
+   "motif": "heart"
+  },
+  "item_cactus": {
+   "tris": 392,
+   "w_u": 29.71,
+   "h_u": 45.71,
+   "depth_u": 29.71
+  },
+  "item_mug": {
+   "tris": 276,
+   "w_u": 34.29,
+   "h_u": 27.43,
+   "depth_u": 34.29
+  },
+  "item_frame": {
+   "tris": 38,
+   "w_u": 32.0,
+   "h_u": 38.86,
+   "depth_u": 32.0
+  },
+  "item_teapot": {
+   "tris": 336,
+   "w_u": 40.0,
+   "h_u": 30.86,
+   "depth_u": 40.0
+  },
+  "item_vase": {
+   "tris": 600,
+   "w_u": 32.0,
+   "h_u": 43.43,
+   "depth_u": 32.0
+  },
+  "item_candle": {
+   "tris": 404,
+   "w_u": 29.71,
+   "h_u": 45.71,
+   "depth_u": 29.71
+  },
+  "item_camera": {
+   "tris": 540,
+   "w_u": 32.0,
+   "h_u": 36.57,
+   "depth_u": 32.0
+  },
+  "item_headphones": {
+   "tris": 760,
+   "w_u": 34.29,
+   "h_u": 43.43,
+   "depth_u": 34.29
+  },
+  "item_rocket": {
+   "tris": 584,
+   "w_u": 27.43,
+   "h_u": 45.71,
+   "depth_u": 27.43
+  },
+  "shelf_board": {
+   "tris": 68
+  },
+  "shelf_side": {
+   "tris": 44
+  },
+  "shelf_back": {
+   "tris": 44
+  },
+  "lamp_cone": {
+   "tris": 818,
+   "bulb_from_pivot_u": 91.43,
+   "shade_bottom_r_u": 32.65
+  },
+  "lamp_dome": {
+   "tris": 1040,
+   "bulb_from_pivot_u": 91.43,
+   "shade_bottom_r_u": 31.73
+  },
+  "shelf_board_study_panels": {
+   "tris": 80
+  },
+  "shelf_side_study_panels": {
+   "tris": 220
+  },
+  "shelf_top_study_panels": {
+   "tris": 92
+  },
+  "shelf_board_study_graphite": {
+   "tris": 56
+  },
+  "shelf_side_study_graphite": {
+   "tris": 88
+  },
+  "shelf_board_kids_rainbows": {
+   "tris": 32
+  },
+  "shelf_side_kids_rainbows": {
+   "tris": 100
+  },
+  "shelf_top_kids_rainbows": {
+   "tris": 228
+  },
+  "shelf_board_kids_unicorns": {
+   "tris": 32
+  },
+  "shelf_side_kids_unicorns": {
+   "tris": 100
+  },
+  "shelf_top_kids_unicorns": {
+   "tris": 420
+  },
+  "ui_chip_plaque": {
+   "tris": 196,
+   "w_u": 128.0,
+   "h_u": 38.86,
+   "thick_u": 14
+  },
+  "ui_button_m": {
+   "tris": 188,
+   "w_u": 178.29,
+   "h_u": 50.29,
+   "thick_u": 14
+  }
+ }
+}

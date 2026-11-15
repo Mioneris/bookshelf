@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/gen/. v3 (14.11.2026): убраны ключи слотов лотка (R-3). v4 (14.11.2026): раскладки портрет + ландшафт (R-4), 8 мелочей (R-5).",
+  "version": 5,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив.",
   "geometry": {
     "ref_screen": {
       "portrait": [
@@ -25,15 +25,15 @@
       68,
       76
     ],
-    "tier_pitch_px": 86,
+    "tier_pitch_px": 90,
     "tier_inner_px": 78,
-    "board_px": 8,
+    "board_px": 12,
     "side_px": 8,
     "shelf_inner_w_px": 315,
     "tray": {
-      "w": 336,
+      "w": 340,
       "h": 192,
-      "radius": 14
+      "note": "зона лотка на экране (перёд ящика); размеры ящика в u — render3d.tray"
     },
     "in_hand": {
       "scale": 1.14,
@@ -44,9 +44,8 @@
       ],
       "shadow_alpha": 0.3
     },
-    "raster_scale": 3,
     "layouts": {
-      "note": "R-4, 14.11.2026. Раскладка — чистая функция размера окна. Все координаты — логические px опорного экрана своей раскладки, [x, y, w, h]. Размеры объектов (книги, мелочи, ярус, лоток) в обеих раскладках одинаковы; меняются только места. Эталон — демо projects/bookshelf/layouts/ в репо лаборатории.",
+      "note": "R-4 (14.11.2026), правки v5 (15.11.2026): доска 12 px — стеллаж 331×282; портрет: лоток и кнопки ниже на 12 px; ландшафт: стеллаж выше на 18 px, шнур лампы от 62 px; лоток 340×192. Раскладка — чистая функция размера окна. Все координаты — логические px опорного экрана своей раскладки, [x, y, w, h], в плоскости фасада стеллажа (render3d.depth_u.shelf_front); перевод в сцену — render3d. Размеры объектов в обеих раскладках одинаковы; меняются только места. Эталон — демо серии в репо лаборатории (pilot3d/demo, сборка game).",
       "pick": "W > H → landscape, иначе portrait (квадрат — portrait)",
       "scale": "k = min(W / ref.w, H / ref.h); логическое окно = [W / k, H / k] (Scale.EXPAND); запас extra = логическое окно − ref, всегда ≥ 0 по одной оси",
       "fill": "стена (плитка темы), виньетка и свет заполняют логическое окно целиком при любом запасе; полей нет",
@@ -55,9 +54,9 @@
         "min_margin_px": 10
       },
       "lamp": {
-        "note": "Точка подвеса — верхний край безопасной зоны; lamp_cord_px = расстояние от подвеса до лампочки. В игре = верх стеллажа − gap, в пределах min…max (на опорных экранах 80 = lamp.bulb_from_pivot_px). На остальных экранах — число экрана плюс сдвиг блока, не больше max.",
+        "note": "Точка подвеса — верхний край безопасной зоны; шнур = верх стеллажа − gap, в пределах min…max. На остальных экранах — число экрана плюс сдвиг блока, не больше max.",
         "gap_to_shelf_px": 4,
-        "cord_min_px": 80,
+        "cord_min_px": 62,
         "cord_max_px": 160
       },
       "transition_ms": 350,
@@ -90,17 +89,17 @@
             14,
             84,
             331,
-            266
+            282
           ],
           "tray": [
-            12,
-            360,
-            336,
+            10,
+            372,
+            340,
             192
           ],
           "buttons": [
             12,
-            562,
+            574,
             336,
             44
           ],
@@ -270,7 +269,7 @@
           360
         ],
         "extra_w": {
-          "note": "запас поровну на левое поле, промежуток стеллаж—колонка и правое поле; промежуток растёт от 11 до gap_max, дальше растут только поля",
+          "note": "запас поровну на левое поле, промежуток стеллаж—колонка и правое поле; промежуток растёт до gap_max, дальше растут только поля",
           "left": 0.3333,
           "gap": 0.3333,
           "right": 0.3333,
@@ -284,9 +283,9 @@
         "game": {
           "shelf": [
             11,
-            84,
+            66,
             331,
-            266
+            282
           ],
           "top_bar": [
             353,
@@ -295,9 +294,9 @@
             34
           ],
           "tray": [
-            353,
+            351,
             104,
-            336,
+            340,
             192
           ],
           "buttons": [
@@ -481,30 +480,168 @@
       "level_tile": {
         "note": "плитка 64×72, 15 уровней: портрет 4 в ряд (4 ряда), ландшафт 5 в ряд (3 ряда)"
       }
-    }
+    },
+    "shelf_h_px": 282
   },
   "books": {
+    "note": "Гибрид R-10 (вариант 6 «Смесь», принят 15.11.2026): цвета, один мотив и знак оттенка — «современный уют»; круглый корешок, канты, каптал и объёмная деталь — книжность R-7. Модель = оттенок × ранг высоты × толщина; рисунок, деталь и мотив зашиты в модель и атлас (models/catalog.json). Ранг оттенка читается по цвету и по знаку оттенка.",
     "hue": [
-      "#93293A",
-      "#BC5830",
-      "#CFA036",
-      "#5F8238",
-      "#25727B",
-      "#38468A"
+      "#E2476B",
+      "#F4873A",
+      "#F2C230",
+      "#3FA975",
+      "#3B93D9",
+      "#6B58C9"
     ],
-    "template": [
-      "diamond",
-      "three_bands",
-      "plate",
-      "dots",
-      "chevrons",
-      "caps"
+    "hue_names": [
+      "малиновый",
+      "оранжевый",
+      "жёлтый",
+      "зелёный",
+      "синий",
+      "фиолетовый"
     ],
-    "file": "books/spine_t{hue}_h{hgt}_w{thickness_u}.svg",
-    "normal": "books/spine_t{hue}_h{hgt}_w{thickness_u}_n.svg"
+    "tone": 0.72,
+    "ink": "#2B2A4A",
+    "paper": "#F6EEDD",
+    "kinds": {
+      "book": {
+        "thickness_u": [
+          24,
+          32,
+          40
+        ],
+        "ranks": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "cover_ratio": 0.64,
+        "model": "book_t{hue}_h{hgt}_w{thickness_u}",
+        "count": 90,
+        "binding": "твёрдый переплёт у всех трёх толщин"
+      },
+      "mag": {
+        "thickness_u": 12,
+        "ranks": [
+          2,
+          3
+        ],
+        "cover_ratio": 0.72,
+        "model": "mag_t{hue}_h{hgt}",
+        "count": 12,
+        "bow_u": 2.0,
+        "roughness": 0.35
+      },
+      "comic": {
+        "thickness_u": 10,
+        "ranks": [
+          1,
+          2
+        ],
+        "cover_ratio": 0.65,
+        "model": "comic_t{hue}_h{hgt}",
+        "count": 12,
+        "bow_u": 2.0,
+        "roughness": 0.55
+      }
+    },
+    "collider": "коробка толщина × высота × (cover_ratio × высота), u; застёжка (до 1,5 u) и изгиб журнала (±2 u) в коллайдер не входят — как принято «Механиками» (R-8 в to-mechanics.md). Точные числа — models/catalog.json и extras узлов GLB (u.collider).",
+    "mark": {
+      "band_px": 9,
+      "size_px": 2.6,
+      "band": "#17161F",
+      "figure": "#FFFDF6",
+      "shapes": [
+        "circle",
+        "triangle",
+        "square",
+        "half",
+        "bar",
+        "diamond"
+      ],
+      "note": "знак оттенка внизу корешка: чёрная полоса, белая фигура; индекс фигуры = ранг оттенка"
+    },
+    "motifs": [
+      "sun",
+      "leaf",
+      "drop",
+      "heart",
+      "cloud",
+      "star",
+      "arch",
+      "mount",
+      "cat"
+    ],
+    "details": {
+      "note": "сколько книг из 90 несут каждую деталь; раздача — перетасовкой по хэшу (генератор), у конкретной книги — catalog.json → detail",
+      "mix": [
+        {
+          "detail": "print",
+          "what": "рисунок печатью",
+          "books": 22
+        },
+        {
+          "detail": "print bands",
+          "what": "рисунок печатью, бинты",
+          "books": 18
+        },
+        {
+          "detail": "plain",
+          "what": "чистый цвет",
+          "books": 8
+        },
+        {
+          "detail": "boss frame",
+          "what": "накладка, тиснёная рамка",
+          "books": 8
+        },
+        {
+          "detail": "boss",
+          "what": "накладка",
+          "books": 7
+        },
+        {
+          "detail": "label",
+          "what": "выпуклый ярлык",
+          "books": 10
+        },
+        {
+          "detail": "print clasp",
+          "what": "рисунок печатью, ремешок-застёжка",
+          "books": 7
+        },
+        {
+          "detail": "print bands2",
+          "what": "рисунок печатью, два бинта у краёв",
+          "books": 6
+        },
+        {
+          "detail": "print clasp corners",
+          "what": "рисунок печатью, ремешок-застёжка, уголки",
+          "books": 2
+        },
+        {
+          "detail": "label corners",
+          "what": "выпуклый ярлык, уголки",
+          "books": 2
+        }
+      ]
+    }
   },
   "themes": {
+    "note": "Шесть тем (R-10, R-11; все приняты Ильясом 15.11.2026). Тема меняет стену (цвет и рисунок), цвет и форму стеллажа, лоток, лампу и свет; книги те же. family — прежняя тема v4 (к ней привязаны уровни в spec и редкие издания); как шесть тем раздаются по уровням — правила spec (заявка «Механикам»). wall_file — плитка рисунка (повторяется; wall_tile_px — размер плитки в px опорного экрана); plain — ровный цвет wall без файла. lamp: cone — конус с латунью (модель lamp_cone), dome — матовый купол (lamp_dome). shelf: common — общий стеллаж (shelf_board, shelf_side), иначе ключ своей формы (shelf_board_<ключ>, shelf_side_<ключ>, shelf_top_<ключ>, если есть навершие).",
     "wood": {
+      "name": "дерево",
+      "family": "wood",
+      "wall_pattern": "stripes",
+      "wall_tile_px": [
+        44,
+        44
+      ],
+      "wall_file": "themes/wood/wall.webp",
       "wall": "#8A5E3C",
       "wall_stripe": "#7C5334",
       "back": "#6B452A",
@@ -512,6 +649,7 @@
       "side": "#8F5C34",
       "tray": "#7A5436",
       "tray_line": "#946A46",
+      "lamp": "cone",
       "lamp_shade": "#C8442E",
       "ambient": [
         0.52,
@@ -523,84 +661,203 @@
         0.86,
         0.62
       ],
-      "light_power": 1.1
+      "light_power": 1.1,
+      "shelf": "common"
     },
-    "study": {
-      "wall": "#2F4750",
-      "wall_stripe": "#29404A",
-      "back": "#3A2A20",
-      "board": "#6A4630",
-      "side": "#5A3A28",
-      "tray": "#27343C",
-      "tray_line": "#3D5059",
-      "lamp_shade": "#2F7D5B",
+    "wood_light": {
+      "name": "светлое дерево",
+      "family": "wood",
+      "wall_pattern": "plain",
+      "wall": "#E9C7AD",
+      "back": "#CFA77E",
+      "board": "#EBCB9A",
+      "side": "#E0BC88",
+      "tray": "#D2AC82",
+      "tray_line": "#E6C594",
+      "lamp": "dome",
+      "lamp_shade": "#34406B",
+      "cord": "#F2C230",
       "ambient": [
-        0.36,
+        0.6,
+        0.55,
+        0.52
+      ],
+      "light": [
+        1,
+        0.88,
+        0.66
+      ],
+      "light_power": 1.0,
+      "shelf": "common"
+    },
+    "study_panels": {
+      "name": "кабинет · панели",
+      "family": "study",
+      "wall_pattern": "panels",
+      "wall_tile_px": [
+        132,
+        176
+      ],
+      "wall_file": "themes/study_panels/wall.webp",
+      "wall": "#24443C",
+      "wall_stripe": "#2F5A4E",
+      "wall_dark": "#1B352E",
+      "back": "#2A1A12",
+      "board": "#5A3826",
+      "side": "#472B1C",
+      "tray": "#2E2018",
+      "tray_line": "#5A3826",
+      "lamp": "cone",
+      "lamp_shade": "#1F6F54",
+      "ambient": [
         0.4,
+        0.42,
+        0.44
+      ],
+      "light": [
+        1,
+        0.88,
+        0.64
+      ],
+      "light_power": 1.35,
+      "shelf": "study_panels",
+      "shelf_form": {
+        "board": "moulded",
+        "side": "pilaster",
+        "top": "cornice",
+        "top_px": 8,
+        "overhang_u": 7
+      }
+    },
+    "study_graphite": {
+      "name": "кабинет · графит",
+      "family": "study",
+      "wall_pattern": "pinstripe",
+      "wall_tile_px": [
+        22,
+        22
+      ],
+      "wall_file": "themes/study_graphite/wall.webp",
+      "wall": "#2A2F3A",
+      "wall_stripe": "#363D4B",
+      "back": "#3A3F4B",
+      "board": "#3A2C26",
+      "side": "#2A201C",
+      "tray": "#23272F",
+      "tray_line": "#3A2C26",
+      "lamp": "cone",
+      "lamp_shade": "#C89B3C",
+      "ambient": [
+        0.4,
+        0.42,
         0.48
       ],
       "light": [
         1,
         0.9,
-        0.68
-      ],
-      "light_power": 1.4
-    },
-    "kids": {
-      "wall": "#A9CFE0",
-      "wall_stripe": "#9CC5D8",
-      "back": "#E9D8B8",
-      "board": "#F0B56A",
-      "side": "#E4A558",
-      "tray": "#7FB3C8",
-      "tray_line": "#6AA0B6",
-      "lamp_shade": "#F2C744",
-      "ambient": [
-        0.72,
-        0.7,
         0.7
+      ],
+      "light_power": 1.4,
+      "shelf": "study_graphite",
+      "shelf_form": {
+        "board": "brass",
+        "side": "frame",
+        "overhang_u": 3
+      }
+    },
+    "kids_rainbows": {
+      "name": "детская · радуги",
+      "family": "kids",
+      "wall_pattern": "rainbows",
+      "wall_tile_px": [
+        150,
+        150
+      ],
+      "wall_file": "themes/kids_rainbows/wall.webp",
+      "wall": "#BFE3F2",
+      "wall_stripe": "#FFFFFF",
+      "back": "#FBE3E8",
+      "board": "#F29BB0",
+      "side": "#E77F99",
+      "tray": "#FBE3E8",
+      "tray_line": "#F29BB0",
+      "lamp": "dome",
+      "lamp_shade": "#F2C230",
+      "cord": "#FFFFFF",
+      "ambient": [
+        0.74,
+        0.72,
+        0.74
       ],
       "light": [
         1,
         0.95,
-        0.8
+        0.82
       ],
-      "light_power": 0.6
+      "light_power": 0.7,
+      "shelf": "kids_rainbows",
+      "shelf_form": {
+        "board": "round",
+        "side": "posts",
+        "top": "arch",
+        "top_px": 22,
+        "overhang_u": 0.5
+      }
+    },
+    "kids_unicorns": {
+      "name": "детская · единороги",
+      "family": "kids",
+      "wall_pattern": "unicorns",
+      "wall_tile_px": [
+        150,
+        150
+      ],
+      "wall_file": "themes/kids_unicorns/wall.webp",
+      "wall": "#D6C8F5",
+      "wall_stripe": "#FFFFFF",
+      "back": "#FFF1F4",
+      "board": "#F7A8C0",
+      "side": "#EC8BAA",
+      "tray": "#FFF1F4",
+      "tray_line": "#F7A8C0",
+      "lamp": "dome",
+      "lamp_shade": "#7FD1C0",
+      "cord": "#FFFFFF",
+      "ambient": [
+        0.74,
+        0.72,
+        0.76
+      ],
+      "light": [
+        1,
+        0.95,
+        0.84
+      ],
+      "light_power": 0.7,
+      "shelf": "kids_unicorns",
+      "shelf_form": {
+        "board": "round",
+        "side": "posts",
+        "top": "cloud",
+        "top_px": 24,
+        "overhang_u": 0.5
+      }
     }
-  },
-  "shelf": {
-    "under_board_shadow_px": 7,
-    "under_board_shadow_alpha": 0.22,
-    "board_highlight_px": 1.5,
-    "board_highlight_alpha": 0.18,
-    "wall_tile_px": 44
   },
   "lamp": {
     "cord_color": "#2A1A12",
-    "cord_px": 2,
     "bulb_from_pivot_px": 80,
-    "sprite": "themes/{theme}/lamp.svg",
-    "sprite_bulb_point": [
-      30,
-      28
-    ],
     "idle_deg": 4,
     "idle_period_ms": 4200,
     "spring_k": 18,
     "damping": 1.6,
     "max_deg": 28,
-    "light_z_px": 110,
-    "light_radius_px": 420,
     "light_follow_per_s": 9,
-    "beam": {
-      "sprite": "fx/beam.svg",
-      "sprite_bulb_point": [
-        168,
-        32
-      ],
-      "blend": "screen",
-      "tint": "theme.light"
-    }
+    "models": {
+      "cone": "lamp_cone",
+      "dome": "lamp_dome"
+    },
+    "note": "Маятник — как в v4. Начало модели лампы — точка подвеса; лампочка в bulb_from_pivot_px ниже (в u — extras модели u.bulb_from_pivot); свет, луч и плафон качаются вместе. Провод уходит вверх за край окна."
   },
   "ui": {
     "surface": "#FFF8EC",
@@ -652,7 +909,12 @@
         700
       ]
     },
-    "surface_dim": "#EFE3D0"
+    "surface_dim": "#EFE3D0",
+    "models": {
+      "button_accent": "ui_button_m",
+      "chip": "ui_chip_plaque",
+      "note": "вторичная кнопка — модель чипа, растянутая до size.button, клон материала atlas с цветом surface_dim; круглая кнопка — цилиндр цвета surface (код). Текст и значки рисует игра (render3d.ui.text)."
+    }
   },
   "rare": {
     "size": [
@@ -726,65 +988,89 @@
         "emblem": "boat",
         "leather": "#57A86B"
       }
-    ]
+    ],
+    "note": "Редкие издания пока плоские (SVG v4, кожа и золото — «классика»); 3D-модели редких не сделаны."
   },
   "covers": {
-    "note": "Упавшая книга лежит обложкой, на полке стоит корешком. Вариант «с застёжкой».",
-    "width_ratio": 0.64,
-    "extra_right_px": 2,
-    "file": "books/cover_t{hue}_h{hgt}.svg",
-    "share": 1,
-    "flip_ms": 160,
-    "lit_by_normals": false
+    "note": "В 3D обложка — грань модели: файлов обложек нет, упавшая книга лежит как тело. Ширина обложки книги = 0,64 высоты (у журнала и комикса — books.kinds.*.cover_ratio).",
+    "width_ratio": 0.64
   },
   "items": {
-    "note": "Мелочи на полке — украшение; правила — spec («Мелочи на полке»). Ширина на ярусе в u — config.json → items.list[].w_u (ведёт штаб).",
-    "file": "items/{id}.svg",
+    "note": "Мелочи на полке — украшение; правила — spec («Мелочи на полке»). Ширина на ярусе в u — config.json → items.list[].w_u (ведёт штаб). w, h — габарит в px опорного экрана; глубина модели равна ширине.",
+    "model": "item_{id}",
     "list": [
-      {
-        "id": "globe",
-        "w": 28,
-        "h": 38
-      },
       {
         "id": "cactus",
         "w": 26,
-        "h": 40
+        "h": 40,
+        "name": "кактус",
+        "tris": 392
       },
       {
         "id": "mug",
         "w": 30,
-        "h": 24
-      },
-      {
-        "id": "hourglass",
-        "w": 26,
-        "h": 40
-      },
-      {
-        "id": "clock",
-        "w": 28,
-        "h": 32
-      },
-      {
-        "id": "teapot",
-        "w": 35,
-        "h": 27
+        "h": 24,
+        "name": "кружка",
+        "tris": 276
       },
       {
         "id": "frame",
         "w": 28,
-        "h": 34
+        "h": 34,
+        "name": "фоторамка",
+        "tris": 38
       },
       {
-        "id": "boat",
+        "id": "teapot",
+        "w": 35,
+        "h": 27,
+        "name": "чайник",
+        "tris": 336
+      },
+      {
+        "id": "vase",
+        "w": 28,
+        "h": 38,
+        "name": "ваза с сухоцветами",
+        "tris": 600,
+        "replaces": "globe"
+      },
+      {
+        "id": "candle",
+        "w": 26,
+        "h": 40,
+        "name": "свеча в банке",
+        "tris": 404,
+        "replaces": "hourglass"
+      },
+      {
+        "id": "camera",
+        "w": 28,
+        "h": 32,
+        "name": "плёночный фотоаппарат",
+        "tris": 540,
+        "replaces": "clock"
+      },
+      {
+        "id": "headphones",
         "w": 30,
-        "h": 38
+        "h": 38,
+        "name": "наушники на стойке",
+        "tris": 760,
+        "replaces": "boat"
+      },
+      {
+        "id": "rocket",
+        "w": 24,
+        "h": 40,
+        "name": "игрушечная ракета",
+        "tris": 584,
+        "new": true
       }
     ]
   },
   "motion": {
-    "note": "Эталон ощущения из демо (утверждён 14.11.2026). Шаг физики 8,33 мс, Matter 0.19. Игровые числа (shake.fall_ms и др.) ведёт spec; при расхождении решают «Механики» и штаб.",
+    "note": "Эталон ощущения из 2D-демо (утверждён 14.11.2026; шаг 8,33 мс, Matter 0.19). Физика игры — 3D (Rapier), её числа ведёт spec; эти числа — ориентир вида: длительность и размах встряски, отклик, финал.",
     "shake": {
       "duration_ms": 780,
       "period_ms": 190,
@@ -823,7 +1109,7 @@
           14,
           346
         ],
-        "coords": "floor_y и wall_x — в координатах опорного портрета; лоток там стоит в [12, 360]. В координатах лотка: дно 188, стенки 2…334. В ландшафте двигается контейнер лотка, эти числа не меняются."
+        "coords": "числа 2D-эталона v4 (лоток 336×192 в [12, 360] опорного портрета); в 3D стенки и дно — render3d.tray и spec"
       },
       "release": {
         "vx_keep": 0.8,
@@ -921,5 +1207,383 @@
     "shelf_inner_px": 146,
     "item_scale": 1.5,
     "zoom_scale": 2
+  },
+  "theme_families": {
+    "note": "Допущение «Стиля»: пока правило раздачи тем по уровням не записано в spec, уровень с темой семьи берёт первую тему списка.",
+    "wood": [
+      "wood",
+      "wood_light"
+    ],
+    "study": [
+      "study_panels",
+      "study_graphite"
+    ],
+    "kids": [
+      "kids_rainbows",
+      "kids_unicorns"
+    ]
+  },
+  "flat_v4": {
+    "note": "Плоский вид v4 (Phaser, SVG). Игра на Three.js эти ключи не читает.",
+    "geometry": {
+      "raster_scale": 3,
+      "tier_pitch_px": 86,
+      "board_px": 8,
+      "tray": {
+        "w": 336,
+        "h": 192,
+        "radius": 14
+      }
+    },
+    "books": {
+      "hue": [
+        "#93293A",
+        "#BC5830",
+        "#CFA036",
+        "#5F8238",
+        "#25727B",
+        "#38468A"
+      ],
+      "template": [
+        "diamond",
+        "three_bands",
+        "plate",
+        "dots",
+        "chevrons",
+        "caps"
+      ],
+      "file": "books/spine_t{hue}_h{hgt}_w{thickness_u}.svg",
+      "normal": "books/spine_t{hue}_h{hgt}_w{thickness_u}_n.svg"
+    },
+    "covers": {
+      "note": "Упавшая книга лежит обложкой, на полке стоит корешком. Вариант «с застёжкой».",
+      "width_ratio": 0.64,
+      "extra_right_px": 2,
+      "file": "books/cover_t{hue}_h{hgt}.svg",
+      "share": 1,
+      "flip_ms": 160,
+      "lit_by_normals": false
+    },
+    "items": {
+      "note": "Мелочи на полке — украшение; правила — spec («Мелочи на полке»). Ширина на ярусе в u — config.json → items.list[].w_u (ведёт штаб).",
+      "file": "items/{id}.svg",
+      "list": [
+        {
+          "id": "globe",
+          "w": 28,
+          "h": 38
+        },
+        {
+          "id": "cactus",
+          "w": 26,
+          "h": 40
+        },
+        {
+          "id": "mug",
+          "w": 30,
+          "h": 24
+        },
+        {
+          "id": "hourglass",
+          "w": 26,
+          "h": 40
+        },
+        {
+          "id": "clock",
+          "w": 28,
+          "h": 32
+        },
+        {
+          "id": "teapot",
+          "w": 35,
+          "h": 27
+        },
+        {
+          "id": "frame",
+          "w": 28,
+          "h": 34
+        },
+        {
+          "id": "boat",
+          "w": 30,
+          "h": 38
+        }
+      ]
+    },
+    "themes": {
+      "wood": {
+        "wall": "#8A5E3C",
+        "wall_stripe": "#7C5334",
+        "back": "#6B452A",
+        "board": "#A87042",
+        "side": "#8F5C34",
+        "tray": "#7A5436",
+        "tray_line": "#946A46",
+        "lamp_shade": "#C8442E",
+        "ambient": [
+          0.52,
+          0.45,
+          0.4
+        ],
+        "light": [
+          1,
+          0.86,
+          0.62
+        ],
+        "light_power": 1.1
+      },
+      "study": {
+        "wall": "#2F4750",
+        "wall_stripe": "#29404A",
+        "back": "#3A2A20",
+        "board": "#6A4630",
+        "side": "#5A3A28",
+        "tray": "#27343C",
+        "tray_line": "#3D5059",
+        "lamp_shade": "#2F7D5B",
+        "ambient": [
+          0.36,
+          0.4,
+          0.48
+        ],
+        "light": [
+          1,
+          0.9,
+          0.68
+        ],
+        "light_power": 1.4
+      },
+      "kids": {
+        "wall": "#A9CFE0",
+        "wall_stripe": "#9CC5D8",
+        "back": "#E9D8B8",
+        "board": "#F0B56A",
+        "side": "#E4A558",
+        "tray": "#7FB3C8",
+        "tray_line": "#6AA0B6",
+        "lamp_shade": "#F2C744",
+        "ambient": [
+          0.72,
+          0.7,
+          0.7
+        ],
+        "light": [
+          1,
+          0.95,
+          0.8
+        ],
+        "light_power": 0.6
+      }
+    },
+    "shelf": {
+      "under_board_shadow_px": 7,
+      "under_board_shadow_alpha": 0.22,
+      "board_highlight_px": 1.5,
+      "board_highlight_alpha": 0.18,
+      "wall_tile_px": 44
+    },
+    "lamp": {
+      "cord_px": 2,
+      "sprite": "themes/{theme}/lamp.svg",
+      "sprite_bulb_point": [
+        30,
+        28
+      ],
+      "light_z_px": 110,
+      "light_radius_px": 420,
+      "beam": {
+        "sprite": "fx/beam.svg",
+        "sprite_bulb_point": [
+          168,
+          32
+        ],
+        "blend": "screen",
+        "tint": "theme.light"
+      }
+    }
+  },
+  "render3d": {
+    "note": "3D-вид под Three.js (R-7; камера и объём приняты Ильясом 15.11.2026). Числа сняты с принятого демо. Единицы: 1 u = unit единиц сцены; 1 px опорного экрана = unit / geometry.px_per_u. Оси сцены: X вправо, Y вверх, Z к камере; стена — плоскость z = 0.",
+    "unit": 0.01,
+    "models": {
+      "file": "models/shelf.glb",
+      "catalog": "models/catalog.json",
+      "format": "GLB: EXT_meshopt_compression, KHR_mesh_quantization, EXT_texture_webp (нужен MeshoptDecoder)",
+      "nodes": "Каждая модель — узел верхнего уровня с именем из каталога. Узлы несут сдвиг и масштаб распаковки (quantize): их position и scale не обнулять — модель класть в свою группу и двигать группу. Размеры — extras узла (userData.u) и catalog.json.",
+      "origin": {
+        "book": "низ, середина корешка; корешок смотрит на камеру (+Z сцены), толщина по X, высота по Y, обложка уходит в −Z",
+        "item": "низ, середина по ширине, передний край у z = 0",
+        "shelf_board": "низ доски, середина по ширине, фасад яруса z = 0 (вынос вперёд — в +Z)",
+        "shelf_side": "низ яруса, середина боковины",
+        "shelf_back": "низ яруса, середина",
+        "shelf_top": "низ навершия = верх верхней доски",
+        "lamp": "точка подвеса",
+        "ui": "центр лицевой грани по X и Y, задняя грань z = 0"
+      },
+      "materials": {
+        "atlas": "книги, журналы, комиксы и чип-табличка (цвет 2048², ORM 1024², нормали 1024²)",
+        "atlas_flat": "мелочи и матовая кнопка: тот же атлас без карты нормалей",
+        "wood_board": "цвет = themes.<тема>.board",
+        "wood_side": "themes.<тема>.side",
+        "wood_back": "themes.<тема>.back",
+        "lamp_shade": "плафон-конус: themes.<тема>.lamp_shade",
+        "shade_m": "купол: themes.<тема>.lamp_shade",
+        "cord_m": "провод купола: themes.<тема>.cord",
+        "lamp_cord": "провод конуса: lamp.cord_color",
+        "lamp_shade_inner": "изнанка плафона, светится",
+        "lamp_bulb": "лампочка, светится",
+        "brass": "латунь",
+        "socket_m": "патрон купола"
+      },
+      "env_intensity": {
+        "atlas": 1.25,
+        "atlas_flat": 1.25,
+        "ui_chip_plaque": 1.0
+      },
+      "env_note": "чипу и вторичной кнопке дать клон материала atlas с envMapIntensity 1.0 (у вторичной — ещё и цвет ui.surface_dim)",
+      "anisotropy": 8
+    },
+    "camera": {
+      "distance_u": 800,
+      "eye_above_shelf_px": 30,
+      "tilt_deg": 0,
+      "note": "Камера смотрит прямо (без наклона) с расстояния distance_u от плоскости фасада стеллажа; стоит на eye_above_shelf_px выше верха стеллажа, кадр сдвинут (camera.setViewOffset) — вертикали остаются вертикалями, зоны раскладки — прямоугольниками. Угол считается из высоты окна; дистанция постоянна для любого окна."
+    },
+    "depth_u": {
+      "wall": 0,
+      "ui_face": 18,
+      "book_spine": 58,
+      "shelf_front": 62,
+      "tray_front": 62,
+      "lamp": 107,
+      "note": "Глубина зон от стены. Каждая зона раскладки ставится так, чтобы на экране совпасть со своим прямоугольником на её глубине: позиция и масштаб группы умножаются на (distance_u + shelf_front − глубина) / distance_u. Книги на ярусе стоят корешком на book_spine с разбросом до 2,4 u назад."
+    },
+    "shelf": {
+      "note": "Стеллаж собирается из моделей: доска на каждый уровень (ярусов + 1), пара боковин и задник на ярус, навершие (если есть) над верхней доской. Доска 12 px настоящая (не масштабировать по высоте). Ширина доски с выносом в стороны.",
+      "board_w_u": 390.857,
+      "board_overhang_u": 7.0,
+      "side_overhang_u": 4,
+      "side_out_px": 2,
+      "side_forward_u": 4.0,
+      "landscape_board_scale_x": 0.9795,
+      "landscape_note": "Решение штаба и Ильяса (R-8 в to-hq.md): в ландшафте выноса досок в стороны нет — доски и навершия сжимаются по X на landscape_board_scale_x; в портрете вынос остаётся."
+    },
+    "tray": {
+      "inner_w_u": 379,
+      "rim_h_u": 215,
+      "depth_u": 62,
+      "wall_u": 4.4,
+      "front": "open",
+      "note": "Лоток (R-9 «Механиков», решения Ильяса 15.11.2026): ящик на стене — задняя стенка, дно, две боковые стенки толщиной wall_u (вид); спереди бортика нет (невидимое стекло — коллайдер). Рисуется кодом из коробок: стенки и дно — материал доски с цветом themes.<тема>.tray_line, задняя стенка — themes.<тема>.tray. Коллайдеры стенок и дна (не тоньше 25 u наружу), перелив над краем — spec."
+    },
+    "ui": {
+      "thick_u": 14,
+      "standoff_u": 4,
+      "text": "canvas",
+      "min_hit_css_px": 44,
+      "note": "Таблички — объекты сцены у стены (отступ standoff_u, толщина thick_u), рисуются выше луча лампы. Текст: холст → текстура под размер окна (Rubik, RU и EN), в моделях текста нет. Зона нажатия — невидимая, не меньше min_hit_css_px (решения штаба по R-8 в to-hq.md)."
+    },
+    "light": {
+      "tone_mapping": "Neutral",
+      "exposure": 1.0,
+      "hemisphere": {
+        "intensity": 1.85,
+        "sky": "themes.<тема>.ambient",
+        "ground_factor": [
+          0.5,
+          0.45,
+          0.42
+        ]
+      },
+      "environment": {
+        "source": "RoomEnvironment (three/addons), размытие 0.04",
+        "intensity": "0.55 × themes.<тема>.ambient[0] / 0.52"
+      },
+      "spot": {
+        "intensity": 8.6,
+        "intensity_note": "× themes.<тема>.light_power",
+        "color": "themes.<тема>.light",
+        "distance_u": 1400,
+        "angle_rad": 1.0,
+        "penumbra": 1,
+        "decay": 1.0,
+        "target_from_bulb_u": [
+          0,
+          -300,
+          -100
+        ]
+      }
+    },
+    "shadow": {
+      "type": "PCFSoft",
+      "bias": -0.0006,
+      "normal_bias": 0.02,
+      "near_u": 30,
+      "far_u": 1400,
+      "no_cast": [
+        "lamp_shade",
+        "shade_m",
+        "lamp_bulb"
+      ]
+    },
+    "beam": {
+      "top_r_u": 18,
+      "bottom_r_u": 155,
+      "length_u": 410,
+      "flatten_z": 0.35,
+      "strength": 0.1,
+      "blend": "additive",
+      "color": "themes.<тема>.light",
+      "note": "Луч — конус-сетка под лампочкой, прозрачность по углу к взгляду и по длине (мягкие края, книзу растворяется); рисуется под интерфейсом."
+    },
+    "post": {
+      "bloom": {
+        "strength": 0.22,
+        "radius": 0.5,
+        "threshold": 1.0,
+        "scale": 0.5
+      },
+      "vignette": {
+        "start": 0.62,
+        "end": 1.25,
+        "alpha": 0.5,
+        "color": [
+          0.05,
+          0.02,
+          0.0
+        ]
+      }
+    },
+    "profiles": {
+      "full": {
+        "dpr_max": 2,
+        "shadow_px": 1024,
+        "bloom": true,
+        "msaa": 4
+      },
+      "lite": {
+        "dpr_max": 1.5,
+        "shadow_px": 512,
+        "bloom": false,
+        "msaa": 0
+      },
+      "off": {
+        "dpr_max": 1,
+        "shadow_px": 0,
+        "bloom": false,
+        "msaa": 0,
+        "vignette": false
+      }
+    },
+    "budgets": {
+      "book_tris": 350,
+      "item_tris": 600,
+      "item_tris_note": "наушники 760 — принятое исключение",
+      "lamp_tris": 1100,
+      "ui_tris": 300,
+      "frame_tris": 40000,
+      "draw_calls_after_merge": 60,
+      "archive_mb": 30
+    }
   }
 }
