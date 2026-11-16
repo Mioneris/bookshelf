@@ -22,7 +22,8 @@ export function buildLicenseText() {
   add('meshoptimizer (MeshoptDecoder, в составе three)', '', 'MIT', meshopt);
   add('@dimforge/rapier3d-compat', ver('@dimforge/rapier3d-compat'), 'Apache-2.0', read(`${pkgRoot('@dimforge/rapier3d-compat')}LICENSE`));
   add('@playgama/bridge (файл playgama-bridge.js, без правок)', ver('@playgama/bridge'), 'LGPL-3.0-or-later', read(`${pkgRoot('@playgama/bridge')}LICENSE`));
-  add('Rubik (шрифт)', '', 'SIL Open Font License 1.1', 'Copyright The Rubik Project Authors. Шрифт распространяется по SIL Open Font License, версия 1.1; полный текст в архив не входит (правило сборки).');
+  // полный текст SIL OFL 1.1 из assets/fonts/OFL.txt (файл только читаем; отдельным файлом в архив не идёт)
+  add('Rubik (шрифт)', '', 'SIL Open Font License 1.1', read(join(process.cwd(), 'assets/fonts/OFL.txt')));
   return `Shelf Shake — лицензии сторонних компонентов\n\n${sections.join('\n')}`;
 }
 

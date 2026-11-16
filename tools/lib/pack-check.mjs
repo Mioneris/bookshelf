@@ -74,6 +74,7 @@ export function checkDist(d) {
     if (/^index\.(js|css)$/.test(n)) continue;
     if (!allowed.has(n)) err(`файл вне allowlist: ${f}`);
   }
+  if (files.includes('THIRD_PARTY_LICENSES.txt') && !readFileSync(join(d.dist, 'THIRD_PARTY_LICENSES.txt'), 'utf8').includes('SIL OPEN FONT LICENSE Version 1.1')) err('в THIRD_PARTY_LICENSES.txt нет полного текста SIL OFL 1.1 (шрифт Rubik)');
   for (const req of ['playgama-bridge.js', 'playgama-bridge-config.json', 'THIRD_PARTY_LICENSES.txt']) if (!files.includes(req)) err(`нет ${req}`);
   for (const f of d.style.render3d.models.files) {
     for (const p of [f.file, f.catalog]) if (!files.some((x) => x.startsWith('assets/') && unhash(x.slice(7)) === p.split('/').pop())) err(`нет в dist/: ${p}`);

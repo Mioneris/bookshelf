@@ -100,10 +100,16 @@ describe('pack: проверки dist/ (мутации)', () => {
     rmSync(join(d, 'THIRD_PARTY_LICENSES.txt'));
     expect(errs(d).some((e) => e.includes('THIRD_PARTY_LICENSES'))).toBe(true);
   });
+  it('нет полного текста OFL в лицензиях — краснит', () => {
+    const d = copy();
+    const f = join(d, 'THIRD_PARTY_LICENSES.txt');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('SIL OPEN FONT LICENSE Version 1.1', 'x'));
+    expect(errs(d).some((e) => e.includes('SIL OFL'))).toBe(true);
+  });
   it('лицензии: файл без адресов и со всеми пакетами бандла', () => {
     const t = readFileSync(join(built, 'THIRD_PARTY_LICENSES.txt'), 'utf8');
     expect(t).not.toMatch(/https?:\/\//);
-    for (const k of ['three', 'MeshoptDecoder', '@dimforge/rapier3d-compat', '@playgama/bridge', 'Rubik', 'MIT', 'Apache']) expect(t).toContain(k);
+    for (const k of ['three', 'MeshoptDecoder', '@dimforge/rapier3d-compat', '@playgama/bridge', 'Rubik', 'MIT', 'Apache', 'SIL OPEN FONT LICENSE Version 1.1']) expect(t).toContain(k);
   });
   it('ZIP: читается стандартной распаковкой', () => {
     const zip = makeZip([{ name: 'index.html', data: Buffer.from('<html></html>'.repeat(50)) }, { name: 'a/b.txt', data: Buffer.from('x') }]);

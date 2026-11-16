@@ -1,6 +1,6 @@
 import type { AnalyticsData } from './ports';
 
-// TODO(gate): имена порогов `frames_over_*ms` и перечень по гайду телеметрии v1.1.2 — из PLATFORM §9; сверить при чтении гайда перед Р2.
+// Пороги frames_over_*ms и поля performance_sample сверены с гайдом телеметрии Playgama v1.1.2 (штаб, 16.11.2026).
 const OVER_MS = [50, 100, 250, 500, 1000] as const;
 
 export interface PerfSamplerOptions {

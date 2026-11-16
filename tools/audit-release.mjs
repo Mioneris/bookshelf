@@ -95,6 +95,9 @@ async function open(browser, origin, { double = false, mute = false, store = new
   const page = await context.newPage();
   const log = { errors: [], warnings: [], foreign: [], pageErrors: [] };
   page.on('console', (m) => {
+    // Chromium сам печатает «[.WebGL-…]GL Driver Message …» даже на пустой странице WebGL: не считаем.
+    // Предупреждения three («THREE.») и все ошибки остаются красными.
+    if (m.text().includes('GL Driver Message')) return;
     if (m.type() === 'error') log.errors.push(m.text());
     if (m.type() === 'warning') log.warnings.push(m.text());
   });
