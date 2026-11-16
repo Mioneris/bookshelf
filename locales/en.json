@@ -11,5 +11,11 @@
   "rare.kids_2": "Rocket to the Moon",
   "rare.kids_3": "Little Fish, Big Sea",
   "rare.kids_4": "The Paper Boat",
-  "my_shelf": "My Shelf"
+  "my_shelf": "My Shelf",
+  "confirm.restart.title": "Start the level over?",
+  "confirm.menu.title": "Leave for the menu?",
+  "confirm.body": "Your arrangement will be lost.",
+  "confirm.restart.yes": "Restart",
+  "confirm.menu.yes": "Menu",
+  "confirm.back": "Back"
 }

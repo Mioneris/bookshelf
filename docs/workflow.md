@@ -72,7 +72,7 @@ src/ tests/ tools/       код
 | `prototype/**`, `docs/prototype-findings.md` | «Прототипы»; после «делаем» — никто |
 | `assets/**` (кроме audio) | «Стиль»; серии из кода — Claude Code по эталону |
 | `assets/style.json` (данные стиля) | «Стиль» по заявкам; Claude Code не меняет |
-| `assets/models/**` (`shelf.glb`, `catalog.json`) | «Стиль» по заявкам (генератор в репо лаборатории); Claude Code не меняет |
+| `assets/models/**` (`shelf.glb`, `catalog.json`, `ui.glb`, `ui_catalog.json`) | «Стиль» по заявкам (генератор в репо лаборатории); Claude Code не меняет |
 | `LICENSES.md` | штаб; строки звука — «Аудио» |
 | `assets/audio/**`, лицензии звука | «Аудио» |
 | `docs/commands.md`, `src/**`, `tests/**`, `tools/**` (кроме hooks), `package.json`, конфиги сборки, `reports/F<N>.md`, `README.md` | Claude Code |

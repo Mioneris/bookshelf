@@ -25,3 +25,4 @@
 - `docs/workflow.md`, `docs/pitfalls.md`: без отступлений; грабли модуля `platform/playgama` дописаны отдельным разделом в конец `docs/pitfalls.md` (14.11.2026).
 - `docs/workflow.md` §5: добавлены строки путей `assets/style.json` (ведёт «Стиль») и `LICENSES.md` (штаб, звук — «Аудио»); правило §5 «новый путь — строка сюда» (14.11.2026).
 - `docs/workflow.md` §5: добавлена строка пути `assets/models/**` (ведёт «Стиль»; 3D-модели игры, 15.11.2026, R-10 в `to-hq.md`).
+- `docs/workflow.md` §5: в строке `assets/models/**` добавлены `ui.glb` и `ui_catalog.json` (16.11.2026, R-12 в `to-hq.md`).
