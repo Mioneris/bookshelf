@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "geometry": {
     "thickness_u": [
       24,
@@ -80,7 +80,8 @@
     "solver_iters": 4,
     "ccd": false,
     "lin_damping": 0.7,
-    "ang_damping": 0.7
+    "ang_damping": 0.7,
+    "length_unit": 0.2
   },
   "input": {
     "snap_ms": 120,
@@ -139,7 +140,21 @@
     "depth_u": 62,
     "wall_u": 25,
     "release_wait_ms": 1500,
-    "freeze_ms": 5600
+    "freeze_ms": 5600,
+    "release": {
+      "above_rim_u": 14,
+      "free_margin_u": 0,
+      "queue": "independent",
+      "roll_rad": 0.25,
+      "tilt_rad": 0.05,
+      "yaw_rad": 0.05,
+      "vy_u_s": [54.9, 123.4],
+      "vx_wave_u_s": [16.5, 57.6],
+      "vx_rand_u_s": 41.1,
+      "spin_y_rad_s": 0.2,
+      "spin_z_rand_rad_s": 2.64,
+      "spin_z_per_roll": 3.6
+    }
   },
   "levels": [
     {
