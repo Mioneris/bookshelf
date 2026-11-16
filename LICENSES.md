@@ -22,4 +22,14 @@
 Требование: уведомления об авторстве и текст лицензии не теряются при сборке (комментарии лицензий не вырезаются минификатором либо лежат файлом в репо); в архив игры лицензионные файлы с адресами сайтов не кладутся (правило «без внешних адресов», как для `OFL.txt`).
 
 ## Звук
-Файлов пока нет (R-1 в `docs/requests/to-audio.md`).
+Файлы лежат в `assets/audio/music/` и `assets/audio/sfx/`, у каждого есть пара `.ogg` и `.mp3`. Подбирала и обрабатывала «Аудио» (R-1 в `docs/requests/to-audio.md`); обработка — только монтаж и фильтры записей, синтеза в коде и ИИ-генерации нет. Все источники — CC0.
+
+| Файлы | Что за запись | Автор | Лицензия | Страница | Сделана человеком |
+|---|---|---|---|---|---|
+| `music/music_main` | джазовая импровизация, петля 2:08 (обрезка начала и конца, громкость −18 LUFS) | Pro Sensory (Alex McCulloch, 2021) | CC0 | https://opengameart.org/content/jazz-improvisation-looped | автор — человек; как записан трек, страница не сообщает |
+| `sfx/book_knock_1..3`, `sfx/shelf_shake` | `wood_close_01` (стук, + копии с высотой ±7 %); `shelf_shake` — монтаж `wood_misc_09`, `wood_falling_05`, `wood_hit_05/07/09` из пака «100 CC0 metal and wood SFX» | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | не указано автором (записи или сборка — страница не говорит) |
+| `sfx/book_thud_1`, `sfx/book_thud_2` | «thunk», предмет, поставленный на поверхность; второй — та же запись ниже на 10 % | Reitanna | CC0 | https://freesound.org/s/323725 | запись, со слов автора |
+| `sfx/book_thud_3` | удар деревянного стола (фильтр верха 2,2 кГц) | lovesbody | CC0 | https://freesound.org/s/324307 | запись, со слов автора |
+| `sfx/ui_click` | «Basic Click Wooden» | GameAudio | CC0 | https://freesound.org/people/GameAudio/sounds/220200 | происхождение автор не указал |
+| `sfx/book_grab`, `sfx/book_return` | «rustling paper» (шорох бумаги); `book_return` ещё содержит тихий слой 323725 | keweldog | CC0 | https://freesound.org/s/181774 | запись, со слов автора |
+| `sfx/book_snap`, `sfx/star_1..3`, `sfx/rare_drop` | живые записи: деревянный блок `wood_click_mp`, глокеншпиль C5/G5/C6, маримба C4 и G4 (мягкий удар) | Versilian Community Sample Library (S. Gossner и др.) | CC0 1.0 | https://github.com/sgossner/VCSL | да, записи исполнения на инструментах |
