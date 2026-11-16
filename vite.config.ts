@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { playgamaBridge } from '@playgama/bridge/vite';
+import { thirdPartyLicenses } from './tools/vite-licenses.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
@@ -9,7 +10,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig(({ command, mode }) => ({
   base: './',
   // playgama-bridge.js — первым скриптом в <head>, файл из node_modules без правок (PLATFORM §2.2)
-  plugins: [playgamaBridge({ mode: 'local' })],
+  plugins: [playgamaBridge({ mode: 'local' }), thirdPartyLicenses()],
   define: {
     __MEASURE__: JSON.stringify(command === 'serve' || mode === 'measure'),
     __APP_VERSION__: JSON.stringify(pkg.version),

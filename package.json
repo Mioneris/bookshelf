@@ -13,7 +13,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check:data": "node tools/check-data.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run check:data"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run check:data",
+    "pack": "node tools/pack.mjs",
+    "audit:release": "node tools/audit-release.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
