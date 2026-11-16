@@ -1,6 +1,6 @@
 {
-  "version": 6,
-  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5.",
+  "version": 7,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material.",
   "geometry": {
     "ref_screen": {
       "portrait": [
@@ -215,17 +215,17 @@
             14,
             78,
             332,
-            510
+            504
           ],
           "sections": "rows",
           "pitch_px": 164,
-          "inner_px": 146,
+          "inner_px": 152,
           "rare_scale": 0.72,
           "first_slot_x": 40,
           "slot_step_px": 52,
           "item_x": 272,
           "item_scale": 1.5,
-          "plaque": "inside_top_left",
+          "plaque": "on_board_edge_left",
           "back": [
             12,
             12,
@@ -250,7 +250,12 @@
           ],
           "lamp_pivot_x": 180,
           "lamp_cord_px": 60,
-          "zoom_scale": 2
+          "zoom_scale": 2,
+          "plaque_x_px": 14,
+          "plaque_px": [
+            104,
+            22
+          ]
         },
         "loading": {
           "bar": [
@@ -417,7 +422,7 @@
             20,
             84,
             672,
-            142
+            148
           ],
           "sections": "columns",
           "section_w_px": 213.3,
@@ -453,7 +458,12 @@
           ],
           "lamp_pivot_x": 356,
           "lamp_cord_px": 60,
-          "zoom_scale": 1.7
+          "zoom_scale": 1.7,
+          "plaque_below_px": 8,
+          "plaque_px": [
+            104,
+            22
+          ]
         },
         "loading": {
           "bar": [
@@ -474,7 +484,7 @@
         "note": "одинаково в обеих раскладках: слева «Реклама: …», справа «Встряхнуть» / «Готово», обе 156×44"
       },
       "tutorial": {
-        "note": "рука ui/hand.svg и линия «куда встанет книга» считаются по текущей раскладке: от тела книги в лотке к месту на ярусе; в ландшафте путь идёт справа налево",
+        "note": "рука — модель icon_hand (hand_px), линия «куда встанет книга» — модель ui_insert_line у фасада яруса; считаются по текущей раскладке: от тела книги в лотке к месту на ярусе; в ландшафте путь идёт справа налево. Пунктир пути, если нужен, рисует игра.",
         "hand_px": 44
       },
       "level_tile": {
@@ -911,9 +921,87 @@
     },
     "surface_dim": "#EFE3D0",
     "models": {
-      "button_accent": "ui_button_m",
+      "note": "Все таблички и иконки — модели в models/ui.glb (кроме чипа: ui_chip_plaque в shelf.glb). Модель на размер и цвет: без растяжения, без morph и без клонов материала — всё на одном материале atlas2_flat. Текст, процент и шкалу чипа рисует игра (render3d.ui.text).",
+      "button": {
+        "accent": {
+          "156": "ui_button_accent_156",
+          "188": "ui_button_accent_188",
+          "264": "ui_button_accent_264",
+          "196": "ui_button_accent_196",
+          "156x36": "ui_button_accent_156x36"
+        },
+        "dim": {
+          "188": "ui_button_dim_188",
+          "264": "ui_button_dim_264",
+          "196": "ui_button_dim_196"
+        },
+        "surface": {
+          "156": "ui_button_surface_156",
+          "126": "ui_button_surface_126"
+        }
+      },
+      "button_note": "accent — главная; dim — вторичная на панели (ui.surface_dim); surface — на стене (ui.surface). Неактивная — модель surface с клоном материала: transparent, opacity = ui.disabled_alpha.",
+      "panel": {
+        "pause": "ui_panel_pause",
+        "consent": "ui_panel_pause",
+        "result_portrait": "ui_panel_result_portrait",
+        "result_landscape": "ui_panel_result_landscape"
+      },
+      "round": {
+        "surface": "ui_round_surface",
+        "dim": "ui_round_dim"
+      },
+      "level_tile": "ui_tile_level",
+      "level_tile_current": "ui_tile_rim",
+      "level_tile_note": "ободок текущего уровня — ui_tile_rim под плиткой (на 2 u тоньше, шире на 2,5 px с каждой стороны); закрытый уровень — плитка и замок с клоном материала opacity = ui.disabled_alpha",
       "chip": "ui_chip_plaque",
-      "note": "вторичная кнопка — модель чипа, растянутая до size.button, клон материала atlas с цветом surface_dim; круглая кнопка — цилиндр цвета surface (код). Текст и значки рисует игра (render3d.ui.text)."
+      "chip_note": "чип — shelf.glb, клон материала atlas с envMapIntensity 1,0; на панели результата — ещё и цвет ui.surface_dim",
+      "plaque": "ui_plaque",
+      "counter": "ui_counter",
+      "bar_track": "ui_bar_track",
+      "bar_fill": "ui_bar_fill",
+      "bar_note": "дорожка — клон материала с opacity 0,45; заполнение растягивается по X (scale.x = доля) и сдвигается к левому краю",
+      "insert_line": "ui_insert_line",
+      "divider": "делитель панели результата — коробка кодом цвета ui.star_empty по layouts.<раскладка>.result.divider",
+      "button_accent": "ui_button_m (shelf.glb, прежняя акцентная 156×44 — оставлена для совместимости; новая — ui_button_accent_156)"
+    },
+    "icons": {
+      "note": "Иконки — модели с толщиной (models/ui.glb), рамка size_px = прежний viewBox 100; игра масштабирует под место. Цвета — плитки атласа, перекрашивать не нужно. Исходник формы — прежние SVG v4 (assets/ui/*.svg, архив).",
+      "model": "icon_<имя>",
+      "size_px": 20,
+      "list": [
+        "ad",
+        "check",
+        "collection",
+        "goal_color",
+        "goal_cozy",
+        "goal_height",
+        "hand",
+        "lock",
+        "menu",
+        "mute",
+        "pause",
+        "sound",
+        "star",
+        "star_empty",
+        "back"
+      ],
+      "new": [
+        "back"
+      ],
+      "use_px": {
+        "round_button": 20,
+        "chip": 20,
+        "button": 16,
+        "tile_star": 13,
+        "tile_lock": 26,
+        "result_stars": [
+          48,
+          56,
+          48
+        ],
+        "hand": 44
+      }
     }
   },
   "rare": {
@@ -925,8 +1013,6 @@
       56,
       168
     ],
-    "file": "rare/{id}.svg",
-    "silhouette": "rare/silhouette.svg",
     "editions": [
       {
         "id": "wood_1",
@@ -989,7 +1075,41 @@
         "leather": "#57A86B"
       }
     ],
-    "note": "Редкие издания пока плоские (SVG v4, кожа и золото — «классика»); 3D-модели редких не сделаны."
+    "note": "Редкие издания пока плоские (SVG v4, кожа и золото — «классика»); 3D-модели редких не сделаны.",
+    "models": {
+      "edition": "rare_<id>",
+      "silhouette": "rare_silhouette",
+      "file": "models/ui.glb",
+      "size_u": {
+        "thickness": 64.0,
+        "height": 192.0,
+        "depth": 126.72
+      },
+      "origin": "как у книг: низ, середина корешка; корешок смотрит на камеру, крышка уходит в −Z",
+      "collider": "нет: на игровой полке редкие не стоят"
+    },
+    "view3d": {
+      "note": "Тиснёная кожа и золото — только у редких. Золотые шапки корешка, уголки, каптал и ляссе — геометрия; рамка, эмблема и линии — тиснение в атласе; обрез золотой. Если цвет кожи близок к золоту (расстояние в RGB меньше stamp_dark_below — kids_1, kids_3), тиснение — тёмная бронза (золото × stamp_dark).",
+      "stamp_dark": 0.42,
+      "stamp_dark_below": 0.4,
+      "tier_depth_u": 54,
+      "tier_depth_note": "издание на ярусе «Моей полки» сжимается только по глубине (масштаб по Z) до tier_depth_u: в полную глубину оно в ярус не помещается",
+      "silhouette_tint": {
+        "lighten": 0.2,
+        "note": "силуэт — серая плитка; игра красит клоном материала atlas2: цвет задника яруса, смешанный с белым на lighten; envMapIntensity 0,4"
+      },
+      "zoom": {
+        "yaw_rad": -0.95,
+        "fit": 0.72,
+        "key_light": 1.6,
+        "key_light_from_u": [
+          -400,
+          500,
+          1200
+        ],
+        "note": "издание крупно: масштаб = layouts.<раскладка>.collection.zoom_scale × fit, повёрнуто крышкой к камере на yaw_rad, вращается пальцем и возвращается; свой направленный свет key_light (цвет #FFF0DC) только пока открыто — лампа сцены стоит за изданием"
+      }
+    }
   },
   "covers": {
     "note": "В 3D обложка — грань модели: файлов обложек нет, упавшая книга лежит как тело. Ширина обложки книги = 0,64 высоты (у журнала и комикса — books.kinds.*.cover_ratio).",
@@ -1193,7 +1313,7 @@
     }
   },
   "collection": {
-    "note": "Общие числа экрана «Моя полка». Раскладка по ориентации (ярусы столбиком в портрете, три секции в ряд в ландшафте, масштабы, шаги) — geometry.layouts.<раскладка>.collection; поля rare_scale, slot_step_px, first_slot_x, shelf_pitch_px, shelf_inner_px, item_scale, zoom_scale ниже — портрет, оставлены для совместимости.",
+    "note": "Общие числа экрана «Моя полка». Раскладка по ориентации (ярусы столбиком в портрете, три секции в ряд в ландшафте, масштабы, шаги) — geometry.layouts.<раскладка>.collection; поля rare_scale, slot_step_px, first_slot_x, shelf_pitch_px, shelf_inner_px, item_scale, zoom_scale ниже — портрет, оставлены для совместимости. v7 (R-13): ярус — доска 12 px настоящая: портрет — просвет 152, стеллаж 504 px, плашка висит на кромке доски яруса слева (на заднике её закрывают книги); ландшафт — стеллаж 148 px, плашки на plaque_below_px ниже полки. Стеллаж «Моей полки» собирается из общих моделей (shelf_board, shelf_side, shelf_back), боковины и задник растянуты по высоте яруса; задник яруса — цвет back первой темы семьи.",
     "title_key": "my_shelf",
     "shelves": [
       "wood",
@@ -1204,7 +1324,7 @@
     "slot_step_px": 52,
     "first_slot_x": 40,
     "shelf_pitch_px": 164,
-    "shelf_inner_px": 146,
+    "shelf_inner_px": 152,
     "item_scale": 1.5,
     "zoom_scale": 2
   },
@@ -1400,6 +1520,14 @@
         "blend": "screen",
         "tint": "theme.light"
       }
+    },
+    "rare": {
+      "file": "rare/{id}.svg",
+      "silhouette": "rare/silhouette.svg",
+      "size": [
+        56,
+        184
+      ]
     }
   },
   "render3d": {
@@ -1418,7 +1546,9 @@
         "shelf_back": "низ яруса, середина",
         "shelf_top": "низ навершия = верх верхней доски",
         "lamp": "точка подвеса",
-        "ui": "центр лицевой грани по X и Y, задняя грань z = 0"
+        "ui": "центр ЛИЦЕВОЙ грани по X и Y, лицевая грань z = 0, тело уходит назад (−Z) на thick (extras узла u.thick, у ui_chip_plaque и ui_button_m — render3d.ui.thick_u). Чтобы поставить табличку спиной на плоскость, сдвинуть её вперёд на thick. (До v7 здесь было «задняя грань z = 0» — ошибка описания, модели не менялись.)",
+        "icon": "как ui: центр лицевой грани, тело уходит назад на u.thick × масштаб",
+        "rare": "как book"
       },
       "materials": {
         "atlas": "книги, журналы, комиксы и чип-табличка (цвет 2048², ORM 1024², нормали 1024²)",
@@ -1433,15 +1563,31 @@
         "lamp_shade_inner": "изнанка плафона, светится",
         "lamp_bulb": "лампочка, светится",
         "brass": "латунь",
-        "socket_m": "патрон купола"
+        "socket_m": "патрон купола",
+        "atlas2": "редкие издания и силуэт (ui.glb: цвет, ORM, нормали 2048²)",
+        "atlas2_flat": "интерфейс и иконки: тот же атлас ui.glb без карты нормалей"
       },
       "env_intensity": {
         "atlas": 1.25,
         "atlas_flat": 1.25,
-        "ui_chip_plaque": 1.0
+        "ui_chip_plaque": 1.0,
+        "atlas2": 1.25,
+        "atlas2_flat": 1.0
       },
       "env_note": "чипу и вторичной кнопке дать клон материала atlas с envMapIntensity 1.0 (у вторичной — ещё и цвет ui.surface_dim)",
-      "anisotropy": 8
+      "anisotropy": 8,
+      "files": [
+        {
+          "file": "models/shelf.glb",
+          "catalog": "models/catalog.json",
+          "what": "книги, журналы, комиксы, мелочи, лампы, стеллажи, чип"
+        },
+        {
+          "file": "models/ui.glb",
+          "catalog": "models/ui_catalog.json",
+          "what": "редкие издания, силуэт, интерфейс, иконки"
+        }
+      ]
     },
     "camera": {
       "distance_u": 800,
@@ -1481,7 +1627,39 @@
       "standoff_u": 4,
       "text": "canvas",
       "min_hit_css_px": 44,
-      "note": "Таблички — объекты сцены у стены (отступ standoff_u, толщина thick_u), рисуются выше луча лампы. Текст: холст → текстура под размер окна (Rubik, RU и EN), в моделях текста нет. Зона нажатия — невидимая, не меньше min_hit_css_px (решения штаба по R-8 в to-hq.md)."
+      "note": "Таблички — объекты сцены у стены (отступ standoff_u, толщина thick_u), рисуются выше луча лампы. Текст: холст → текстура под размер окна (Rubik, RU и EN), в моделях текста нет. Зона нажатия — невидимая, не меньше min_hit_css_px (решения штаба по R-8 в to-hq.md). v7 (R-13): панели, кнопки, плитки, иконки — модели ui.glb; толщины — extras узлов (панель 8 u, кнопка 14, круглая и плитка 10, плашка и счётчик 6, иконка 1,8, звезда и рука 2,6).",
+      "text_material": "unlit",
+      "text_material_note": "текст (холст → текстура) — неосвещённый материал (MeshBasicMaterial, transparent, depthWrite false) на 0,3 u перед гранью: освещённые чернила под лампой бледнеют",
+      "stack": "панель стоит спиной на своей глубине; кнопки, чипы, звёзды — спиной на лицевой грани панели; иконка — спиной на лицевой грани кнопки",
+      "overlay": {
+        "dim_depth_u": 140,
+        "panel_depth_u": 150,
+        "zoom_depth_u": 260,
+        "dim_alpha": {
+          "pause": 0.78,
+          "consent": 0.78,
+          "zoom": 0.87
+        },
+        "note": "Пауза, окно согласия и издание крупно — поверх сцены, перед лампой (depth_u.lamp 107). Затемнение — чёрная плоскость на dim_depth_u; смешивается в линейном свете до тон-маппинга, поэтому 0,78 и 0,87 — это прежние 0,5 и 0,6 плоского макета. Размер на экране держится тем же правилом глубины, что у зон."
+      },
+      "screens": {
+        "note": "Сила лампы, луча и свечения на экранах, где светлые таблички стоят прямо под лампой: при полной силе плитки и панель выгорают, а свечение кладёт дымку на текст (принято Ильясом 16.11.2026). Множители к light.spot.intensity, beam.strength, post.bloom.strength; экраны без записи — 1.",
+        "menu": {
+          "light": 0.42,
+          "beam": 0.5,
+          "bloom": 0.3,
+          "beam_under_ui": true,
+          "beam_under_ui_note": "луч рисуется сразу после стены, под плитками (непрозрачный проход, renderOrder ниже табличек, без записи глубины)"
+        },
+        "result": {
+          "light": 0.4,
+          "bloom": 0.4,
+          "lamp": false,
+          "light_pivot_px": -140,
+          "note": "лампы и луча на экране нет, свет остаётся: точка подвеса на light_pivot_px выше верхнего края окна, по центру"
+        },
+        "camera": "на всех экранах, кроме «Моей полки» и издания крупно, камера стоит как в игре (по верху игрового стеллажа) — кадр не прыгает при паузе и результате; на «Моей полке» — по верху её стеллажа"
+      }
     },
     "light": {
       "tone_mapping": "Neutral",

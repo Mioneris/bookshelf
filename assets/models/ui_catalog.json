@@ -1,0 +1,367 @@
+{
+ "note": "Модели assets/models/ui.glb (R-13; генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: ui13.py). Размеры в u; tris — треугольники. Интерфейс и иконки: начало — центр лицевой грани, тело уходит назад на thick_u; иконки — в рамке 20 px (w_u × h_u), игра масштабирует.",
+ "models": {
+  "rare_wood_1": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_wood_2": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_wood_3": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_wood_4": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_study_1": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_study_2": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_study_3": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_study_4": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_kids_1": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_kids_2": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_kids_3": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_kids_4": {
+   "tris": 402,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72,
+   "ribbon_out_u": 0.23
+  },
+  "rare_silhouette": {
+   "tris": 218,
+   "kind": "rare",
+   "thickness_u": 64.0,
+   "height_u": 192.0,
+   "depth_u": 126.72
+  },
+  "ui_panel_pause": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 251.43,
+   "h_u": 260.57,
+   "thick_u": 8.0
+  },
+  "ui_panel_result_portrait": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 356.57,
+   "h_u": 361.14,
+   "thick_u": 8.0
+  },
+  "ui_panel_result_landscape": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 521.14,
+   "h_u": 342.86,
+   "thick_u": 8.0
+  },
+  "ui_button_accent_156": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 178.29,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_accent_188": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 214.86,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_accent_264": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 301.71,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_accent_196": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 224.0,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_accent_156x36": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 178.29,
+   "h_u": 41.14,
+   "thick_u": 14.0
+  },
+  "ui_button_dim_188": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 214.86,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_dim_264": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 301.71,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_dim_196": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 224.0,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_surface_156": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 178.29,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_surface_126": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 144.0,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_round_dim": {
+   "tris": 276,
+   "kind": "ui",
+   "w_u": 36.57,
+   "h_u": 36.57,
+   "thick_u": 10.0
+  },
+  "ui_round_surface": {
+   "tris": 276,
+   "kind": "ui",
+   "w_u": 36.57,
+   "h_u": 36.57,
+   "thick_u": 10.0
+  },
+  "ui_tile_level": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 73.14,
+   "h_u": 82.29,
+   "thick_u": 10.0
+  },
+  "ui_tile_rim": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 78.86,
+   "h_u": 88.0,
+   "thick_u": 8.0
+  },
+  "ui_plaque": {
+   "tris": 228,
+   "kind": "ui",
+   "w_u": 118.86,
+   "h_u": 25.14,
+   "thick_u": 6.0
+  },
+  "ui_counter": {
+   "tris": 228,
+   "kind": "ui",
+   "w_u": 89.14,
+   "h_u": 34.29,
+   "thick_u": 6.0
+  },
+  "ui_bar_track": {
+   "tris": 164,
+   "kind": "ui",
+   "w_u": 182.86,
+   "h_u": 9.14,
+   "thick_u": 3.0
+  },
+  "ui_bar_fill": {
+   "tris": 164,
+   "kind": "ui",
+   "w_u": 182.86,
+   "h_u": 9.14,
+   "thick_u": 5.0
+  },
+  "ui_insert_line": {
+   "tris": 156,
+   "kind": "ui",
+   "w_u": 4.0,
+   "h_u": 80.0,
+   "thick_u": 2.0
+  },
+  "icon_ad": {
+   "tris": 127,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_check": {
+   "tris": 46,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_collection": {
+   "tris": 102,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_goal_color": {
+   "tris": 102,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_goal_cozy": {
+   "tris": 88,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_goal_height": {
+   "tris": 111,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_hand": {
+   "tris": 226,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 2.6
+  },
+  "icon_lock": {
+   "tris": 115,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_menu": {
+   "tris": 172,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_mute": {
+   "tris": 61,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_pause": {
+   "tris": 86,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_sound": {
+   "tris": 65,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  },
+  "icon_star": {
+   "tris": 73,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 2.6
+  },
+  "icon_star_empty": {
+   "tris": 73,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 2.6
+  },
+  "icon_back": {
+   "tris": 55,
+   "kind": "icon",
+   "w_u": 22.86,
+   "h_u": 22.86,
+   "thick_u": 1.8
+  }
+ }
+}
