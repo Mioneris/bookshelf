@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "geometry": {
     "thickness_u": [
       24,
@@ -12,6 +12,39 @@
     "hue_ranks": 6,
     "lean_free_min_u": 80,
     "lean_deg": 12
+  },
+  "kinds": {
+    "book": {
+      "cover_ratio": 0.64,
+      "w_u": [
+        24,
+        32,
+        40
+      ],
+      "hgt": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "mag": {
+      "cover_ratio": 0.72,
+      "w_u": 12,
+      "hgt": [
+        2,
+        3
+      ]
+    },
+    "comic": {
+      "cover_ratio": 0.65,
+      "w_u": 10,
+      "hgt": [
+        1,
+        2
+      ]
+    }
   },
   "cozy": {
     "w_color": 0.45,
@@ -26,7 +59,7 @@
     "pity_step": 0.1,
     "p_cap": 0.9,
     "double_mult": 2,
-    "editions_per_theme": 4,
+    "editions_per_family": 4,
     "first_guaranteed": true
   },
   "hint": {
@@ -38,11 +71,21 @@
     "peaks": 3,
     "window_ms": 600,
     "cooldown_ms": 1500,
-    "fall_ms": 1200
+    "fall_ms": 1800
+  },
+  "physics": {
+    "engine": "rapier3d",
+    "hz": 60,
+    "m_per_u": 0.004,
+    "solver_iters": 4,
+    "ccd": false,
+    "lin_damping": 0.7,
+    "ang_damping": 0.7
   },
   "input": {
     "snap_ms": 120,
-    "reject_ms": 250
+    "reject_ms": 250,
+    "pick_min_u": 24
   },
   "rewarded": {
     "hint_per_attempt": 1,
@@ -93,26 +136,10 @@
     ]
   },
   "tray": {
-    "load_max": 0.5,
-    "load_by_hgt": [
-      0.0191,
-      0.0266,
-      0.0353,
-      0.0464,
-      0.0577
-    ],
-    "load_item": {
-      "globe": 0.0165,
-      "cactus": 0.0161,
-      "mug": 0.0112,
-      "hourglass": 0.0161,
-      "clock": 0.0139,
-      "teapot": 0.0146,
-      "frame": 0.0148,
-      "boat": 0.0177
-    },
-    "freeze_ms": 5600,
-    "wall_px": 100
+    "depth_u": 62,
+    "wall_u": 25,
+    "release_wait_ms": 1500,
+    "freeze_ms": 5600
   },
   "levels": [
     {
@@ -121,6 +148,8 @@
       "tiers": 1,
       "books": 6,
       "items": 0,
+      "mags": 0,
+      "comics": 0,
       "hues": 3,
       "hgt": 3,
       "goals": [
@@ -148,6 +177,8 @@
       "tiers": 1,
       "books": 7,
       "items": 0,
+      "mags": 0,
+      "comics": 0,
       "hues": 4,
       "hgt": 3,
       "goals": [
@@ -175,6 +206,8 @@
       "tiers": 2,
       "books": 10,
       "items": 0,
+      "mags": 0,
+      "comics": 0,
       "hues": 4,
       "hgt": 4,
       "goals": [
@@ -202,6 +235,8 @@
       "tiers": 2,
       "books": 10,
       "items": 1,
+      "mags": 1,
+      "comics": 1,
       "hues": 3,
       "hgt": 4,
       "goals": [
@@ -229,6 +264,8 @@
       "tiers": 2,
       "books": 12,
       "items": 1,
+      "mags": 1,
+      "comics": 1,
       "hues": 4,
       "hgt": 4,
       "goals": [
@@ -254,6 +291,8 @@
       "tiers": 2,
       "books": 12,
       "items": 1,
+      "mags": 1,
+      "comics": 1,
       "hues": 2,
       "hgt": 4,
       "aligned": true,
@@ -289,6 +328,8 @@
       "tiers": 2,
       "books": 12,
       "items": 1,
+      "mags": 1,
+      "comics": 1,
       "hues": 4,
       "hgt": 5,
       "goals": [
@@ -316,6 +357,8 @@
       "tiers": 3,
       "books": 12,
       "items": 2,
+      "mags": 2,
+      "comics": 1,
       "hues": 3,
       "hgt": 4,
       "aligned": true,
@@ -351,6 +394,8 @@
       "tiers": 3,
       "books": 14,
       "items": 2,
+      "mags": 2,
+      "comics": 1,
       "hues": 5,
       "hgt": 5,
       "goals": [
@@ -376,6 +421,8 @@
       "tiers": 3,
       "books": 14,
       "items": 2,
+      "mags": 2,
+      "comics": 1,
       "hues": 5,
       "hgt": 4,
       "goals": [
@@ -403,6 +450,8 @@
       "tiers": 3,
       "books": 14,
       "items": 2,
+      "mags": 2,
+      "comics": 1,
       "hues": 6,
       "hgt": 5,
       "goals": [
@@ -430,6 +479,8 @@
       "tiers": 3,
       "books": 15,
       "items": 3,
+      "mags": 2,
+      "comics": 2,
       "hues": 3,
       "hgt": 5,
       "aligned": true,
@@ -465,6 +516,8 @@
       "tiers": 3,
       "books": 16,
       "items": 3,
+      "mags": 2,
+      "comics": 2,
       "hues": 6,
       "hgt": 5,
       "goals": [
@@ -490,6 +543,8 @@
       "tiers": 3,
       "books": 16,
       "items": 3,
+      "mags": 2,
+      "comics": 2,
       "hues": 6,
       "hgt": 5,
       "goals": [
@@ -517,6 +572,8 @@
       "tiers": 3,
       "books": 16,
       "items": 3,
+      "mags": 2,
+      "comics": 2,
       "hues": 3,
       "hgt": 5,
       "aligned": true,
