@@ -45,6 +45,7 @@ export function scheduleShake(w: TrayWorld, items: SimItem[], orderSeed: number)
     rng,
   );
   const byId = new Map(items.map((i) => [i.id, i]));
+  w.setWaveSide(ev[0]?.side ?? 1);
   w.beginShake();
   for (const e of ev) {
     const it = byId.get(e.id)!;

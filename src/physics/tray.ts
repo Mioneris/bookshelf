@@ -4,45 +4,19 @@ import RAPIER from '@dimforge/rapier3d-compat';
 // x от центра, y вверх от верха пола, z от стены (внутри ящика z ∈ [0, depth_u]).
 // Движок рендера не знает: three здесь не импортируется.
 
-// TODO(gate): скоростей выпуска в данных нет (motion.physics.release — числа 2D-эталона, не годятся).
-// Всё, что влияет на форму кучи при выпуске, — здесь одной константой; числа идут в отчёт Ф2а.
-export const RELEASE: ReleaseTuning = {
-  /** случайный наклон при выпуске, рад (по осям x и z), равномерно ±tiltRad */
-  tiltRad: 0.06,
-  /** случайный поворот вокруг вертикали, рад */
-  yawRad: 0.04,
-  /** дрейф по X при выпуске, u/с, равномерно ± */
-  driftU: 6,
-  /** начальная скорость вниз, u/с (0 = просто отпустить) */
-  vyU: 150,
-  /** угловая скорость при выпуске, рад/с, равномерно ± по осям */
-  spinRad: 0.4,
-  /** на сколько u выше края ящика появляется нижняя точка тела */
-  aboveRimU: 14,
-  /** запас при проверке «место свободно», u */
-  freeMarginU: 3,
-  /** откуда берётся X выпуска: 'slot' — X предмета на ярусе, 'uniform' — случайно по ширине ящика */
-  xMode: 'uniform',
-  /** наклон вперёд (к камере) при выпуске: от 0 до этого значения, рад — книга вываливается вперёд */
-  fwdTiltRad: 0,
-  /** угловая скорость вперёд при выпуске: от 0 до этого значения, рад/с */
-  fwdSpin: 0,
-  /** Rapier lengthUnit (типичный размер тел в метрах): масштабирует пороги сна и допуски; 1 — по умолчанию */
-  lengthUnit: 0.2,
-};
-
-export interface ReleaseTuning {
-  tiltRad: number;
-  yawRad: number;
-  driftU: number;
-  vyU: number;
-  spinRad: number;
-  aboveRimU: number;
-  freeMarginU: number;
-  xMode: 'slot' | 'uniform';
-  fwdTiltRad: number;
-  fwdSpin: number;
-  lengthUnit: number;
+/** Правило выпуска B: config.json → tray.release (R-14). Все числа — данные, в коде их нет. */
+export interface ReleaseRule {
+  above_rim_u: number;
+  free_margin_u: number;
+  roll_rad: number;
+  tilt_rad: number;
+  yaw_rad: number;
+  vy_u_s: [number, number];
+  vx_wave_u_s: [number, number];
+  vx_rand_u_s: number;
+  spin_y_rad_s: number;
+  spin_z_rand_rad_s: number;
+  spin_z_per_roll: number;
 }
 
 export interface PhysicsParams {
@@ -63,6 +37,10 @@ export interface TrayParams {
   wall_u: number;
   release_wait_ms: number;
   freeze_ms: number;
+  /** правило выпуска (config.json → tray.release) */
+  release: ReleaseRule;
+  /** Rapier lengthUnit, м (config.json → physics.length_unit) */
+  length_unit: number;
 }
 export interface Surfaces {
   falling: { friction: number; restitution: number; restitution_item: number };
@@ -86,9 +64,16 @@ export interface Stats {
   stepMs: number;
 }
 
+interface Pose0 {
+  p: [number, number, number];
+  q: [number, number, number, number];
+  /** крен вокруг z, рад: от него зависит вращение при выпуске */
+  roll: number;
+}
+
 interface Pending {
   spec: BodySpec;
-  pose?: { p: [number, number, number]; q: [number, number, number, number] };
+  pose?: Pose0;
   atMs: number;
   /** где хотим появиться (x от центра ящика) */
   x: number;
@@ -122,6 +107,8 @@ export class TrayWorld {
   private readonly m: number;
   private readonly dt: number;
   private rngState = 1;
+  /** сторона волны: −1 — слева направо, 1 — справа налево */
+  private waveSide: -1 | 1 = 1;
   /** тела, созданные в этом шаге: в запросах сцены (BVH) они появятся только после world.step() */
   private spawnedThisStep: { p: [number, number, number]; box: [number, number, number] }[] = [];
   readonly stepSamples: number[] = [];
@@ -132,7 +119,7 @@ export class TrayWorld {
     this.world = new RAPIER.World({ x: 0, y: -ph.g, z: 0 });
     this.world.timestep = this.dt;
     this.world.integrationParameters.numSolverIterations = ph.solver_iters;
-    this.world.integrationParameters.lengthUnit = RELEASE.lengthUnit;
+    this.world.integrationParameters.lengthUnit = tr.length_unit;
     this.buildWalls();
   }
 
@@ -208,6 +195,11 @@ export class TrayWorld {
     this.pending.sort((a, b) => a.atMs - b.atMs);
   }
 
+  /** Сторона волны (releaseSchedule().side): −1 — слева направо, снос по X туда же. */
+  setWaveSide(side: -1 | 1): void {
+    this.waveSide = side;
+  }
+
   /** Начало встряски: часы с нуля, заморозка и сон отсчитываются от этого момента. */
   beginShake(): void {
     this.clockMs = 0;
@@ -218,30 +210,29 @@ export class TrayWorld {
     this.stats.freezeCount = 0;
   }
 
-  private spawnPose(spec: BodySpec, x: number): { p: [number, number, number]; q: [number, number, number, number] } {
-    const { inner_w_u: W, depth_u: D, rim_h_u: H } = this.tr;
+  private spawnPose(spec: BodySpec): Pose0 {
+    const { inner_w_u: W, depth_u: D, rim_h_u: H, release: R } = this.tr;
     const [bw, bh, bd] = spec.box;
     const halfX = W / 2 - bw / 2 - 1;
-    const px = RELEASE.xMode === 'uniform' ? this.sym() * halfX : Math.max(-halfX, Math.min(halfX, x));
+    // X и Z случайные (от seed), нижняя точка на above_rim_u над краем
+    const px = this.sym() * halfX;
     const zr = Math.max(0, (D - bd) / 2 - 1);
     const pz = D / 2 + this.sym() * zr;
-    const py = H + RELEASE.aboveRimU + bh / 2;
-    // малый случайный наклон от seed
-    const rx = this.sym() * RELEASE.tiltRad + this.rnd() * RELEASE.fwdTiltRad;
-    const rz = this.sym() * RELEASE.tiltRad;
-    const ry = this.sym() * RELEASE.yawRad;
-    const q = eulerToQuat(rx, ry, rz);
-    return { p: [px, py, pz], q };
+    const py = H + R.above_rim_u + bh / 2;
+    // крен вокруг z, наклон по x, поворот по y — равномерно ± из данных
+    const roll = this.sym() * R.roll_rad;
+    const q = eulerToQuat(this.sym() * R.tilt_rad, this.sym() * R.yaw_rad, roll);
+    return { p: [px, py, pz], q, roll };
   }
 
   private isFree(spec: BodySpec, p: [number, number, number]): boolean {
     const m = this.m;
-    const mg = RELEASE.freeMarginU;
+    const mg = this.tr.release.free_margin_u;
     const shape = new RAPIER.Cuboid(((spec.box[0] + mg) / 2) * m, ((spec.box[1] + mg) / 2) * m, ((spec.box[2] + mg) / 2) * m);
     let hit = false;
     this.world.intersectionsWithShape({ x: p[0] * m, y: p[1] * m, z: p[2] * m }, { x: 0, y: 0, z: 0, w: 1 }, shape, () => ((hit = true), false), undefined, rayMask);
     if (hit) return false;
-    const mgn = RELEASE.freeMarginU;
+    const mgn = this.tr.release.free_margin_u;
     for (const o of this.spawnedThisStep) {
       if (
         Math.abs(o.p[0] - p[0]) < (o.box[0] + spec.box[0] + mgn) / 2 &&
@@ -255,12 +246,20 @@ export class TrayWorld {
   }
 
   private release(pen: Pending): void {
-    const { p, q } = pen.pose ?? this.spawnPose(pen.spec, pen.x);
+    const { p, q, roll } = pen.pose ?? this.spawnPose(pen.spec);
     const b = this.createBody(pen.spec, p, q, false);
     this.spawnedThisStep.push({ p, box: pen.spec.box });
+    const R = this.tr.release;
     const m = this.m;
-    b.setLinvel({ x: this.sym() * RELEASE.driftU * m, y: -RELEASE.vyU * m, z: 0 }, true);
-    b.setAngvel({ x: this.sym() * RELEASE.spinRad + this.rnd() * RELEASE.fwdSpin, y: this.sym() * RELEASE.spinRad, z: this.sym() * RELEASE.spinRad }, true);
+    // вниз равномерно; по X: знак хода волны × равномерно vx_wave + равномерно ±vx_rand (side −1 — слева направо, то есть к +x)
+    const vy = this.range(R.vy_u_s);
+    const vx = -this.waveSide * this.range(R.vx_wave_u_s) + this.sym() * R.vx_rand_u_s;
+    b.setLinvel({ x: vx * m, y: -vy * m, z: 0 }, true);
+    b.setAngvel({ x: 0, y: this.sym() * R.spin_y_rad_s, z: this.sym() * R.spin_z_rand_rad_s + R.spin_z_per_roll * roll }, true);
+  }
+
+  private range([lo, hi]: [number, number]): number {
+    return lo + this.rnd() * (hi - lo);
   }
 
   // ---------- шаг ----------
@@ -292,16 +291,16 @@ export class TrayWorld {
   }
 
   private processPending(): void {
-    while (this.pending.length && this.pending[0]!.atMs <= this.clockMs) {
-      const pen = this.pending[0]!;
-      pen.pose ??= this.spawnPose(pen.spec, pen.x);
+    // независимый выпуск: каждое тело ждёт место само (release_wait_ms на тело), остальные не задерживает
+    for (let i = 0; i < this.pending.length && this.pending[i]!.atMs <= this.clockMs; ) {
+      const pen = this.pending[i]!;
+      pen.pose ??= this.spawnPose(pen.spec);
       const waited = this.clockMs - pen.waitedFrom;
       if (this.isFree(pen.spec, pen.pose.p) || waited >= this.tr.release_wait_ms) {
-        this.pending.shift();
+        this.pending.splice(i, 1);
         this.release(pen);
       } else {
-        // место занято: ждём, остальные — тоже (порядок выпуска по расписанию сохраняется)
-        break;
+        i++;
       }
     }
   }
@@ -317,7 +316,7 @@ export class TrayWorld {
       const z = t.z / m;
       if (!Number.isFinite(x + y + z) || Math.abs(x) > W / 2 || z < 0 || z > D || y < 0) {
         this.stats.insuranceCount++;
-        const { p, q } = this.spawnPose(spec, Number.isFinite(x) ? x : 0);
+        const { p, q } = this.spawnPose(spec);
         body.setTranslation({ x: p[0] * m, y: p[1] * m, z: p[2] * m }, true);
         body.setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] }, true);
         body.setLinvel({ x: 0, y: 0, z: 0 }, true);

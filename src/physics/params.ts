@@ -14,6 +14,8 @@ export function physicsFromData(): { ph: PhysicsParams; tray: TrayParams; surf: 
       wall_u: config.tray.wall_u,
       release_wait_ms: config.tray.release_wait_ms,
       freeze_ms: config.tray.freeze_ms,
+      release: config.tray.release,
+      length_unit: config.physics.length_unit,
     },
     surf: { falling: style.motion.physics.falling, tray: style.motion.physics.tray },
   };

@@ -1,4 +1,5 @@
 import configJson from '../../config.json';
+import type { ReleaseRule } from '../physics/tray';
 
 export interface KindCfg {
   cover_ratio: number;
@@ -45,11 +46,12 @@ export interface Config {
     m_per_u: number;
     solver_iters: number;
     ccd: boolean;
+    length_unit: number;
     lin_damping: number;
     ang_damping: number;
   };
   items: { list: { id: string; w_u: number }[] };
-  tray: { depth_u: number; wall_u: number; release_wait_ms: number; freeze_ms: number };
+  tray: { depth_u: number; wall_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule };
   levels: LevelCfg[];
 }
 
