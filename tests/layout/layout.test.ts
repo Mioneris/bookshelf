@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { blendLayouts, computeGameLayout, minMargin, pickOrientation, type GameLayout, type Rect } from '../../src/layout/layout';
+import styleJson from '../../assets/style.json';
+
+const data = { ref_screen: styleJson.geometry.ref_screen, layouts: styleJson.geometry.layouts } as unknown as Parameters<typeof computeGameLayout>[0];
+const EPS = 1e-6;
+
+const WINDOWS: [number, number][] = [
+  [360, 640], [412, 915], [360, 900], [640, 640], [568, 320],
+  [640, 360], [915, 412], [1280, 720], [1920, 1080], [2560, 1080],
+];
+
+const inside = (r: Rect, s: Rect): boolean => r[0] >= s[0] - EPS && r[1] >= s[1] - EPS && r[0] + r[2] <= s[0] + s[2] + EPS && r[1] + r[3] <= s[1] + s[3] + EPS;
+const overlap = (a: Rect, b: Rect): boolean => a[0] < b[0] + b[2] - EPS && b[0] < a[0] + a[2] - EPS && a[1] < b[1] + b[3] - EPS && b[1] < a[1] + a[3] - EPS;
+
+function check(l: GameLayout, w: number, h: number): void {
+  const win: Rect = [0, 0, w / l.k, h / l.k];
+  expect(l.window[0]).toBeCloseTo(win[2], 6);
+  expect(l.window[1]).toBeCloseTo(win[3], 6);
+  expect(inside(l.safe, win)).toBe(true);
+  for (const [name, r] of Object.entries(l.zones)) {
+    expect(inside(r as Rect, l.safe), `${name} внутри безопасной зоны ${w}×${h}`).toBe(true);
+    expect(inside(r as Rect, win), `${name} внутри окна ${w}×${h}`).toBe(true);
+  }
+  expect(overlap(l.zones.shelf, l.zones.tray), `shelf/tray ${w}×${h}`).toBe(false);
+  expect(l.extra[0]).toBeGreaterThanOrEqual(0);
+  expect(l.extra[1]).toBeGreaterThanOrEqual(0);
+  expect(l.zoneScale).toBeLessThanOrEqual(1);
+  expect(l.lamp.cord).toBeGreaterThanOrEqual(data.layouts.lamp.cord_min_px);
+  expect(l.lamp.cord).toBeLessThanOrEqual(data.layouts.lamp.cord_max_px);
+}
+
+describe('раскладка game', () => {
+  for (const side of [0, 44]) {
+    for (const [w, h] of WINDOWS) {
+      it(`окно ${w}×${h}, боковые отступы ${side}`, () => {
+        const l = computeGameLayout(data, w, h, { top: 0, right: side, bottom: 0, left: side });
+        check(l, w, h);
+        expect(l.orientation).toBe(w > h ? 'landscape' : 'portrait');
+      });
+    }
+  }
+  it('с отступами сверху и снизу тоже внутри', () => {
+    for (const [w, h] of WINDOWS) {
+      const l = computeGameLayout(data, w, h, { top: 47, right: 0, bottom: 34, left: 0 });
+      check(l, w, h);
+    }
+  });
+  it('квадрат — портрет', () => {
+    expect(pickOrientation(640, 640)).toBe('portrait');
+    expect(computeGameLayout(data, 640, 640).orientation).toBe('portrait');
+  });
+  it('опорные экраны: k = 1, запаса нет, поле ≥ safe.min_margin_px', () => {
+    const p = computeGameLayout(data, 360, 640);
+    expect(p.k).toBe(1);
+    expect(p.extra).toEqual([0, 0]);
+    expect(p.zones.shelf).toEqual([14, 84, 331, 282]);
+    const l = computeGameLayout(data, 712, 360);
+    expect(l.k).toBe(1);
+    expect(l.zones.tray).toEqual([361, 104, 340, 192]);
+    expect(minMargin(l)).toBeGreaterThanOrEqual(data.layouts.safe.min_margin_px);
+    expect(l.lamp.cord).toBe(55);
+  });
+  it('ультраширокое окно: промежуток не больше gap_max, дальше растут поля', () => {
+    const l = computeGameLayout(data, 2560, 1080);
+    const gap = l.zones.tray[0] - (l.zones.shelf[0] + l.zones.shelf[2]);
+    expect(gap).toBeLessThanOrEqual((data.layouts.landscape.extra_w as { gap_max: number }).gap_max + 1e-6);
+    expect(gap).toBeGreaterThan(14);
+  });
+  it('переезд: t = 0 и 1 дают концы', () => {
+    const a = computeGameLayout(data, 360, 640);
+    const b = computeGameLayout(data, 712, 360);
+    expect(blendLayouts(a, b, 0).zones.shelf).toEqual(a.zones.shelf);
+    expect(blendLayouts(a, b, 1).zones.tray).toEqual(b.zones.tray);
+    const mid = blendLayouts(a, b, 0.5).zones.shelf;
+    expect(mid[0]).toBeCloseTo((a.zones.shelf[0] + b.zones.shelf[0]) / 2, 9);
+  });
+});
