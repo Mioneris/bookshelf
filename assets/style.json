@@ -1,6 +1,6 @@
 {
-  "version": 7,
-  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material.",
+  "version": 8,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material. v8 (16.11.2026, R-14): плоские SVG интерфейса (14) и редких (13) перенесены в assets/archive/ui/ и assets/archive/rare/ (игра их не читает, pack не берёт); в render3d.budgets записано принятое исключение по треугольникам редких: rare_tris 402, rare_silhouette_tris 218.",
   "geometry": {
     "ref_screen": {
       "portrait": [
@@ -966,7 +966,7 @@
       "button_accent": "ui_button_m (shelf.glb, прежняя акцентная 156×44 — оставлена для совместимости; новая — ui_button_accent_156)"
     },
     "icons": {
-      "note": "Иконки — модели с толщиной (models/ui.glb), рамка size_px = прежний viewBox 100; игра масштабирует под место. Цвета — плитки атласа, перекрашивать не нужно. Исходник формы — прежние SVG v4 (assets/ui/*.svg, архив).",
+      "note": "Иконки — модели с толщиной (models/ui.glb), рамка size_px = прежний viewBox 100; игра масштабирует под место. Цвета — плитки атласа, перекрашивать не нужно. Исходник формы — прежние SVG v4 (assets/archive/ui/*.svg, архив).",
       "model": "icon_<имя>",
       "size_px": 20,
       "list": [
@@ -1522,8 +1522,8 @@
       }
     },
     "rare": {
-      "file": "rare/{id}.svg",
-      "silhouette": "rare/silhouette.svg",
+      "file": "archive/rare/{id}.svg",
+      "silhouette": "archive/rare/silhouette.svg",
       "size": [
         56,
         184
@@ -1761,7 +1761,10 @@
       "ui_tris": 300,
       "frame_tris": 40000,
       "draw_calls_after_merge": 60,
-      "archive_mb": 30
+      "archive_mb": 30,
+      "rare_tris": 402,
+      "rare_silhouette_tris": 218,
+      "rare_tris_note": "редкое издание 402, силуэт 218 — принятое исключение, Ильяс 16.11.2026 (бюджет item_tris 600 к ним не применяется)"
     }
   }
 }
