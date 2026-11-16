@@ -19,5 +19,11 @@
   "confirm.menu.yes": "В меню",
   "confirm.back": "Назад",
   "ui.shake": "Встряхнуть",
-  "context.reload": "Нажмите, чтобы перезагрузить"
+  "context.reload": "Нажмите, чтобы перезагрузить",
+  "ui.done": "Готово",
+  "ui.almost": "Ещё чуть-чуть",
+  "ui.next": "Дальше",
+  "ui.again": "Ещё раз",
+  "ui.ad_hint": "Реклама: подсказка",
+  "ui.ad_reshake": "Реклама: ещё встряска"
 }

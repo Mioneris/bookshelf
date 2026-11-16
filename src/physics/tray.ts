@@ -195,6 +195,17 @@ export class TrayWorld {
     this.pending.sort((a, b) => a.atMs - b.atMs);
   }
 
+  /** Игрок бросил предмет в лоток: падает сверху над точкой x (u от центра ящика), по тому же правилу выпуска. */
+  dropIn(spec: BodySpec, x: number): void {
+    const pose = this.spawnPose(spec);
+    const half = this.tr.inner_w_u / 2 - spec.box[0] / 2 - 1;
+    pose.p[0] = Math.max(-half, Math.min(half, x));
+    this.pending.push({ spec, pose, atMs: this.clockMs, x, waitedFrom: this.clockMs });
+    this.pending.sort((a, b) => a.atMs - b.atMs);
+    this.settledAtMs = null;
+    this.active = true;
+  }
+
   /** Сторона волны (releaseSchedule().side): −1 — слева направо, снос по X туда же. */
   setWaveSide(side: -1 | 1): void {
     this.waveSide = side;

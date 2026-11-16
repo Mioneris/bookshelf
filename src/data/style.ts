@@ -21,6 +21,7 @@ export interface Geometry {
   px_per_u: number;
   height_px: number[];
   tier_pitch_px: number;
+  in_hand: { scale: number; rot_deg: number };
   tier_inner_px: number;
   board_px: number;
   side_px: number;
@@ -92,7 +93,13 @@ export interface Render3d {
     landscape_board_scale_x: number;
   };
   tray: { inner_w_u: number; rim_h_u: number; depth_u: number; wall_u: number };
-  ui: { thick_u: number; standoff_u: number; text_material: string };
+  ui: {
+    thick_u: number;
+    standoff_u: number;
+    text_material: string;
+    min_hit_css_px: number;
+    overlay: { dim_depth_u: number; panel_depth_u: number; zoom_depth_u: number; dim_alpha: { pause: number; consent: number; zoom: number } };
+  };
   light: {
     exposure: number;
     hemisphere: { intensity: number; ground_factor: V3 };
@@ -175,7 +182,20 @@ export interface Style {
   lamp: Lamp;
   motion: Motion;
   items: { list: { id: string; w: number; h: number }[] };
-  ui: { models: unknown; icons: { list: string[] } };
+  theme_families: Record<string, string[]>;
+  ui: {
+    models: unknown;
+    icons: { list: string[] };
+    surface: string;
+    surface_dim: string;
+    ink: string;
+    accent: string;
+    on_accent: string;
+    star: string;
+    star_empty: string;
+    cozy: string;
+    disabled_alpha: number;
+  };
   rare: { editions: { id: string }[] };
   render3d: Render3d;
 }

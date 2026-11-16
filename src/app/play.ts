@@ -1,0 +1,534 @@
+import { Group, Matrix4 } from 'three';
+import { config } from '../data/config';
+import { style } from '../data/style';
+import { Match } from '../domain/match';
+import { evalLevel } from '../domain/score';
+import { skin } from '../domain/skin';
+import { t } from '../i18n/strings';
+import { hitRectCss, separate } from '../layout/hud';
+import type { Rect } from '../layout/layout';
+import type { AnalyticsPort, PlatformPort } from '../platform/ports';
+import type { InputGuard } from '../platform/inputGuard';
+import type { PauseGate } from '../platform/pauseGate';
+import type { RewardGate } from '../platform/rewardGate';
+import { DEPTH, U } from '../scene/coords';
+import { Fx, Glow } from '../scene/fx';
+import { Hud, type HudGoal, type HudState } from '../scene/hud';
+import { Game, layoutData } from './game';
+import { inRect, pickOnTier, tierAtY, type PickItem } from './inputMath';
+import { MotionShake } from './shake';
+import { backOf, buildSpecs, neatSlots, toShelfSlots } from './specs';
+import type { ThemeId } from '../data/style';
+
+const PXU = style.geometry.px_per_u;
+const HAND_DEPTH = 100;
+/** Тёплое свечение финала по звёздам: доля warm_alpha. TODO(gate): значения 1 / 0,7 / 0,4 — на усмотрение штаба (STYLE «Отклик и финал»), Ильяс оценит на черновике. */
+export const GLOW_BY_STARS = [0, 0.4, 0.7, 1] as const;
+
+export interface PlayDeps {
+  analytics: AnalyticsPort;
+  platform: PlatformPort;
+  rewards: RewardGate;
+  guard: InputGuard;
+  pause: PauseGate;
+  now: () => number;
+}
+
+export interface LevelStat {
+  runs: number;
+  stars: number[];
+  lastMs: number;
+  lastMoves: number;
+}
+
+type Btn = 'primary' | 'ad' | 'pause' | 'sound' | 'next' | 'again';
+
+const newSeed = (): number => (Math.random() * 4294967296) >>> 0;
+
+/** Партия: домен (Match) + сцена + физика + ввод. Цепочка уровней в памяти, без меню и сейва (Ф2г). */
+export class Play {
+  readonly match = new Match({ domain: config, levels: config.levels });
+  readonly stats: Record<number, LevelStat> = {};
+  /** dev-панель замеров подписывается */
+  onStat?: (level: number, s: LevelStat) => void;
+  private hud!: Hud;
+  private fx!: Fx;
+  private glow!: Glow;
+  private readonly motion: MotionShake;
+  private readonly hintLines = new Group();
+  private hintGroups: Group[] = [];
+  private pointer: { x: number; y: number; id: number } | null = null;
+  private down: Btn | null = null;
+  private moves = 0;
+  private firstGrabAt: number | null = null;
+  private finaleMs = -1;
+  private bannerUntil = 0;
+  private highlight = new Set<string>();
+  private resultShown = 0;
+  private adBusy = false;
+  private frameMs = 16;
+  private clockMs = 0;
+  private lastOrient = '';
+  private hints: { id: number; tier: number; x: number }[] = [];
+  private lastStarAt = 0;
+
+  constructor(private readonly game: Game, private readonly deps: PlayDeps) {
+    this.motion = new MotionShake(config.shake, () => this.shake());
+  }
+
+  get level(): number {
+    return this.match.level;
+  }
+
+  async init(): Promise<void> {
+    const g = this.game;
+    this.hud = new Hud(g.stage, layoutData);
+    this.fx = new Fx(g.stage);
+    this.glow = new Glow(g.stage);
+    g.stage.root.add(this.hintLines);
+    g.hooks.onImpact = (xu, yu) => {
+      const l = g.layout;
+      const tr = l.zones.tray;
+      const zs = l.zoneScale;
+      this.fx.puff(tr[0] + tr[2] / 2 + xu * PXU * zs, tr[1] + tr[3] - style.render3d.tray.wall_u * PXU * zs - yu * PXU * zs);
+    };
+    g.onStep(() => this.frame());
+    const c = g.canvas0;
+    c.addEventListener('pointerdown', (e) => this.onDown(e));
+    c.addEventListener('pointermove', (e) => this.onMove(e));
+    c.addEventListener('pointerup', (e) => this.onUp(e, false));
+    c.addEventListener('pointercancel', (e) => this.onUp(e, true));
+    c.addEventListener('lostpointercapture', (e) => this.onUp(e, true));
+    this.motion.startPassive();
+  }
+
+  // ---------- уровень ----------
+  /** Открыть уровень (dev ?level=N, «Дальше» после правок и т.п.): новый набор. */
+  async startLevel(level: number): Promise<void> {
+    this.match.startLevel(level, newSeed(), newSeed());
+    await this.afterStart();
+  }
+
+  private async afterStart(): Promise<void> {
+    const m = this.match;
+    const lv = config.levels.find((l) => l.id === m.level)!;
+    const theme = skin(m.level, config.levels, style.theme_families) as ThemeId;
+    await this.game.setTheme(theme);
+    this.game.setTiers(lv.tiers);
+    this.loadSet();
+    this.game.items!.snapMs = config.input.snap_ms;
+    this.resetView();
+    this.deps.analytics.send('level_start', { level: m.level });
+    this.deps.platform.levelStarted(m.level);
+  }
+
+  private loadSet(): void {
+    const m = this.match;
+    const specs = buildSpecs(this.game.lib, m.allItems());
+    this.game.setItems(specs, toShelfSlots(m.slots(), m.setSeed));
+  }
+
+  private resetView(): void {
+    this.moves = 0;
+    this.firstGrabAt = null;
+    this.finaleMs = -1;
+    this.resultShown = 0;
+    this.bannerUntil = 0;
+    this.highlight.clear();
+    this.clearHints();
+    this.glow.stop();
+    this.fx.clear();
+    this.pointer = null;
+  }
+
+  // ---------- команды ----------
+  shake(): void {
+    const m = this.match;
+    if (this.deps.pause.paused || !m.shake()) return;
+    this.game.shake(m.orderSeed);
+    this.fx.lite = this.game.stage.profileName !== 'full';
+    this.fx.shakeBurst(this.game.layout);
+  }
+
+  /** «Ещё раз» и «Заново»: тот же набор, куча из снимка, без встряски. */
+  restart(): void {
+    const m = this.match;
+    if (!this.game.snapshot) return;
+    m.again();
+    this.game.restoreSnapshot();
+    for (const [id, p] of m.slots()) this.game.items?.setShelf(id, { ...p, back: backOf(m.setSeed, id) });
+    this.resetView();
+    this.deps.analytics.send('level_start', { level: m.level });
+    this.deps.platform.levelStarted(m.level);
+  }
+
+  private async next(): Promise<void> {
+    // TODO(gate): после уровня 15 «Дальше» ведёт на уровень 1 — продуктовое решение за Ильясом (вопрос в отчёте Ф2в)
+    if (!this.match.next(newSeed(), newSeed())) return;
+    await this.afterStart();
+  }
+
+  private finish(): void {
+    const m = this.match;
+    const r = m.done();
+    if (r.kind === 'blocked') return;
+    if (r.kind === 'almost') {
+      this.highlight = new Set(r.missing);
+      this.bannerUntil = this.clockMs + 2600;
+      return;
+    }
+    const ms = this.firstGrabAt === null ? 0 : this.deps.now() - this.firstGrabAt;
+    const st = (this.stats[m.level] ??= { runs: 0, stars: [], lastMs: 0, lastMoves: 0 });
+    st.runs++;
+    st.stars.push(r.stars);
+    st.lastMs = ms;
+    st.lastMoves = this.moves;
+    this.onStat?.(m.level, st);
+    this.deps.analytics.send('level_end', { level: m.level, stars: r.stars });
+    if (r.passed) this.deps.platform.levelCompleted(m.level);
+    this.finaleMs = 0;
+    this.resultShown = 0;
+    this.glow.start(GLOW_BY_STARS[Math.min(3, r.stars)]!);
+    // блик и подскок волной по книгам в порядке чтения цели
+    const F = style.motion.finale;
+    let i = 0;
+    for (const row of m.shelf) for (const it of row) this.game.items?.hop(it.id, F.wave_delay_ms + F.wave_step_ms * i++);
+  }
+
+  private async askReward(kind: 'hint' | 'reshake'): Promise<void> {
+    if (this.adBusy) return;
+    this.adBusy = true;
+    try {
+      // TODO(gate): Ф2г — здесь AdsPort.showRewarded; в Ф2в награда выдаётся сразу (RewardGate-фейк)
+      const ok = await this.deps.rewards.request(kind);
+      if (!ok) return;
+      if (kind === 'hint') this.showHints(this.match.hint());
+      else if (this.match.reshake(newSeed())) {
+        this.clearHints();
+        const lv = config.levels.find((l) => l.id === this.match.level)!;
+        const specs = buildSpecs(this.game.lib, this.match.allItems());
+        this.game.setItems(specs, neatSlots(this.match.set, lv.tiers, config));
+        this.game.shake(this.match.orderSeed);
+        this.fx.shakeBurst(this.game.layout);
+      }
+    } finally {
+      this.adBusy = false;
+    }
+  }
+
+  // ---------- подсказка ----------
+  private showHints(slots: { itemId: number; tier: number; index: number }[]): void {
+    this.clearHints();
+    const cap = config.geometry.tier_cap_u;
+    for (const s of slots) {
+      const row = this.match.shelf[s.tier] ?? [];
+      let x = -cap / 2;
+      for (let i = 0; i < Math.min(s.index, row.length); i++) x += row[i]!.w;
+      this.hints.push({ id: s.itemId, tier: s.tier, x });
+      const g = this.game.stage.lib.instance('ui_insert_line');
+      g.matrixAutoUpdate = false;
+      this.hintLines.add(g);
+      this.hintGroups.push(g);
+    }
+  }
+  private clearHints(): void {
+    this.hints = [];
+    for (const g of this.hintGroups) this.hintLines.remove(g);
+    this.hintGroups = [];
+  }
+  private placeHints(): void {
+    const st = this.game.stage;
+    const l = st.layout;
+    if (!l) return;
+    const sh = l.zones.shelf;
+    const zs = l.zoneScale;
+    const cx = sh[0] + sh[2] / 2 + st.shelfOffsetPx[0];
+    this.hints.forEach((h, i) => {
+      const y = sh[1] + (h.tier + 1) * style.geometry.tier_pitch_px * zs - 36 * zs;
+      this.hintGroups[i]!.matrix.copy(st.layerMatrix([cx + h.x * PXU * zs, y], DEPTH.shelf_front + 2, zs));
+      this.hintGroups[i]!.matrixWorldNeedsUpdate = true;
+    });
+  }
+
+  // ---------- кадр ----------
+  private frame(): void {
+    const g = this.game;
+    const m = this.match;
+    const dt = g.lastFrameMs;
+    this.frameMs = dt;
+    this.clockMs += dt;
+    if (m.phase === 'shaking' && g.tray.bodies.size > 0) m.released();
+    if (m.phase === 'falling' && g.phase === 'heap' && g.tray.clockMs >= config.shake.fall_ms) m.settled();
+    if (this.deps.pause.paused && m.hand !== null) this.cancelGesture();
+    if (this.lastOrient && this.lastOrient !== g.layout.orientation && m.hand !== null) this.cancelGesture();
+    this.lastOrient = g.layout.orientation;
+    if (m.hand !== null && this.pointer) this.updateHand();
+    this.fx.update(dt);
+    this.glow.update(dt, g.layout);
+    this.placeHints();
+
+    // финал: после stars_from_ms появляется результат, звёзды по очереди
+    const F = style.motion.finale;
+    if (this.finaleMs >= 0) {
+      this.finaleMs += dt;
+      if (this.finaleMs >= F.stars_from_ms) {
+        const shown = Math.min(m.stars, Math.floor((this.finaleMs - F.stars_from_ms) / F.stars_step_ms) + 1);
+        if (shown !== this.resultShown) this.lastStarAt = this.finaleMs;
+        this.resultShown = shown;
+      }
+    }
+    this.hud.update(g.layout, this.hudState(), dt);
+  }
+
+  private goalsView(): HudGoal[] {
+    const lv = config.levels.find((l) => l.id === this.match.level)!;
+    const ev = evalLevel(lv, this.match.shelf, config);
+    // пустая полка (после встряски) показывает 0 %, а не «100 % — пар нет»
+    const empty = this.match.phase !== 'ready' && this.match.shelf.flat().filter((it) => it.kind !== 'item').length < 2;
+    return lv.goals.map((goal) => ({
+      id: goal.id,
+      score: empty ? 0 : (ev.scores[goal.id] ?? 0),
+      notches: lv.stars.map((s) => s[goal.id]).filter((v): v is number => v !== undefined),
+      highlight: this.highlight.has(goal.id) && this.clockMs < this.bannerUntil + 1500,
+    }));
+  }
+
+  private hudState(): HudState {
+    const m = this.match;
+    const ready = m.phase === 'ready';
+    const sorting = m.phase === 'sorting';
+    const done = sorting && m.canDone();
+    let ad: HudState['ad'] = null;
+    // в dev и measure кнопка видна всегда (награда — фейк); в обычной сборке — только если платформа поддерживает rewarded
+    if ((__MEASURE__ || this.deps.platform.isRewardedSupported) && m.phase !== 'finished') {
+      if (!m.hintUsed) ad = { label: t('ui.ad_hint'), active: sorting && m.hand === null };
+      else if (!m.reshakeUsed) ad = { label: t('ui.ad_reshake'), active: sorting && m.hand === null };
+    }
+    const showResult = this.finaleMs >= style.motion.finale.stars_from_ms;
+    return {
+      goals: this.goalsView(),
+      primary: ready ? 'shake' : 'done',
+      primaryActive: ready || done,
+      primaryPulse: ready || (done && m.hand === null),
+      ad,
+      banner: this.clockMs < this.bannerUntil ? t('ui.almost') : null,
+      labels: { shake: t('ui.shake'), done: t('ui.done') },
+      result: showResult ? { stars: m.stars, shown: this.resultShown, sinceLastMs: this.finaleMs - this.lastStarAt, goals: this.goalsView() } : null,
+      resultLabels: { next: t('ui.next'), again: t('ui.again') },
+    };
+  }
+
+  // ---------- ввод ----------
+  private css(e: PointerEvent): [number, number] {
+    const r = this.game.canvas0.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  private buttons(): { id: Btn; css: Rect }[] {
+    const l = this.game.layout;
+    const h = this.hud.hitRects();
+    const min = style.render3d.ui.min_hit_css_px;
+    const result = this.finaleMs >= style.motion.finale.stars_from_ms;
+    const list: { id: Btn; r: Rect }[] = result
+      ? [
+          { id: 'next', r: h.next },
+          { id: 'again', r: h.again },
+        ]
+      : [
+          { id: 'pause', r: h.pause },
+          { id: 'sound', r: h.sound },
+          { id: 'ad', r: h.ad },
+          { id: 'primary', r: h.primary },
+        ];
+    const css = separate(list.map((b) => hitRectCss(b.r, l.k, min)));
+    return list.map((b, i) => ({ id: b.id, css: css[i]! }));
+  }
+
+  private hit(x: number, y: number): Btn | null {
+    for (const b of this.buttons()) if (inRect(b.css, x, y)) return b.id;
+    return null;
+  }
+
+  private onDown(e: PointerEvent): void {
+    e.preventDefault();
+    const now = this.deps.now();
+    if (this.deps.pause.paused || this.deps.guard.blocked(now) || this.pointer) return;
+    const [x, y] = this.css(e);
+    this.game.canvas0.setPointerCapture(e.pointerId);
+    this.pointer = { x, y, id: e.pointerId };
+    const b = this.hit(x, y);
+    if (b) {
+      this.down = b;
+      return;
+    }
+    this.down = null;
+    if (this.match.phase === 'sorting' && this.match.hand === null) this.tryGrab(x, y);
+  }
+
+  private onMove(e: PointerEvent): void {
+    if (!this.pointer || e.pointerId !== this.pointer.id) return;
+    const [x, y] = this.css(e);
+    this.pointer.x = x;
+    this.pointer.y = y;
+  }
+
+  private onUp(e: PointerEvent, cancelled: boolean): void {
+    if (!this.pointer || e.pointerId !== this.pointer.id) return;
+    const [x, y] = this.css(e);
+    const p = this.pointer;
+    this.pointer = null;
+    if (this.match.hand !== null) {
+      if (cancelled) this.restoreHand();
+      else this.dropHand(x, y);
+      return;
+    }
+    const down = this.down;
+    this.down = null;
+    if (!cancelled && down && this.hit(x, y) === down) this.press(down);
+    void p;
+  }
+
+  private press(b: Btn): void {
+    const m = this.match;
+    if (b === 'primary') {
+      if (m.phase === 'ready') {
+        void this.motion.requestFromGesture();
+        this.shake();
+      } else if (m.phase === 'sorting') this.finish();
+    } else if (b === 'ad' && m.phase === 'sorting' && m.hand === null && this.hudState().ad?.active) {
+      void this.askReward(m.hintUsed ? 'reshake' : 'hint');
+    } else if (b === 'next') void this.next();
+    else if (b === 'again') this.restart();
+    // pause и sound — заглушки до Ф2г
+  }
+
+  /** Поворот, потеря касания, пауза: предмет возвращается туда, откуда взят. */
+  cancelGesture(): void {
+    this.pointer = null;
+    this.down = null;
+    if (this.match.hand !== null) this.restoreHand();
+  }
+
+  // ---------- геометрия полки ----------
+  private shelfBox(): { cx: number; top: number; zs: number; left: number; right: number } {
+    const l = this.game.layout;
+    const sh = l.zones.shelf;
+    return { cx: sh[0] + sh[2] / 2, top: sh[1], zs: l.zoneScale, left: sh[0], right: sh[0] + sh[2] };
+  }
+  /** css px → ярус и X в u от центра стеллажа (ярус null — вне ярусов). */
+  private shelfPoint(xCss: number, yCss: number): { tier: number | null; xu: number; yPx: number } {
+    const l = this.game.layout;
+    const b = this.shelfBox();
+    const lx = xCss / l.k;
+    const ly = yCss / l.k;
+    const yPx = (ly - b.top) / b.zs;
+    const inside = lx >= b.left && lx <= b.right;
+    const tier = inside ? tierAtY(yPx, this.match.shelf.length, style.geometry.tier_pitch_px) : null;
+    return { tier, xu: (lx - b.cx) / b.zs / PXU, yPx };
+  }
+
+  private tryGrab(xCss: number, yCss: number): void {
+    const m = this.match;
+    const p = this.shelfPoint(xCss, yCss);
+    let id: number | null = null;
+    let fromShelf = false;
+    if (p.tier !== null) {
+      const slots = m.slots();
+      const items: PickItem[] = (m.shelf[p.tier] ?? []).map((it) => ({ id: it.id, x: slots.get(it.id)!.x, w: it.w }));
+      id = pickOnTier(items, p.xu, config.input.pick_min_u);
+      fromShelf = id !== null;
+    }
+    if (id === null) {
+      id = this.game.pickBody(xCss, yCss);
+      if (id !== null && m.trayIds.indexOf(id) < 0) id = null;
+    }
+    if (id === null || !m.grab(id)) return;
+    if (this.firstGrabAt === null) this.firstGrabAt = this.deps.now();
+    this.clearHints();
+    if (!fromShelf) this.game.hideFromTray(id);
+    else this.relayoutShelf(id);
+    this.updateHand();
+  }
+
+  /** Позиции всех предметов яруса по домену; плавная привязка. */
+  private relayoutShelf(skip?: number): void {
+    const m = this.match;
+    for (const [id, s] of m.slots()) {
+      if (id === skip) continue;
+      this.game.items?.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, false);
+    }
+  }
+
+  private handMatrix(): Matrix4 {
+    const l = this.game.layout;
+    const p = this.pointer!;
+    const id = this.match.hand!;
+    const box = this.game.items!.boxOf(id);
+    const rot = style.geometry.in_hand.rot_deg;
+    const sc = style.geometry.in_hand.scale;
+    const m = this.game.stage.layerMatrix([p.x / l.k, p.y / l.k], HAND_DEPTH, l.zoneScale * sc);
+    m.multiply(new Matrix4().makeRotationZ((rot * Math.PI) / 180));
+    m.multiply(new Matrix4().makeTranslation(0, -(box[1] / 2) * U, 0));
+    return m;
+  }
+
+  private updateHand(): void {
+    const id = this.match.hand;
+    if (id === null || !this.pointer) return;
+    this.game.items?.setFree(id, this.handMatrix());
+  }
+
+  private trayXu(xCss: number): number {
+    const l = this.game.layout;
+    const tr = l.zones.tray;
+    return (xCss / l.k - (tr[0] + tr[2] / 2)) / l.zoneScale / PXU;
+  }
+
+  private dropHand(xCss: number, yCss: number): void {
+    const m = this.match;
+    const id = m.hand!;
+    const origin = m.handOrigin;
+    const p = this.shelfPoint(xCss, yCss);
+    const res = m.drop(p.tier, p.xu);
+    const items = this.game.items!;
+    if (res.kind === 'placed') {
+      this.moves++;
+      items.setFree(id, null);
+      const s = m.slots().get(id)!;
+      items.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, true);
+      items.fly(id, p.xu, p.yPx);
+      this.relayoutShelf(id);
+      const row = m.shelf[res.tier]!;
+      if (row[res.index - 1]) items.jiggle(row[res.index - 1]!.id, -1);
+      if (row[res.index + 1]) items.jiggle(row[res.index + 1]!.id, 1);
+    } else if (res.kind === 'rejected') {
+      // не помещается: возвращается откуда взят за input.reject_ms, ярус мягко подпрыгивает
+      if (origin?.kind === 'shelf') {
+        items.setFree(id, null);
+        const s = m.slots().get(id)!;
+        items.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, true);
+        items.fly(id, p.xu, p.yPx, config.input.reject_ms);
+        this.relayoutShelf(id);
+        (m.shelf[p.tier ?? s.tier] ?? []).forEach((it, i) => items.jiggle(it.id, i % 2 ? 1 : -1));
+      } else this.game.returnToTray(id, this.trayXu(xCss));
+    } else {
+      this.game.returnToTray(id, this.trayXu(xCss));
+      this.relayoutShelf();
+    }
+  }
+
+  private restoreHand(): void {
+    const m = this.match;
+    const id = m.hand!;
+    const origin = m.handOrigin;
+    m.cancel();
+    const items = this.game.items!;
+    if (origin?.kind === 'shelf') {
+      items.setFree(id, null);
+      const s = m.slots().get(id)!;
+      items.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, true);
+      this.relayoutShelf(id);
+    } else this.game.returnToTray(id, 0);
+  }
+}
+

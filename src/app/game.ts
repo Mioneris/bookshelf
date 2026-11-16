@@ -2,7 +2,6 @@ import { style, type ThemeId } from '../data/style';
 import { blendLayouts, computeGameLayout, easeInOut, type GameLayout, type LayoutData, type SafeInsets, NO_INSETS } from '../layout/layout';
 import { ItemField, type ItemSpec, type ShelfSlot } from '../scene/items';
 import { ModelLibrary } from '../scene/models/library';
-import { UiProbe } from '../scene/probe';
 import { QualityGovernor, type ProfileName } from '../scene/quality';
 import { Stage } from '../scene/stage';
 import { loadFonts } from '../scene/text/fonts';
@@ -12,12 +11,18 @@ import { makeTrayWorld, scheduleShake } from '../physics/sim';
 import type { BodySpec, Pose, TrayWorld } from '../physics/tray';
 import { U } from '../scene/coords';
 
-const layoutData = { ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as unknown as LayoutData;
+export const layoutData = { ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as unknown as LayoutData;
 
 export interface Hooks {
   /** каждый кадр до отрисовки; dt — секунды */
   onFrame?: (dt: number, frameMs: number) => void;
   onProfile?: (p: ProfileName) => void;
+  /** удар тела о дно/другое тело: позиция в ящике, u (для облачка пыли) */
+  onImpact?: (xU: number, yU: number) => void;
+  /** первое выпавшее тело встряски */
+  onReleased?: () => void;
+  /** куча осела после встряски */
+  onSettled?: () => void;
 }
 
 /** Сборка: сцена, предметы, проба интерфейса, цикл, раскладка с плавным переездом, профили, потеря контекста. */
@@ -25,7 +30,6 @@ export class Game {
   stage!: Stage;
   lib!: ModelLibrary;
   items: ItemField | null = null;
-  probe!: UiProbe;
   readonly governor = new QualityGovernor('full');
   hooks: Hooks = {};
   /** первый играбельный кадр: сюда вешается game_ready (ровно один раз) */
@@ -71,7 +75,6 @@ export class Game {
     this.lib = lib;
     this.stage = new Stage({ canvas: this.canvas, lib });
     lib.clampAnisotropy(this.stage.renderer.capabilities.getMaxAnisotropy());
-    this.probe = new UiProbe(this.stage);
     this.tray = await makeTrayWorld();
     this.stage.setSize(this.cssW, this.cssH);
     this.relayout(true);
@@ -145,6 +148,29 @@ export class Game {
     this.resetShelf();
   }
 
+  specOf(id: number): BodySpec | undefined {
+    return this.specMap.get(id);
+  }
+
+  /** Игрок бросил предмет в лоток: тело падает сверху над точкой x (u от центра ящика). */
+  returnToTray(id: number, xU: number): void {
+    const spec = this.specMap.get(id);
+    if (!spec) return;
+    this.removed.delete(id);
+    this.items?.setFree(id, null);
+    this.items?.setVisible(id, true);
+    this.tray.dropIn(spec, xU);
+    this.phase = 'shaking';
+  }
+
+  /** Предмет ушёл с полки/из лотка в руку или на ярус: в лотке его тела нет. */
+  hideFromTray(id: number): void {
+    if (this.tray.bodies.has(id)) {
+      this.tray.remove(id);
+    }
+    this.removed.add(id);
+  }
+
   /** «Сброс»: предметы обратно на полку, лоток пуст. */
   resetShelf(): void {
     this.tray.clear();
@@ -169,6 +195,7 @@ export class Game {
     const { side } = scheduleShake(this.tray, items, orderSeed);
     this.stage.kickLamp(side);
     this.shelfShakeMs = 0;
+    this.resetImpacts();
     this.phase = 'shaking';
   }
 
@@ -183,6 +210,7 @@ export class Game {
 
   restoreSnapshot(): boolean {
     if (!this.snapshot) return false;
+    this.removed.clear();
     this.tray.restore(this.snapshot, this.specMap);
     this.phase = 'heap';
     for (const id of this.specMap.keys()) this.items?.setVisible(id, this.tray.bodies.has(id));
@@ -210,6 +238,31 @@ export class Game {
     this.phase = 'shaking';
   }
 
+  private prevVy = new Map<number, number>();
+  private impactsLeft = 0;
+  /** Удар: вертикальная скорость резко упала (min_speed_px_step из motion.fx.impact_puff). */
+  private detectImpacts(): void {
+    if (!this.hooks.onImpact) return;
+    const minU = style.motion.fx.impact_puff.min_speed_px_step / 0.00833 / style.geometry.px_per_u;
+    const m = config.physics.m_per_u;
+    for (const [id, e] of this.tray.bodies) {
+      const vy = e.body.linvel().y / m;
+      const prev = this.prevVy.get(id) ?? 0;
+      this.prevVy.set(id, vy);
+      if (prev < -minU && vy > prev * 0.35 && this.impactsLeft > 0) {
+        const t = e.body.translation();
+        this.impactsLeft--;
+        this.hooks.onImpact(t.x / m, t.y / m);
+      }
+    }
+  }
+
+  /** Облачек не больше заданного за встряску (motion.fx.impact_puff.max). */
+  resetImpacts(): void {
+    this.impactsLeft = style.motion.fx.impact_puff.max;
+    this.prevVy.clear();
+  }
+
   private syncBodies(): void {
     if (!this.items) return;
     for (const p of this.tray.poses()) this.items.setBody(p.id, { x: p.p[0], y: p.p[1], z: p.p[2] }, { x: p.q[0], y: p.q[1], z: p.q[2], w: p.q[3] });
@@ -217,7 +270,10 @@ export class Game {
 
   private physicsFrame(ms: number): void {
     if (this.phase === 'shelf') return;
+    const hadBodies = this.tray.bodies.size > 0;
     this.tray.advance(ms);
+    this.detectImpacts();
+    if (!hadBodies && this.tray.bodies.size > 0) this.hooks.onReleased?.();
     if (this.phase === 'shaking' && this.tray.clockMs >= config.shake.fall_ms && this.tray.pendingCount > 0 && this.removed.size === 0) {
       this.tray.flushPending(); // не выпущенное к fall_ms выпускается принудительно
     }
@@ -226,6 +282,7 @@ export class Game {
       if (this.removed.size > 0) this.lastTakeSettleMs = this.tray.settledAtMs;
       this.phase = 'heap';
       if (!this.snapshot && this.removed.size === 0) this.takeSnapshot();
+      this.hooks.onSettled?.();
     }
     // качание полки при встряске: motion.shake (амплитуда, период, огибающая)
     if (this.shelfShakeMs >= 0) {
@@ -298,8 +355,7 @@ export class Game {
     this.hooks.onFrame?.(dt, ms);
     for (const f of this.postStep) f();
     this.stage.update(dt);
-    this.items?.update();
-    this.probe.update();
+    this.items?.update(ms);
     this.stage.render();
     if (this.frameCount === 0) this.onFirstFrame?.();
     this.frameCount++;

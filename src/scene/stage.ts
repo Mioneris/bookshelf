@@ -287,6 +287,12 @@ export class Stage {
     this.lampBody.add(inst);
   }
 
+  /** Лампа и луч на экране результата скрыты (STYLE «Экраны»). */
+  setLampVisible(v: boolean): void {
+    this.lampPivot.visible = v;
+    this.beam.visible = v;
+  }
+
   /** Толчок лампе в сторону волны (motion.shake.lamp_kick_deg_s). */
   kickLamp(side: number): void {
     this.lampVel += (style.motion.shake.lamp_kick_deg_s * Math.PI) / 180 * side;

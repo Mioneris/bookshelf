@@ -19,5 +19,11 @@
   "confirm.menu.yes": "Menu",
   "confirm.back": "Back",
   "ui.shake": "Shake",
-  "context.reload": "Tap to reload"
+  "context.reload": "Tap to reload",
+  "ui.done": "Done",
+  "ui.almost": "Almost there",
+  "ui.next": "Next",
+  "ui.again": "Again",
+  "ui.ad_hint": "Ad: hint",
+  "ui.ad_reshake": "Ad: reshake"
 }

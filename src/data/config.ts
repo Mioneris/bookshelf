@@ -39,7 +39,8 @@ export interface Config {
   rare: { p_by_star: Record<string, number>; pity_step: number; p_cap: number; double_mult: number; editions_per_family: number; first_guaranteed: boolean };
   hint: { charges: number; source: string };
   progress: { pass_star: number };
-  shake: { fall_ms: number };
+  shake: { fall_ms: number; accel_ms2: number; peaks: number; window_ms: number; cooldown_ms: number };
+  input: { snap_ms: number; reject_ms: number; pick_min_u: number };
   physics: {
     engine: string;
     hz: number;

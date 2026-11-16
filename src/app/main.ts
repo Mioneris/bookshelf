@@ -1,4 +1,7 @@
 import { Game } from './game';
+import { Play } from './play';
+import { AlwaysRewardGate } from '../platform/rewardGate';
+import { PerfSampler } from '../platform/perfSample';
 import { blockPageGestures, readSafeInsets, watchSize } from './page';
 import { setLang } from '../i18n/strings';
 import { t } from '../i18n/strings';
@@ -16,6 +19,7 @@ import type { BridgeLike } from '../services/playgama/bridgeTypes';
 declare global {
   interface Window {
     __game?: Game;
+    __play?: Play;
   }
 }
 
@@ -49,15 +53,31 @@ async function boot(): Promise<void> {
     },
     afterShow: runtime.adFinished,
   });
-  void new LimitedAnalytics({ transport: services.sendAnalytics, maxEventsPerMin: config.analytics.maxEventsPerMin, enabled: services.analyticsEnabled, now: () => Date.now() });
+  const analytics = new LimitedAnalytics({ transport: services.sendAnalytics, maxEventsPerMin: config.analytics.maxEventsPerMin, enabled: services.analyticsEnabled, now: () => Date.now() });
   const save = await saves.load();
   volume.set('player', save.settings.muted);
   saves.start();
-  pause.onChange((paused) => (paused ? game.stop() : game.start()));
 
   let devSide = 0;
   watchSize(container, (w, h) => game.setSize(w, h));
   await game.init();
+  const play = new Play(game, { analytics, platform, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now() });
+  await play.init();
+  pause.onChange((paused) => {
+    if (paused) {
+      play.cancelGesture();
+      game.stop();
+    } else game.start();
+  });
+  // performance_sample раз в ≈ 30 с на активном геймплее (PerfSampler: кадры считаются, только пока цикл идёт)
+  const sampler = new PerfSampler({ targetFps: 60, gameVersion: __APP_VERSION__ });
+  game.onStep(() => sampler.frame(game.lastFrameMs));
+  setInterval(() => {
+    const sample = sampler.take();
+    if (sample) analytics.send('performance_sample', sample);
+  }, 30000);
+  const level = __MEASURE__ ? Math.min(config.levels.length, Math.max(1, Number(q.get('level')) || 1)) : 1;
+  await play.startLevel(level);
   game.setInsets(readSafeInsets(devSide));
   window.addEventListener('resize', () => game.setInsets(readSafeInsets(devSide)));
 
@@ -74,11 +94,14 @@ async function boot(): Promise<void> {
 
   if (__MEASURE__) {
     const dev = await import('../dev/devMain');
-    await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide))), q });
+    await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide))), q, play });
   }
   game.onFirstFrame = () => platform.gameReady();
   if (!pause.paused) game.start();
-  if (__MEASURE__) window.__game = game;
+  if (__MEASURE__) {
+    window.__game = game;
+    window.__play = play;
+  }
 }
 
 void boot();

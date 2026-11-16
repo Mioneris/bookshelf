@@ -3,7 +3,7 @@ import { config } from '../data/config';
 import { neatShelf } from '../domain/arrange';
 import { genSet } from '../domain/genSet';
 import { hashSeed, mulberry32 } from '../domain/rng';
-import type { Item } from '../domain/types';
+import { buildSpecs } from '../app/specs';
 import type { ItemSpec, ShelfSlot } from '../scene/items';
 import type { CatalogEntry } from '../scene/models/library';
 
@@ -15,25 +15,12 @@ export interface DevSet {
   sumW: number;
 }
 
-const modelName = (it: Item): string => {
-  if (it.kind === 'item') return `item_${it.ref}`;
-  if (it.kind === 'mag') return `mag_t${it.hue}_h${it.hgt}`;
-  if (it.kind === 'comic') return `comic_t${it.hue}_h${it.hgt}`;
-  return `book_t${it.hue}_h${it.hgt}_w${it.w}`;
-};
-
 /** Набор уровня из genSet по config.json → levels[n]; стоит аккуратно (neatShelf). */
 export function makeDevSet(lib: { entry(name: string): CatalogEntry }, level: number, setSeed: number): DevSet {
   const lv = config.levels[level - 1];
   if (!lv) throw new Error(`Нет уровня ${level}`);
   const set = genSet(lv, setSeed, config);
-  const specs: ItemSpec[] = [...set.books, ...set.trinkets].map((it) => {
-    const model = modelName(it);
-    const e = lib.entry(model);
-    const box: [number, number, number] =
-      it.kind === 'item' ? [e.w_u!, e.h_u!, e.depth_u!] : (e.collider_u ?? [it.w, e.height_u ?? 0, e.depth_u ?? 0]);
-    return { id: it.id, kind: it.kind, model, hue: Math.max(it.hue, 0), hgt: Math.max(it.hgt, 0), w: it.w, box };
-  });
+  const specs: ItemSpec[] = buildSpecs(lib, [...set.books, ...set.trinkets]);
   const rng = mulberry32(hashSeed(setSeed, lv.id + 2000));
   const cap = config.geometry.tier_cap_u;
   const slots = new Map<number, ShelfSlot>();

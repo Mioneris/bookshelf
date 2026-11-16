@@ -1,5 +1,6 @@
 // Панель замеров ?fps=1 — только dev-сервер и build:measure (в обычный dist/ не попадает).
 import type { Game } from '../app/game';
+import type { Play } from '../app/play';
 import { config } from '../data/config';
 import { style, THEME_IDS, type ThemeId } from '../data/style';
 import { getLang, setLang } from '../i18n/strings';
@@ -32,6 +33,8 @@ export function installGlCounter(): { read: () => { draws: number; reset: () => 
 export interface PanelOpts {
   setDevSide: (v: number) => void;
   initialLevel: number;
+  /** партия Ф2в: уровни, встряска и «Заново» идут через неё */
+  play?: Play;
 }
 
 export class Panel {
@@ -108,7 +111,8 @@ export class Panel {
       this.select('профиль', ['full', 'lite', 'off'], 'full', (v) => g.setProfile(v as ProfileName, true)),
       this.select('язык', ['en', 'ru'], getLang(), (v) => setLang(v as 'en' | 'ru')),
       document.createElement('br'),
-      this.btn('Встряхнуть', () => g.shake(this.seedCounter++)),
+      this.btn('Встряхнуть', () => (this.o.play ? this.o.play.shake() : g.shake(this.seedCounter++))),
+      this.btn('Заново', () => this.o.play?.restart()),
       this.btn('Сброс', () => g.resetShelf()),
       this.btn('Снимок', () => (g.takeSnapshot(), this.say(`снимок: ${g.snapshot?.length ?? 0} тел`))),
       this.btn('Восстановить', () => this.say(g.restoreSnapshot() ? 'восстановлено спящими' : 'снимка нет')),
@@ -146,6 +150,11 @@ export class Panel {
 
   setLevel(n: number): void {
     this.level = n;
+    if (this.o.play) {
+      void this.o.play.startLevel(n);
+      this.say(`уровень ${n}: новая партия`);
+      return;
+    }
     const set = makeDevSet(this.game.lib, n, this.seedCounter++);
     this.game.setTiers(set.tiers);
     this.game.setItems(set.specs, set.slots);
@@ -282,6 +291,18 @@ export class Panel {
       `профиль ${s['profile']}  DPR ${s['dpr']}  ${s['layout']}  окно ${s['window']}  ${this.frames.length ? '' : '(прогрев…)'}`;
     void this.glLast;
     void this.drawsPerFrame;
+    const ms = this.matchStats();
+    if (ms.length) this.out.textContent += '\n' + ms.map((r) => `ур.${r['level']}: ${r['runs']} прогон., ★≥1 ${r['share_1']}% ★≥2 ${r['share_2']}% ★3 ${r['share_3']}%, время ${r['last_s']} с, переносов ${r['moves']}`).join('\n');
+  }
+
+  /** Замеры партии: время от первого касания до «Готово», число переносов, доля ★ накопительно по уровням. */
+  private matchStats(): Record<string, number>[] {
+    const p = this.o.play;
+    if (!p) return [];
+    return Object.entries(p.stats).map(([lv, st]) => {
+      const share = (n: number): number => Math.round((100 * st.stars.filter((x) => x >= n).length) / st.stars.length);
+      return { level: Number(lv), runs: st.runs, share_1: share(1), share_2: share(2), share_3: share(3), last_s: +(st.lastMs / 1000).toFixed(1), moves: st.lastMoves };
+    });
   }
 
   private async copy(): Promise<void> {
@@ -291,6 +312,7 @@ export class Panel {
       ua: navigator.userAgent,
       gpu: this.gpuName(),
       stats: this.stats(),
+      match_stats: this.matchStats(),
       draw_measure: this.lastMeasure,
       heap_reports: this.reports,
       auto_downgrades: this.game.governor.log,
