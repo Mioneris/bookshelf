@@ -28,6 +28,8 @@ export class Game {
   probe!: UiProbe;
   readonly governor = new QualityGovernor('full');
   hooks: Hooks = {};
+  /** первый играбельный кадр: сюда вешается game_ready (ровно один раз) */
+  onFirstFrame?: () => void;
   insets: SafeInsets = NO_INSETS;
   layout!: GameLayout;
   tiers = 3;
@@ -299,6 +301,7 @@ export class Game {
     this.items?.update();
     this.probe.update();
     this.stage.render();
+    if (this.frameCount === 0) this.onFirstFrame?.();
     this.frameCount++;
     const next = this.governor.frame(ms);
     if (next) this.setProfile(next);

@@ -2,6 +2,16 @@ import { Game } from './game';
 import { blockPageGestures, readSafeInsets, watchSize } from './page';
 import { setLang } from '../i18n/strings';
 import { t } from '../i18n/strings';
+import { config } from '../data/config';
+import { AdFlow } from '../platform/adFlow';
+import { LimitedAnalytics } from '../platform/analytics';
+import { InputGuard } from '../platform/inputGuard';
+import { PauseGate } from '../platform/pauseGate';
+import { SaveScheduler } from '../platform/saveScheduler';
+import { wireRuntime } from '../platform/runtime';
+import { VolumeController } from '../platform/volume';
+import { initPlaygama } from '../services/playgama/init';
+import type { BridgeLike } from '../services/playgama/bridgeTypes';
 
 declare global {
   interface Window {
@@ -15,7 +25,35 @@ async function boot(): Promise<void> {
   blockPageGestures(canvas);
   const game = new Game(canvas);
   const q = new URLSearchParams(location.search);
-  if (q.get('lang') === 'ru') setLang('ru');
+
+  // порядок старта (PLATFORM §2.2): initialize → язык и звук → один storage.get → движок
+  const services = await initPlaygama((globalThis as { bridge?: BridgeLike }).bridge, { gameVersion: __APP_VERSION__, timeoutMs: 8000 });
+  const platform = services.platform;
+  setLang(platform.language);
+  if (__MEASURE__ && q.get('lang') === 'ru') setLang('ru');
+
+  const pause = new PauseGate();
+  // звуковой системы в Ф2б нет (Ф2г): приёмник тишины подключится к ней; mute игрока придёт из сейва
+  const volume = new VolumeController(() => undefined);
+  const saves = new SaveScheduler({ storage: services.storage, autosaveSec: config.save.autosaveSec, log: (m) => console.log(m) });
+  const guard = new InputGuard(300);
+  const runtime = wireRuntime({ platform, pause, volume, saves, guard, now: () => performance.now(), lateRewardMs: config.ads.lateRewardMs });
+  // экраны (Ф2г) используют ads, analytics, guard и saves
+  void new AdFlow({
+    transport: services.ads,
+    lateRewardMs: config.ads.lateRewardMs,
+    skipFirstResultOfSession: config.ads.skipFirstResultOfSession,
+    beforeShow: async () => {
+      runtime.beforeAd();
+      await saves.flush();
+    },
+    afterShow: runtime.adFinished,
+  });
+  void new LimitedAnalytics({ transport: services.sendAnalytics, maxEventsPerMin: config.analytics.maxEventsPerMin, enabled: services.analyticsEnabled, now: () => Date.now() });
+  const save = await saves.load();
+  volume.set('player', save.settings.muted);
+  saves.start();
+  pause.onChange((paused) => (paused ? game.stop() : game.start()));
 
   let devSide = 0;
   watchSize(container, (w, h) => game.setSize(w, h));
@@ -38,8 +76,9 @@ async function boot(): Promise<void> {
     const dev = await import('../dev/devMain');
     await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide))), q });
   }
-  game.start();
-  window.__game = game;
+  game.onFirstFrame = () => platform.gameReady();
+  if (!pause.paused) game.start();
+  if (__MEASURE__) window.__game = game;
 }
 
 void boot();

@@ -53,6 +53,10 @@ export interface Config {
   items: { list: { id: string; w_u: number }[] };
   tray: { depth_u: number; wall_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule };
   levels: LevelCfg[];
+  release: { maxArchiveBytes: number };
+  ads: { lateRewardMs: number; skipFirstResultOfSession: boolean };
+  save: { autosaveSec: number };
+  analytics: { maxEventsPerMin: number };
 }
 
 /** Типизированная читалка `config.json`. Числа живут в файле, не в коде. */

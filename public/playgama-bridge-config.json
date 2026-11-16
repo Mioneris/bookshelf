@@ -1,0 +1,10 @@
+{
+  "advertisement": {
+    "rewarded": {
+      "placements": [{ "id": "hint" }, { "id": "reshake" }, { "id": "double_chance" }]
+    },
+    "interstitial": {
+      "placements": [{ "id": "ad_result" }, { "id": "ad_pause_menu" }]
+    }
+  }
+}
