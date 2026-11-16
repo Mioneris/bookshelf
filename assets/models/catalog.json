@@ -1,5 +1,5 @@
 {
- "note": "Модели assets/models/shelf.glb (генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: hybrid.py --game). Размеры в u; tris — треугольники.",
+ "note": "Модели assets/models/shelf.glb (генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: hybrid.py --game). Размеры в u; tris — треугольники. shelf_*: size_u [ширина, высота, глубина] и bounds_u {min, max} [x, y, z] — границы узла в u, измерены по shelf.glb (R-16, pilot3d/bounds.mjs), начало координат — точка узла, как в style.json → render3d.models.origin. Источник — GLB, каталог — его замеренная копия: пересчитывается при каждой сборке.",
  "models": {
   "book_t0_h0_w24": {
    "tris": 298,
@@ -1865,13 +1865,64 @@
    "depth_u": 27.43
   },
   "shelf_board": {
-   "tris": 68
+   "tris": 68,
+   "size_u": [
+    390.858,
+    20.565,
+    68.994
+   ],
+   "bounds_u": {
+    "min": [
+     -195.429,
+     -6.854,
+     -61.997
+    ],
+    "max": [
+     195.429,
+     13.711,
+     6.997
+    ]
+   }
   },
   "shelf_side": {
-   "tris": 44
+   "tris": 44,
+   "size_u": [
+    11.426,
+    89.143,
+    65.994
+   ],
+   "bounds_u": {
+    "min": [
+     -5.713,
+     0,
+     -61.997
+    ],
+    "max": [
+     5.713,
+     89.143,
+     3.997
+    ]
+   }
   },
   "shelf_back": {
-   "tris": 44
+   "tris": 44,
+   "size_u": [
+    378.286,
+    102.852,
+    1.986
+   ],
+   "bounds_u": {
+    "min": [
+     -189.143,
+     0.003,
+     -1.993
+    ],
+    "max": [
+     189.143,
+     102.855,
+     -0.007
+    ]
+   }
   },
   "lamp_cone": {
    "tris": 818,
@@ -1884,37 +1935,224 @@
    "shade_bottom_r_u": 31.73
   },
   "shelf_board_study_panels": {
-   "tris": 80
+   "tris": 80,
+   "size_u": [
+    390.858,
+    13.694,
+    68.994
+   ],
+   "bounds_u": {
+    "min": [
+     -195.429,
+     0.01,
+     -61.997
+    ],
+    "max": [
+     195.429,
+     13.704,
+     6.997
+    ]
+   }
   },
   "shelf_side_study_panels": {
-   "tris": 220
+   "tris": 220,
+   "size_u": [
+    11.426,
+    89.143,
+    67.204
+   ],
+   "bounds_u": {
+    "min": [
+     -5.713,
+     0,
+     -62.002
+    ],
+    "max": [
+     5.713,
+     89.143,
+     5.202
+    ]
+   }
   },
   "shelf_top_study_panels": {
-   "tris": 92
+   "tris": 92,
+   "size_u": [
+    390.858,
+    9.161,
+    68.994
+   ],
+   "bounds_u": {
+    "min": [
+     -195.429,
+     -0.009,
+     -61.997
+    ],
+    "max": [
+     195.429,
+     9.152,
+     6.997
+    ]
+   }
   },
   "shelf_board_study_graphite": {
-   "tris": 56
+   "tris": 56,
+   "size_u": [
+    390.858,
+    13.694,
+    65.796
+   ],
+   "bounds_u": {
+    "min": [
+     -195.429,
+     0.01,
+     -61.998
+    ],
+    "max": [
+     195.429,
+     13.704,
+     3.798
+    ]
+   }
   },
   "shelf_side_study_graphite": {
-   "tris": 88
+   "tris": 88,
+   "size_u": [
+    6.398,
+    89.143,
+    65.994
+   ],
+   "bounds_u": {
+    "min": [
+     -3.199,
+     0,
+     -61.997
+    ],
+    "max": [
+     3.199,
+     89.143,
+     3.997
+    ]
+   }
   },
   "shelf_board_kids_rainbows": {
-   "tris": 32
+   "tris": 32,
+   "size_u": [
+    390.858,
+    13.694,
+    69.327
+   ],
+   "bounds_u": {
+    "min": [
+     -195.429,
+     0.01,
+     -61.985
+    ],
+    "max": [
+     195.429,
+     13.704,
+     7.342
+    ]
+   }
   },
   "shelf_side_kids_rainbows": {
-   "tris": 100
+   "tris": 100,
+   "size_u": [
+    11.426,
+    89.143,
+    65.994
+   ],
+   "bounds_u": {
+    "min": [
+     -5.713,
+     0,
+     -61.997
+    ],
+    "max": [
+     5.713,
+     89.143,
+     3.997
+    ]
+   }
   },
   "shelf_top_kids_rainbows": {
-   "tris": 228
+   "tris": 228,
+   "size_u": [
+    384.858,
+    25.135,
+    6.014
+   ],
+   "bounds_u": {
+    "min": [
+     -192.429,
+     0.004,
+     -9.007
+    ],
+    "max": [
+     192.429,
+     25.139,
+     -2.993
+    ]
+   }
   },
   "shelf_board_kids_unicorns": {
-   "tris": 32
+   "tris": 32,
+   "size_u": [
+    390.858,
+    13.694,
+    69.327
+   ],
+   "bounds_u": {
+    "min": [
+     -195.429,
+     0.01,
+     -61.985
+    ],
+    "max": [
+     195.429,
+     13.704,
+     7.342
+    ]
+   }
   },
   "shelf_side_kids_unicorns": {
-   "tris": 100
+   "tris": 100,
+   "size_u": [
+    11.426,
+    89.143,
+    65.994
+   ],
+   "bounds_u": {
+    "min": [
+     -5.713,
+     0,
+     -61.997
+    ],
+    "max": [
+     5.713,
+     89.143,
+     3.997
+    ]
+   }
   },
   "shelf_top_kids_unicorns": {
-   "tris": 420
+   "tris": 420,
+   "size_u": [
+    384.858,
+    27.437,
+    6.014
+   ],
+   "bounds_u": {
+    "min": [
+     -192.429,
+     -0.004,
+     -9.007
+    ],
+    "max": [
+     192.429,
+     27.433,
+     -2.993
+    ]
+   }
   },
   "ui_chip_plaque": {
    "tris": 196,

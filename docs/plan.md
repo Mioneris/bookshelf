@@ -96,7 +96,7 @@
 - docs/spec.md: «Что на экране», «Ориентация и раскладка», «Начало уровня и встряска», «Завал в лотке», «Влезает ли куча в лоток», «Мелочи на полке», «Уровни как данные», «Числа», допущения 22, 23, 25–27, 30; приложение A — только ключи.
 - docs/STYLE.md: «Раскладки», «3D-вид: камера, свет, луч, лампа», «Модели и сборка сцены», «Встряска и завал», «Шрифт».
 - docs/PLATFORM.md §2.5 и §13 («Дополнение гейта Ф1»).
-- Данные: config.json (v3), assets/style.json (v8: geometry, themes, lamp, motion, render3d), assets/models/catalog.json и ui_catalog.json.
+- Данные: config.json (v3), assets/style.json (v9: geometry, themes, lamp, motion, render3d), assets/models/catalog.json и ui_catalog.json.
 - prototype/index.html — только spreadRanks (≈ строка 63), эталон рангов; не продакшн.
 
 2. ПОРЯДОК
