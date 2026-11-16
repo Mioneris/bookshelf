@@ -43,7 +43,7 @@ export class UiProbe {
       this.tablets.push({ group: g, text, place, label, scale: 0 });
     };
     mk('ui_button_accent_156', 156, 44, 15, '#FFFFFF', () => t('ui.shake'), (l) => [l.zones.buttons[0] + l.zones.buttons[2] - 78 * l.zoneScale, l.zones.buttons[1] + 22 * l.zoneScale], false);
-    mk('ui_chip_plaque', 112, 34, 13, '#3A2A1E', () => '62%', (l) => [l.zones.top_bar[0] + l.zones.top_bar[2] / 2, l.zones.top_bar[1] + 17 * l.zoneScale], true);
+    mk('ui_chip_plaque', 112, 34, 13, '#3A2A1E', () => '62%', (l) => [l.zones.top_bar[0] + 76 * l.zoneScale, l.zones.top_bar[1] + 17 * l.zoneScale], true); // левее шнура лампы
     stage.root.add(this.group);
   }
 

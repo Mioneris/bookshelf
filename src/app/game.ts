@@ -147,7 +147,6 @@ export class Game {
   resetShelf(): void {
     this.tray.clear();
     this.removed.clear();
-    this.snapshot = null;
     this.phase = 'shelf';
     this.shelfShakeMs = -1;
     for (const [id, slot] of this.slots) {
@@ -160,6 +159,7 @@ export class Game {
   shake(orderSeed: number): void {
     if (this.phase === 'shaking') return;
     this.resetShelf();
+    this.snapshot = null; // новая встряска — новая куча, новый снимок
     const items = [...this.specMap.values()].map((b) => {
       const slot = this.slots.get(b.id)!;
       return { ...b, tier: slot.tier, x: slot.x };
