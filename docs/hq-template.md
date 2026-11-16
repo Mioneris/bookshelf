@@ -10,7 +10,7 @@
 2. Площадка: Playgama, затем YouTube Playables / TikTok; лимит архива ≤ 30 МБ.
 3. Ориентация: портрет. Категория каталога — решается в Ф1.
 4. Устройства гейта A: Android (Chrome), iPhone (Safari), десктопный браузер.
-5. Стек: Phaser 4 + Vite + TypeScript; команда проверки: `npm ci && npm run check`; запуск: `npm run dev -- --host`.
+5. Стек: Three.js + Rapier + Vite + TypeScript (с 15.11.2026, до этого Phaser 4); команда проверки: `npm ci && npm run check`; запуск: `npm run dev -- --host`.
 6. Реклама: rewarded + interstitial; покупок и лидербордов нет.
 7. Языки: игра EN + RU; документы и коммиты — русский.
 8. Звук: записи с лицензией/CC0, без синтеза в коде. Графика: ИИ-ассеты с ручной доработкой.
