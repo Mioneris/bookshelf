@@ -146,7 +146,7 @@ export class ItemField {
     const l = this.stage.layout;
     if (!l) return;
     const shelf = l.zones.shelf;
-    const shelfLayer = this.stage.layerMatrix([shelf[0] + shelf[2] / 2, shelf[1]], DEPTH.book_spine, l.zoneScale);
+    const shelfLayer = this.stage.layerMatrix([shelf[0] + shelf[2] / 2 + this.stage.shelfOffsetPx[0], shelf[1] - this.stage.shelfOffsetPx[1]], DEPTH.book_spine, l.zoneScale);
     const m = this.stage.shelfMetrics();
     const pxu = style.geometry.px_per_u;
     for (const e of this.entries.values()) {

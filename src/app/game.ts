@@ -6,6 +6,11 @@ import { UiProbe } from '../scene/probe';
 import { QualityGovernor, type ProfileName } from '../scene/quality';
 import { Stage } from '../scene/stage';
 import { loadFonts } from '../scene/text/fonts';
+import { Raycaster, Vector2, type Matrix4 } from 'three';
+import { config } from '../data/config';
+import { makeTrayWorld, scheduleShake } from '../physics/sim';
+import type { BodySpec, Pose, TrayWorld } from '../physics/tray';
+import { U } from '../scene/coords';
 
 const layoutData = { ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as unknown as LayoutData;
 
@@ -30,6 +35,19 @@ export class Game {
   lastFrameMs = 16.7;
   running = false;
   contextLostCount = 0;
+  /** лоток (Rapier); создаётся в init */
+  tray!: TrayWorld;
+  /** состояние попытки в Ф2а: полка → встряска → куча */
+  phase: 'shelf' | 'shaking' | 'heap' = 'shelf';
+  snapshot: Pose[] | null = null;
+  private slots = new Map<number, ShelfSlot>();
+  private specMap = new Map<number, BodySpec>();
+  private shakeTiers = new Map<number, number>();
+  private removed = new Set<number>();
+  private shelfShakeMs = -1;
+  /** сколько тел вернула страховка за всё время */
+  /** замер оседания соседей после «Взять тело»: мс, пока идёт — null */
+  lastTakeSettleMs: number | null = null;
 
   private target: GameLayout | null = null;
   private from: GameLayout | null = null;
@@ -42,12 +60,17 @@ export class Game {
 
   constructor(private readonly canvas: HTMLCanvasElement) {}
 
+  get canvas0(): HTMLCanvasElement {
+    return this.canvas;
+  }
+
   async init(): Promise<void> {
     const [lib] = await Promise.all([ModelLibrary.load(8), loadFonts()]);
     this.lib = lib;
     this.stage = new Stage({ canvas: this.canvas, lib });
     lib.clampAnisotropy(this.stage.renderer.capabilities.getMaxAnisotropy());
     this.probe = new UiProbe(this.stage);
+    this.tray = await makeTrayWorld();
     this.stage.setSize(this.cssW, this.cssH);
     this.relayout(true);
     this.canvas.addEventListener('webglcontextlost', (e) => {
@@ -114,9 +137,109 @@ export class Game {
   setItems(specs: ItemSpec[], slots: Map<number, ShelfSlot>): void {
     this.items?.dispose();
     this.items = new ItemField(this.stage, this.lib, specs);
-    for (const s of specs) {
-      const slot = slots.get(s.id);
-      if (slot) this.items.setShelf(s.id, slot);
+    this.slots = slots;
+    this.specMap = new Map(specs.map((s) => [s.id, { id: s.id, box: s.box, isItem: s.kind === 'item' }]));
+    this.shakeTiers = new Map(specs.map((s) => [s.id, slots.get(s.id)?.tier ?? 0]));
+    this.resetShelf();
+  }
+
+  /** «Сброс»: предметы обратно на полку, лоток пуст. */
+  resetShelf(): void {
+    this.tray.clear();
+    this.removed.clear();
+    this.snapshot = null;
+    this.phase = 'shelf';
+    this.shelfShakeMs = -1;
+    for (const [id, slot] of this.slots) {
+      this.items?.setShelf(id, slot);
+      this.items?.setVisible(id, true);
+    }
+  }
+
+  /** «Встряхнуть»: выпуск по motion.shake, лампа получает толчок; ввод закрыт shake.fall_ms. */
+  shake(orderSeed: number): void {
+    if (this.phase === 'shaking') return;
+    this.resetShelf();
+    const items = [...this.specMap.values()].map((b) => {
+      const slot = this.slots.get(b.id)!;
+      return { ...b, tier: slot.tier, x: slot.x };
+    });
+    const { side } = scheduleShake(this.tray, items, orderSeed);
+    this.stage.kickLamp(side);
+    this.shelfShakeMs = 0;
+    this.phase = 'shaking';
+  }
+
+  /** Ввод закрыт, пока идёт окно shake.fall_ms. */
+  get inputLocked(): boolean {
+    return this.phase === 'shaking' && this.tray.clockMs < config.shake.fall_ms;
+  }
+
+  takeSnapshot(): void {
+    this.snapshot = this.tray.snapshot();
+  }
+
+  restoreSnapshot(): boolean {
+    if (!this.snapshot) return false;
+    this.tray.restore(this.snapshot, this.specMap);
+    this.phase = 'heap';
+    for (const id of this.specMap.keys()) this.items?.setVisible(id, this.tray.bodies.has(id));
+    this.syncBodies();
+    return true;
+  }
+
+  /** Луч камеры из точки экрана (css px, относительно холста) → первое тело лотка. */
+  pickBody(cssX: number, cssY: number): number | null {
+    const ndc = new Vector2((cssX / this.cssW) * 2 - 1, -(cssY / this.cssH) * 2 + 1);
+    const rc = new Raycaster();
+    rc.setFromCamera(ndc, this.stage.camera);
+    const inv: Matrix4 = this.stage.frames.tray.clone().invert();
+    const o = rc.ray.origin.clone().applyMatrix4(inv).multiplyScalar(1 / U);
+    const d = rc.ray.direction.clone().transformDirection(inv).normalize();
+    return this.tray.pick([o.x, o.y, o.z], [d.x, d.y, d.z]);
+  }
+
+  /** «Взять тело»: удалить, соседи оседают сами. Время оседания — в lastTakeSettleMs. */
+  takeBody(id: number): void {
+    this.tray.remove(id);
+    this.removed.add(id);
+    this.items?.setVisible(id, false);
+    this.lastTakeSettleMs = null;
+    this.phase = 'shaking';
+  }
+
+  private syncBodies(): void {
+    if (!this.items) return;
+    for (const p of this.tray.poses()) this.items.setBody(p.id, { x: p.p[0], y: p.p[1], z: p.p[2] }, { x: p.q[0], y: p.q[1], z: p.q[2], w: p.q[3] });
+  }
+
+  private physicsFrame(ms: number): void {
+    if (this.phase === 'shelf') return;
+    this.tray.advance(ms);
+    if (this.phase === 'shaking' && this.tray.clockMs >= config.shake.fall_ms && this.tray.pendingCount > 0 && this.removed.size === 0) {
+      this.tray.flushPending(); // не выпущенное к fall_ms выпускается принудительно
+    }
+    this.syncBodies();
+    if (this.phase === 'shaking' && this.tray.settledAtMs !== null && this.tray.pendingCount === 0) {
+      if (this.removed.size > 0) this.lastTakeSettleMs = this.tray.settledAtMs;
+      this.phase = 'heap';
+      if (!this.snapshot && this.removed.size === 0) this.takeSnapshot();
+    }
+    // качание полки при встряске: motion.shake (амплитуда, период, огибающая)
+    if (this.shelfShakeMs >= 0) {
+      this.shelfShakeMs += ms;
+      const sh = style.motion.shake;
+      const k = this.shelfShakeMs / sh.duration_ms;
+      if (k >= 1) {
+        this.shelfShakeMs = -1;
+        this.stage.shelfOffsetPx = [0, 0];
+        this.stage.setLayout(this.layout, this.tiers);
+      } else {
+        const env = Math.pow(Math.sin(Math.PI * k), 0.7) * (1 - 0.35 * k);
+        const ph = (this.shelfShakeMs / sh.period_ms) * 2 * Math.PI;
+        this.stage.shelfOffsetPx = [sh.amp_x_px * env * Math.sin(ph), sh.amp_y_px * env * Math.abs(Math.sin(ph / 2))];
+      }
+      this.stage.setLayout(this.layout, this.tiers);
     }
   }
 
@@ -169,6 +292,7 @@ export class Game {
       }
       this.stage.setLayout(this.layout, this.tiers);
     }
+    this.physicsFrame(Math.min(ms, 100));
     this.hooks.onFrame?.(dt, ms);
     for (const f of this.postStep) f();
     this.stage.update(dt);

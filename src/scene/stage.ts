@@ -35,6 +35,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wallUrl } from '../data/assets';
 import { style, type Profile, type Theme, type ThemeId } from '../data/style';
 import type { GameLayout } from '../layout/layout';
@@ -75,6 +76,8 @@ export class Stage {
   profileName: ProfileName = 'full';
   profile: Profile = R.profiles.full;
   tiers = 3;
+  /** качание полки при встряске, логические px (x, y вверх) */
+  shelfOffsetPx: [number, number] = [0, 0];
   layout: GameLayout | null = null;
   cssSize: [number, number] = [1, 1];
 
@@ -290,17 +293,23 @@ export class Stage {
     const w = t.inner_w_u * U;
     const wall = t.wall_u * U;
     const rim = t.rim_h_u * U;
-    const add = (mat: Material, sx: number, sy: number, sz: number, x: number, y: number, z: number): void => {
-      const m = new Mesh(new BoxGeometry(sx, sy, sz), mat);
-      m.position.set(x, y, z);
+    const d = t.depth_u * U;
+    // начало — центр пола ящика (верх), z = 0 — стена; дно и боковые — один меш (цвет tray_line), задняя — второй
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number): BoxGeometry => {
+      const g = new BoxGeometry(sx, sy, sz);
+      g.translate(x, y, z);
+      return g;
+    };
+    const line = mergeGeometries([
+      box(w + 2 * wall, wall, d, 0, -wall / 2, d / 2), // дно
+      ...[-1, 1].map((s) => box(wall, rim + wall, d, s * (w / 2 + wall / 2), (rim - wall) / 2, d / 2)), // боковые
+    ])!;
+    const back = box(w, rim, 0.005, 0, rim / 2, 0.0045);
+    for (const [g, mat] of [[line, this.trayMats.line], [back, this.trayMats.back]] as const) {
+      const m = new Mesh(g, mat);
       m.castShadow = m.receiveShadow = true;
       this.tray.add(m);
-    };
-    const d = t.depth_u * U;
-    // начало — центр пола ящика (верх), z = 0 — стена
-    add(this.trayMats.line, w + 2 * wall, wall, d, 0, -wall / 2, d / 2); // дно
-    for (const s of [-1, 1]) add(this.trayMats.line, wall, rim + wall, d, s * (w / 2 + wall / 2), (rim - wall) / 2 + 0, d / 2); // боковые
-    add(this.trayMats.back, w, rim, 0.005, 0, rim / 2, 0.0025 + 0.002); // задняя стенка у стены
+    }
   }
 
   // ---------- профили и размер ----------
@@ -397,7 +406,7 @@ export class Stage {
     this.updateWallRepeat();
 
     // стеллаж: центр верха по X, верх по Y, фасад по Z
-    this.frames.shelf.makeScale(zs, zs, zs).setPosition((shelf[0] + shelf[2] / 2) * PX, -shelf[1] * PX, DEPTH.shelf_front * U);
+    this.frames.shelf.makeScale(zs, zs, zs).setPosition((shelf[0] + shelf[2] / 2 + this.shelfOffsetPx[0]) * PX, -(shelf[1] - this.shelfOffsetPx[1]) * PX, DEPTH.shelf_front * U);
     // ящик: центр пола по X, верх пола по Y, стена по Z
     const tr = l.zones.tray;
     const floorTop = tr[1] + tr[3] - R.tray.wall_u * G.px_per_u * zs;
