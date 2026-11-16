@@ -34,6 +34,10 @@ export interface Config {
     hue_ranks: number;
   };
   kinds: { book: KindCfg; mag: KindCfg; comic: KindCfg };
+  cozy: { w_color: number; w_height: number; w_fill: number };
+  rare: { p_by_star: Record<string, number>; pity_step: number; p_cap: number; double_mult: number; editions_per_family: number; first_guaranteed: boolean };
+  hint: { charges: number; source: string };
+  progress: { pass_star: number };
   shake: { fall_ms: number };
   physics: {
     engine: string;
