@@ -616,5 +616,47 @@
   },
   "analytics": {
     "maxEventsPerMin": 15
+  },
+  "audio": {
+    "music": "music_main",
+    "formats": [
+      "ogg",
+      "mp3"
+    ],
+    "sfx": [
+      "shelf_shake",
+      "book_thud_1",
+      "book_thud_2",
+      "book_thud_3",
+      "book_knock_1",
+      "book_knock_2",
+      "book_knock_3",
+      "book_grab",
+      "book_snap",
+      "book_return",
+      "star_1",
+      "star_2",
+      "star_3",
+      "rare_drop",
+      "ui_click"
+    ],
+    "knock_min_mps": 0.3,
+    "thud_min_mps": 1.6,
+    "full_gain_mps": 4.0,
+    "gain_min": 0.35,
+    "gain_jitter": 0.15,
+    "pitch_jitter": 0.06,
+    "max_voices": {
+      "book_thud": 4,
+      "book_knock": 5,
+      "total": 10
+    },
+    "min_gap_ms": {
+      "book_thud": 70,
+      "book_knock": 45
+    },
+    "body_gap_ms": 120,
+    "music_gain": 0.5,
+    "sfx_gain": 1.0
   }
 }
