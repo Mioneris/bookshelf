@@ -1,9 +1,5 @@
-// Проверка моделей (Ф2а, architecture.md «Проверки»). Чистая функция над данными:
-// читает GLB-заголовки и JSON, three не нужен. Остальное check:data — Ф2б.
-
-// TODO(gate): исключение «наушники 760» (принято «Стилем», architecture.md «Проверки»);
-// штаб переносит в заявку «Стилю» (число в style.json → render3d.budgets нет).
-export const HEADPHONES_TRIS = 760;
+// Проверка моделей (architecture.md «Проверки»). Чистая функция над данными:
+// читает GLB-заголовки и JSON, three не нужен.
 
 const REQUIRED_EXT = ['EXT_meshopt_compression', 'KHR_mesh_quantization', 'EXT_texture_webp'];
 
@@ -24,6 +20,32 @@ function glbTris(json, nodeName) {
     if (p.indices !== undefined) t += json.accessors[p.indices].count / 3;
   }
   return t;
+}
+
+const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+
+/**
+ * Границы узла верхнего уровня в u: min/max POSITION (normalized int по KHR_mesh_quantization),
+ * затем translation и scale узла, делённые на render3d.unit. Без three.
+ */
+export function glbBoundsU(json, nodeName, unit) {
+  const node = json.nodes.find((n) => n.name === nodeName);
+  if (!node || node.mesh === undefined) return null;
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  const tr = node.translation ?? [0, 0, 0];
+  const sc = node.scale ?? [1, 1, 1];
+  for (const p of json.meshes[node.mesh].primitives) {
+    const a = json.accessors[p.attributes.POSITION];
+    const k = a.normalized ? NORM[a.componentType] ?? 1 : 1;
+    for (let i = 0; i < 3; i++) {
+      const lo = (a.min[i] / k) * sc[i] + tr[i];
+      const hi = (a.max[i] / k) * sc[i] + tr[i];
+      min[i] = Math.min(min[i], lo, hi);
+      max[i] = Math.max(max[i], lo, hi);
+    }
+  }
+  return { min: min.map((v) => v / unit), max: max.map((v) => v / unit) };
 }
 
 const flattenUiNames = (o, out = new Set(), key = '') => {
@@ -73,7 +95,7 @@ export function expectedUiNames(style) {
 }
 
 function triBudget(name, b) {
-  if (name === 'item_headphones') return HEADPHONES_TRIS;
+  if (b.item_tris_exceptions && name in b.item_tris_exceptions) return b.item_tris_exceptions[name];
   if (/^(book|mag|comic)_/.test(name)) return b.book_tris;
   if (name.startsWith('item_')) return b.item_tris;
   if (name.startsWith('lamp_')) return b.lamp_tris;
@@ -113,6 +135,29 @@ export function checkModels(d) {
       const limit = triBudget(n, b);
       const tris = Math.max(f.catalog.models[n].tris ?? 0, glbTris(f.glb, n));
       if (tris > limit) errors.push(`${f.name}: ${n} ${tris} треуг. > бюджета ${limit}`);
+    }
+  });
+
+  // детали стеллажа: size_u и bounds_u в каталоге (R-16), size_u = bounds_u и = границам GLB
+  const unit = style.render3d.unit;
+  const SIZE_TOL = 0.01; // округление каталога — 3 знака
+  files.forEach((f) => {
+    for (const [name, m] of Object.entries(f.catalog.models)) {
+      if (!name.startsWith('shelf_')) continue;
+      if (!m.size_u || !m.bounds_u) {
+        errors.push(`${f.name}: ${name}: нет size_u или bounds_u`);
+        continue;
+      }
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(m.bounds_u.max[i] - m.bounds_u.min[i] - m.size_u[i]) > SIZE_TOL) errors.push(`${f.name}: ${name}: size_u[${i}] ${m.size_u[i]} ≠ bounds_u`);
+      }
+      const g = glbBoundsU(f.glb, name, unit);
+      if (!g) continue;
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(g.min[i] - m.bounds_u.min[i]) > SIZE_TOL * 5 || Math.abs(g.max[i] - m.bounds_u.max[i]) > SIZE_TOL * 5) {
+          errors.push(`${f.name}: ${name}: bounds_u[${i}] каталога ≠ границам GLB (${g.min[i].toFixed(3)}…${g.max[i].toFixed(3)})`);
+        }
+      }
     }
   });
 

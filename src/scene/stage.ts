@@ -12,7 +12,10 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
+  BasicShadowMap,
   PCFShadowMap,
+  VSMShadowMap,
+  type ShadowMapType,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
@@ -46,6 +49,8 @@ import type { ProfileName } from './quality';
 import { recolorModels } from './theme';
 
 const R = style.render3d;
+/** render3d.shadow.type — имя константы three; запасной — PCFShadowMap. */
+const SHADOW_TYPES: Record<string, ShadowMapType> = { PCFShadowMap, BasicShadowMap, VSMShadowMap };
 const G = style.geometry;
 
 /** Положение зон в мире: матрицы систем координат, в которых работают предметы и тела. */
@@ -115,8 +120,8 @@ export class Stage {
     r.toneMapping = NeutralToneMapping;
     r.toneMappingExposure = R.light.exposure;
     r.shadowMap.enabled = true;
-    // style.json → render3d.shadow.type = PCFSoft; в three 0.187 PCFSoftShadowMap удалён (предупреждение), PCFShadowMap — мягкий аналог
-    r.shadowMap.type = PCFShadowMap;
+    // тип тени — имя константы three из render3d.shadow.type (R-16, v9): PCFShadowMap
+    r.shadowMap.type = SHADOW_TYPES[R.shadow.type] ?? PCFShadowMap;
     r.outputColorSpace = SRGBColorSpace;
 
     // свет
@@ -129,6 +134,7 @@ export class Stage {
     this.spot.decay = R.light.spot.decay;
     this.spot.distance = R.light.spot.distance_u * U;
     this.spot.castShadow = true;
+    this.spot.shadow.radius = R.shadow.radius;
     this.spot.shadow.bias = R.shadow.bias;
     this.spot.shadow.normalBias = R.shadow.normal_bias;
     this.spot.shadow.camera.near = R.shadow.near_u * U;

@@ -1,5 +1,4 @@
 import {
-  Box3,
   type BufferGeometry,
   Group,
   Material,
@@ -8,7 +7,6 @@ import {
   MeshStandardMaterial,
   type Object3D,
   type Texture,
-  Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -28,6 +26,9 @@ export interface CatalogEntry {
   thick_u?: number;
   bulb_from_pivot_u?: number;
   shade_bottom_r_u?: number;
+  /** детали стеллажа: габарит и границы в u (R-16) */
+  size_u?: [number, number, number];
+  bounds_u?: { min: [number, number, number]; max: [number, number, number] };
 }
 
 /** Одна часть модели с вшитым преобразованием узла (для слияния и батчей). */
@@ -135,17 +136,10 @@ export class ModelLibrary {
     return parts;
   }
 
-  /** Габарит модели с вшитым узлом, u. */
-  boundsU(name: string): Box3 {
-    const b = new Box3();
-    for (const p of this.baked(name)) {
-      p.geometry.computeBoundingBox();
-      b.union(p.geometry.boundingBox!);
-    }
-    return b.set(b.min.clone().divideScalar(style.render3d.unit), b.max.clone().divideScalar(style.render3d.unit));
-  }
-
-  sizeU(name: string): Vector3 {
-    return this.boundsU(name).getSize(new Vector3());
+  /** Габарит детали из каталога (`size_u`), u. Для деталей стеллажа; границ GLB игра не читает. */
+  sizeU(name: string): [number, number, number] {
+    const s = this.catalog.get(name)?.size_u;
+    if (!s) throw new Error(`В каталоге нет size_u: ${name}`);
+    return s;
   }
 }

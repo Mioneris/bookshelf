@@ -50,7 +50,7 @@ export function buildShelf(lib: ModelLibrary, themeId: ThemeId, tiers: number, l
   const boardSx = landscape ? R.shelf.landscape_board_scale_x : 1;
   const m = shelfMetrics(tiers);
   const halfInnerU = (G.shelf_inner_w_px / G.px_per_u) / 2; // 180 u: внутренний край боковины
-  const sideCenterU = halfInnerU + 5.7; // боковина 11,4 u шириной (каталог GLB), внутренний край на 180
+  const sideCenterU = halfInnerU + lib.sizeU(`shelf_side${suffix}`)[0] / 2; // ширина боковины — size_u каталога, внутренний край на 180
 
   // доски: на уровне i, низ доски = верх блока − (i·pitch + board)
   for (let i = 0; i <= tiers; i++) {

@@ -99,7 +99,7 @@ export interface Render3d {
     environment: { intensity: string };
     spot: { intensity: number; distance_u: number; angle_rad: number; penumbra: number; decay: number; target_from_bulb_u: V3 };
   };
-  shadow: { bias: number; normal_bias: number; near_u: number; far_u: number; no_cast: string[] };
+  shadow: { type: string; radius: number; bias: number; normal_bias: number; near_u: number; far_u: number; no_cast: string[] };
   beam: { top_r_u: number; bottom_r_u: number; length_u: number; flatten_z: number; strength: number };
   post: {
     bloom: { strength: number; radius: number; threshold: number; scale: number };
