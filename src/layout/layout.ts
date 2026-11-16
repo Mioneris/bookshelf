@@ -150,11 +150,28 @@ export const easeInOut = (t: number): number => (t < 0 ? 0 : t > 1 ? 1 : t * t *
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const lerpRect = (a: Rect, b: Rect, t: number): Rect => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)];
 
+const scaleRect = (r: Rect, f: number): Rect => [r[0] * f, r[1] * f, r[2] * f, r[3] * f];
+
 /**
  * Переезд между раскладками (geometry.layouts.transition_ms): зоны едут вместе с содержимым.
+ * Раскладки считаются в своих логических px (k разный), поэтому исходная приводится к логическим px цели.
  * Ориентация, окно и k берутся у цели; t — уже со сглаживанием.
  */
-export function blendLayouts(a: GameLayout, b: GameLayout, t: number): GameLayout {
+export function blendLayouts(a0: GameLayout, b: GameLayout, t: number): GameLayout {
+  const f = a0.k / b.k; // логический px источника → логический px цели
+  const a: GameLayout = {
+    ...a0,
+    safe: scaleRect(a0.safe, f),
+    zoneScale: a0.zoneScale * f,
+    extra: [a0.extra[0] * f, a0.extra[1] * f],
+    zones: {
+      shelf: scaleRect(a0.zones.shelf, f),
+      tray: scaleRect(a0.zones.tray, f),
+      top_bar: scaleRect(a0.zones.top_bar, f),
+      buttons: scaleRect(a0.zones.buttons, f),
+    },
+    lamp: { pivotX: a0.lamp.pivotX * f, pivotY: a0.lamp.pivotY * f, cord: a0.lamp.cord * f },
+  };
   return {
     orientation: b.orientation,
     k: b.k,

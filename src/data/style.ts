@@ -47,6 +47,7 @@ export interface Theme {
   family: string;
   wall_pattern: string;
   wall_file?: string;
+  wall_tile_px: [number, number];
   wall: string;
   wall_stripe: string;
   back: string;

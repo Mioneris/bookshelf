@@ -17,5 +17,7 @@
   "confirm.body": "Расстановка пропадёт.",
   "confirm.restart.yes": "Заново",
   "confirm.menu.yes": "В меню",
-  "confirm.back": "Назад"
+  "confirm.back": "Назад",
+  "ui.shake": "Встряхнуть",
+  "context.reload": "Нажмите, чтобы перезагрузить"
 }

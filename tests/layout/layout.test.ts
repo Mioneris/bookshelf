@@ -70,9 +70,10 @@ describe('раскладка game', () => {
   it('переезд: t = 0 и 1 дают концы', () => {
     const a = computeGameLayout(data, 360, 640);
     const b = computeGameLayout(data, 712, 360);
-    expect(blendLayouts(a, b, 0).zones.shelf).toEqual(a.zones.shelf);
+    const a0 = blendLayouts(a, b, 0).zones.shelf;
+    a.zones.shelf.forEach((v, i) => expect(a0[i]! * b.k).toBeCloseTo(v * a.k, 6));
     expect(blendLayouts(a, b, 1).zones.tray).toEqual(b.zones.tray);
     const mid = blendLayouts(a, b, 0.5).zones.shelf;
-    expect(mid[0]).toBeCloseTo((a.zones.shelf[0] + b.zones.shelf[0]) / 2, 9);
+    expect(mid[0]).toBeCloseTo((a.zones.shelf[0] * (a.k / b.k) + b.zones.shelf[0]) / 2, 9);
   });
 });

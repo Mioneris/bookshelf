@@ -17,5 +17,7 @@
   "confirm.body": "Your arrangement will be lost.",
   "confirm.restart.yes": "Restart",
   "confirm.menu.yes": "Menu",
-  "confirm.back": "Back"
+  "confirm.back": "Back",
+  "ui.shake": "Shake",
+  "context.reload": "Tap to reload"
 }
