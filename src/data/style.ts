@@ -130,6 +130,38 @@ export interface Motion {
     release_wave_ms: number;
     release_jitter_ms: number;
     lamp_kick_deg_s: number;
+    early_release_angle_rad: number;
+    early_release_after_ms: number;
+  };
+  fx: {
+    dust: { count: number; color: string; alpha: number; radius: [number, number]; fall_px_s: [number, number]; life_ms: [number, number] };
+    sheets: { count: number; size: [number, number]; color: string; fall_px_s: [number, number]; sway_px: number; life_ms: number };
+    impact_puff: { min_speed_px_step: number; max: number; life_ms: number; radius: [number, number]; alpha: number };
+  };
+  place: {
+    flight_ms: number;
+    arc_px: number;
+    stomp_amp: number;
+    stomp_decay: number;
+    stomp_freq: number;
+    neighbor_jiggle_rad: number;
+    jiggle_decay: number;
+    jiggle_freq: number;
+    flash_color: string;
+    flash_alpha: number;
+    flash_ms: number;
+  };
+  finale: {
+    wave_delay_ms: number;
+    wave_step_ms: number;
+    hop_px: number;
+    hop_ms: number;
+    warm_color: string;
+    warm_alpha: number;
+    warm_ramp_ms: number;
+    stars_from_ms: number;
+    stars_step_ms: number;
+    star_pop_ms: number;
   };
   physics: {
     falling: { friction: number; restitution: number; restitution_item: number };

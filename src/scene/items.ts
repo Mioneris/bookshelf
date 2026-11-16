@@ -1,5 +1,6 @@
 import {
   BatchedMesh,
+  Color,
   Group,
   Matrix4,
   Quaternion,
@@ -41,15 +42,33 @@ interface Entry {
   batch: BatchedMesh;
   /** смещение от центра коллайдера до начала модели, u */
   anchor: Vector3;
-  mode: 'shelf' | 'body';
+  mode: 'shelf' | 'body' | 'free';
   slot?: ShelfSlot;
   pos: Vector3;
   quat: Quaternion;
   visible: boolean;
+  /** сглаженный X на ярусе (привязка за input.snap_ms) */
+  curX?: number;
+  /** рука: готовая матрица мира */
+  free?: Matrix4;
+  fly?: { t0: number; fromX: number; fromY: number; dur: number };
+  stomp?: number;
+  jiggle?: { t0: number; dir: number };
+  hop?: number;
+  flash?: number;
 }
+
+/** Эффекты отклика на полке: числа из style.json → motion.place / finale. */
+const PLACE = style.motion.place;
+const FINALE = style.motion.finale;
+const FLASH = new Color(1.9, 1.75, 1.3);
+const WHITE = new Color(1, 1, 1);
 
 const tmpM = new Matrix4();
 const tmpQ = new Quaternion();
+const tmpR = new Matrix4();
+const tmpV = new Vector3();
+const tmpC = new Color();
 
 /**
  * Предметы на полке и тела в лотке. Слияние вызовов: BatchedMesh — один вызов на материал атласа
@@ -57,6 +76,10 @@ const tmpQ = new Quaternion();
  */
 export class ItemField {
   readonly group = new Group();
+  /** время поля, мс (растёт в update) */
+  nowMs = 0;
+  /** привязка: за сколько мс предмет едет на место (input.snap_ms) */
+  snapMs = 120;
   private readonly entries = new Map<number, Entry>();
   private readonly batches: BatchedMesh[] = [];
 
@@ -113,6 +136,7 @@ export class ItemField {
         visible: true,
       });
     }
+    for (const e of this.entries.values()) e.batch.setColorAt(e.instance, WHITE);
     stage.root.add(this.group);
   }
 
@@ -120,10 +144,60 @@ export class ItemField {
     return [...this.entries.values()].map((e) => e.spec);
   }
 
-  setShelf(id: number, slot: ShelfSlot): void {
+  /** jump — без плавной привязки (старт набора, возврат на место). */
+  setShelf(id: number, slot: ShelfSlot, jump = true): void {
     const e = this.entries.get(id)!;
     e.mode = 'shelf';
     e.slot = slot;
+    if (jump || e.curX === undefined) e.curX = slot.x;
+  }
+
+  /** Рука: матрица мира задаёт игра (Play) каждый кадр. null — вернуть на полку/в тело. */
+  setFree(id: number, m: Matrix4 | null): void {
+    const e = this.entries.get(id);
+    if (!e) return;
+    if (m) {
+      e.mode = 'free';
+      e.free = m;
+    } else if (e.mode === 'free') {
+      e.mode = e.slot ? 'shelf' : 'body';
+    }
+  }
+
+  /** Высота предмета в u (по коллайдеру), для руки. */
+  boxOf(id: number): [number, number, number] {
+    return this.entries.get(id)!.spec.box;
+  }
+
+  /** Полёт по дуге place.flight_ms из точки (x u, y px вниз от верха блока), затем притоп, соседи вздрагивают, блик. */
+  fly(id: number, fromXu: number, fromYpx: number, dur = PLACE.flight_ms): void {
+    const e = this.entries.get(id);
+    if (!e) return;
+    e.fly = { t0: this.nowMs, fromX: fromXu, fromY: fromYpx, dur };
+    e.stomp = this.nowMs + dur;
+    e.flash = this.nowMs + dur;
+  }
+
+  jiggle(id: number, dir: number): void {
+    const e = this.entries.get(id);
+    if (e) e.jiggle = { t0: this.nowMs, dir };
+  }
+
+  /** Подскок финальной волны через delay мс. */
+  hop(id: number, delayMs: number): void {
+    const e = this.entries.get(id);
+    if (e) {
+      e.hop = this.nowMs + delayMs;
+      e.flash = this.nowMs + delayMs;
+    }
+  }
+
+  /** Все ли отклики (полёт, притоп, блик) закончились. */
+  settled(): boolean {
+    for (const e of this.entries.values()) {
+      if (e.fly && this.nowMs < e.fly.t0 + e.fly.dur) return false;
+    }
+    return true;
   }
 
   /** Поза тела в системе ящика: позиция центра коллайдера (u) и кватернион. */
@@ -141,18 +215,59 @@ export class ItemField {
     e.batch.setVisibleAt(e.instance, v);
   }
 
-  /** Записать матрицы в батчи: полка — по текущей (возможно промежуточной) раскладке, тела — по ящику. */
-  update(): void {
+  /** Записать матрицы в батчи: полка — по текущей (возможно промежуточной) раскладке, тела — по ящику. dt — мс. */
+  update(dtMs = 16.7): void {
     const l = this.stage.layout;
     if (!l) return;
+    this.nowMs += dtMs;
+    const now = this.nowMs;
     const shelf = l.zones.shelf;
     const shelfLayer = this.stage.layerMatrix([shelf[0] + shelf[2] / 2 + this.stage.shelfOffsetPx[0], shelf[1] - this.stage.shelfOffsetPx[1]], DEPTH.book_spine, l.zoneScale);
     const m = this.stage.shelfMetrics();
     const pxu = style.geometry.px_per_u;
+    const ease = 1 - Math.exp(-dtMs / Math.max(1, this.snapMs / 3));
     for (const e of this.entries.values()) {
-      if (e.mode === 'shelf' && e.slot) {
-        const floorU = m.floorPx(e.slot.tier) / pxu; // вниз от верха блока
-        tmpM.makeTranslation(e.slot.x * U, -floorU * U, -e.slot.back * U);
+      if (e.mode === 'free' && e.free) {
+        tmpM.copy(e.free);
+      } else if (e.mode === 'shelf' && e.slot) {
+        if (e.curX === undefined) e.curX = e.slot.x;
+        else e.curX += (e.slot.x - e.curX) * ease;
+        if (Math.abs(e.slot.x - e.curX) < 0.02) e.curX = e.slot.x;
+        let x = e.curX;
+        let floorU = m.floorPx(e.slot.tier) / pxu; // вниз от верха блока
+        if (e.fly) {
+          const k = (now - e.fly.t0) / e.fly.dur;
+          if (k >= 1) e.fly = undefined;
+          else {
+            const q = k < 0 ? 0 : k * k * (3 - 2 * k);
+            x = e.fly.fromX + (x - e.fly.fromX) * q;
+            const fromU = e.fly.fromY / pxu;
+            floorU = fromU + (floorU - fromU) * q + (PLACE.arc_px / pxu) * Math.sin(Math.PI * q) * -1;
+          }
+        }
+        if (e.hop !== undefined) {
+          const k = (now - e.hop) / FINALE.hop_ms;
+          if (k >= 1) e.hop = undefined;
+          else if (k >= 0) floorU -= (FINALE.hop_px / pxu) * Math.sin(Math.PI * k);
+        }
+        let rotZ = 0;
+        let sy = 1;
+        if (e.stomp !== undefined && now >= e.stomp) {
+          const ts = (now - e.stomp) / 1000;
+          sy = 1 - PLACE.stomp_amp * Math.exp(-PLACE.stomp_decay * ts) * Math.sin(PLACE.stomp_freq * ts);
+          if (ts > 1.2) e.stomp = undefined;
+        }
+        if (e.jiggle) {
+          const ts = (now - e.jiggle.t0) / 1000;
+          rotZ = e.jiggle.dir * PLACE.neighbor_jiggle_rad * Math.exp(-PLACE.jiggle_decay * ts) * Math.sin(PLACE.jiggle_freq * ts);
+          if (ts > 1.2) e.jiggle = undefined;
+        }
+        tmpM.makeTranslation(x * U, -floorU * U, -e.slot.back * U);
+        if (rotZ !== 0 || sy !== 1) {
+          tmpR.makeRotationZ(rotZ);
+          tmpR.scale(tmpV.set(1, sy, 1));
+          tmpM.multiply(tmpR);
+        }
         tmpM.premultiply(shelfLayer);
       } else {
         // центр коллайдера → начало модели: сначала поворот тела, затем смещение анкера в системе тела
@@ -165,6 +280,15 @@ export class ItemField {
         tmpM.premultiply(this.stage.frames.tray);
       }
       e.batch.setMatrixAt(e.instance, tmpM);
+      if (e.flash !== undefined) {
+        const k = (now - e.flash) / PLACE.flash_ms;
+        if (k >= 1) {
+          e.flash = undefined;
+          e.batch.setColorAt(e.instance, WHITE);
+        } else if (k >= 0) {
+          e.batch.setColorAt(e.instance, tmpC.copy(FLASH).lerp(WHITE, k));
+        }
+      }
     }
   }
 
