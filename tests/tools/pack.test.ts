@@ -4,9 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-// @ts-expect-error: .mjs без типов проекта, есть d.mts
 import { checkDist } from '../../tools/lib/pack-check.mjs';
-// @ts-expect-error: тот же случай
 import { makeZip } from '../../tools/lib/zip.mjs';
 import config from '../../config.json';
 import style from '../../assets/style.json';

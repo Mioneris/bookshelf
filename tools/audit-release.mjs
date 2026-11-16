@@ -1,0 +1,268 @@
+// npm run audit:release — чёрный ящик: Playwright по dist/ (PLATFORM §8.1). Игру не знает, смотрит снаружи.
+// Два прогона: (1) с настоящим Bridge в локальном режиме (mock) — старт, консоль, запросы, размеры, поворот;
+// (2) с подменой playgama-bridge.js на управляемый двойник — события платформы, чужая реклама, сейв, звук.
+// Подмена только в браузере аудита: файл в dist/ не меняется (его побайтно проверяет pack).
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const argDist = process.argv.indexOf('--dist');
+const dist = resolve(argDist > 0 ? process.argv[argDist + 1] : join(root, 'dist'));
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+const READY_MS = 45000;
+
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? ' ✓' : ' ✗'} ${name}${detail ? ` — ${detail}` : ''}`);
+};
+
+function serve() {
+  return new Promise((res) => {
+    const srv = createServer((req, rsp) => {
+      const url = new URL(req.url ?? '/', 'http://x');
+      let p = normalize(join(dist, decodeURIComponent(url.pathname)));
+      if (!p.startsWith(dist)) return void rsp.writeHead(403).end();
+      if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+      if (!existsSync(p)) return void rsp.writeHead(404).end();
+      rsp.writeHead(200, { 'Content-Type': MIME[extname(p)] ?? 'application/octet-stream' });
+      createReadStream(p).pipe(rsp);
+    });
+    srv.listen(0, '127.0.0.1', () => res({ srv, origin: `http://127.0.0.1:${srv.address().port}` }));
+  });
+}
+
+// наблюдатели в странице: кадры, звук, Web Storage, IndexedDB, cookies
+const WATCH = `
+(() => {
+  const w = window;
+  w.__a = { raf: 0, audioCtx: 0, mediaPlay: 0, webStorage: 0, idb: 0, cookie: 0, marker: 1 };
+  const raf = w.requestAnimationFrame.bind(w);
+  w.requestAnimationFrame = (cb) => { w.__a.raf++; return raf(cb); };
+  for (const k of ['AudioContext', 'webkitAudioContext']) {
+    const C = w[k];
+    if (C) w[k] = new Proxy(C, { construct(t, a) { w.__a.audioCtx++; return Reflect.construct(t, a); } });
+  }
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { w.__a.mediaPlay++; return play.apply(this, arguments); };
+  for (const m of ['getItem', 'setItem', 'removeItem', 'clear', 'key']) {
+    const o = Storage.prototype[m];
+    Storage.prototype[m] = function () { w.__a.webStorage++; return o.apply(this, arguments); };
+  }
+  if (w.indexedDB) { const open = IDBFactory.prototype.open; IDBFactory.prototype.open = function () { w.__a.idb++; return open.apply(this, arguments); }; }
+  // game_ready у настоящего Bridge виден через его же событие platform_message_sent
+  w.__realReady = false;
+  const poll = setInterval(() => {
+    if (!(w.bridge && w.bridge.isInitialized)) return;
+    clearInterval(poll);
+    w.bridge.on('platform_message_sent', (m) => { if (m === 'game_ready' || (m && m.message === 'game_ready')) { w.__realReadyCount = (w.__realReadyCount ?? 0) + 1; w.__realReady = true; } });
+  }, 1);
+  const d = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
+  if (d) Object.defineProperty(document, 'cookie', { get() { return d.get.call(this); }, set(v) { w.__a.cookie++; d.set.call(this, v); } });
+})();`;
+
+// управляемый двойник Bridge: те же события и методы, что использует игра (src/services/playgama/bridgeTypes.ts)
+const DOUBLE = `
+(() => {
+  const subs = {};
+  const T = (window.__bt = { messages: [], sets: 0, gets: 0, analytics: 0, shown: [] });
+  const EVENT_NAME = { PAUSE_STATE_CHANGED: 'pause_state_changed', AUDIO_STATE_CHANGED: 'audio_state_changed', VISIBILITY_STATE_CHANGED: 'visibility_state_changed', INTERSTITIAL_STATE_CHANGED: 'interstitial_state_changed', REWARDED_STATE_CHANGED: 'rewarded_state_changed' };
+  T.emit = (ev, v) => (subs[EVENT_NAME[ev]] ?? []).slice().forEach((cb) => cb(v));
+  window.bridge = {
+    initialize: async () => {},
+    on: (e, cb) => (subs[e] ??= []).push(cb),
+    off: (e, cb) => { subs[e] = (subs[e] ?? []).filter((x) => x !== cb); },
+    gameVersion: null,
+    EVENT_NAME,
+    platform: { language: 'ru-RU', isAudioEnabled: !window.__btMute, isPaused: false, isExternalLinksAllowed: false, sendMessage: async (m, o) => { T.messages.push(m); } },
+    storage: {
+      get: async (k) => { T.gets++; const key = Array.isArray(k) ? k[0] : k; return [await window.__nodeGet(key)]; },
+      set: async (k, v) => { T.sets++; await window.__nodeSet(Array.isArray(k) ? k[0] : k, Array.isArray(v) ? v[0] : v); },
+    },
+    advertisement: { isRewardedSupported: true, rewardedPlacement: null, showRewarded() {}, showInterstitial() {} },
+    analytics: { send() { T.analytics++; } },
+  };
+})();`;
+
+const SIZES = [[360, 640], [412, 915], [640, 360], [915, 412], [1280, 720], [1920, 1080]];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function open(browser, origin, { double = false, mute = false, store = new Map() } = {}) {
+  const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  const log = { errors: [], warnings: [], foreign: [], pageErrors: [] };
+  page.on('console', (m) => {
+    if (m.type() === 'error') log.errors.push(m.text());
+    if (m.type() === 'warning') log.warnings.push(m.text());
+  });
+  page.on('pageerror', (e) => log.pageErrors.push(String(e)));
+  page.on('request', (r) => {
+    const u = r.url();
+    if (!u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:')) log.foreign.push(u);
+  });
+  await page.addInitScript(WATCH);
+  if (double) {
+    await page.exposeFunction('__nodeGet', (k) => store.get(k) ?? null);
+    await page.exposeFunction('__nodeSet', (k, v) => void store.set(k, v));
+    if (mute) await page.addInitScript('window.__btMute = true;');
+    await context.route('**/playgama-bridge.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DOUBLE }));
+  }
+  await page.goto(`${origin}/index.html`);
+  return { context, page, log, store };
+}
+
+const readyCount = (page, double) => (double ? page.evaluate(() => window.__bt.messages.filter((m) => m === 'game_ready').length) : 0);
+async function waitReady(page) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < READY_MS) {
+    if ((await page.evaluate(() => window.__bt?.messages?.includes('game_ready') ?? false)) || (await page.evaluate(() => window.__realReady === true))) return true;
+    await sleep(250);
+  }
+  return false;
+}
+const raf = (page) => page.evaluate(() => window.__a.raf);
+
+async function runReal(browser, origin) {
+  console.log('\n— Прогон 1: настоящий Bridge (локальный режим)');
+  const c = await open(browser, origin);
+  const { page, log } = c;
+  const ready = await waitReady(page);
+  check('старт: game_ready пришёл', ready);
+  await sleep(1500);
+  check('game_ready ровно один раз', (await page.evaluate(() => window.__realReadyCount ?? 0)) === 1);
+  check('ноль console.error на старте', log.errors.length === 0 && log.pageErrors.length === 0, [...log.errors, ...log.pageErrors].join(' | '));
+  check('ноль console.warn движка на старте (1.4.6)', log.warnings.length === 0, log.warnings.join(' | '));
+  check('ноль запросов за origin', log.foreign.length === 0, log.foreign.join(', '));
+  const a = await page.evaluate(() => window.__a);
+  check('старт без звука: ни AudioContext, ни play()', a.audioCtx === 0 && a.mediaPlay === 0, JSON.stringify({ ctx: a.audioCtx, play: a.mediaPlay }));
+  // Bridge в локальном режиме сам может обращаться к хранилищу — не нарушение, но печатаем
+  console.log(`   (справка: обращения к Web Storage / IndexedDB / cookies за сессию с настоящим Bridge: ${a.webStorage} / ${a.idb} / ${a.cookie})`);
+
+  // 6 размеров окна без прокрутки
+  for (const [w, h] of SIZES) {
+    await page.setViewportSize({ width: w, height: h });
+    await sleep(500);
+    const m = await page.evaluate(() => {
+      const c = document.getElementById('game').getBoundingClientRect();
+      const de = document.documentElement;
+      return { sw: de.scrollWidth, sh: de.scrollHeight, iw: innerWidth, ih: innerHeight, cw: Math.round(c.width), ch: Math.round(c.height), y: scrollY, x: scrollX };
+    });
+    check(`окно ${w}×${h}: без прокрутки, холст на всё окно`, m.sw <= m.iw && m.sh <= m.ih && Math.abs(m.cw - m.iw) <= 1 && Math.abs(m.ch - m.ih) <= 1 && m.x === 0 && m.y === 0, JSON.stringify(m));
+  }
+  // поворот: без перезагрузки, тот же контекст
+  await page.setViewportSize({ width: 640, height: 360 });
+  await sleep(300);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await sleep(700);
+  check('поворот не перезагружает страницу', (await page.evaluate(() => window.__marker)) === 'alive');
+  check('после поворота ни ошибок, ни предупреждений', log.errors.length === 0 && log.warnings.length === 0, [...log.errors, ...log.warnings].join(' | '));
+  await c.context.close();
+}
+
+async function runDouble(browser, origin) {
+  console.log('\n— Прогон 2: двойник Bridge (события платформы)');
+  const store = new Map();
+  const c = await open(browser, origin, { double: true, store });
+  const { page, log } = c;
+  const ready = await waitReady(page);
+  check('game_ready пришёл', ready);
+  await sleep(1500);
+  check('game_ready ровно один раз', (await readyCount(page, true)) === 1);
+  check('ноль console.error / console.warn', log.errors.length + log.warnings.length + log.pageErrors.length === 0, [...log.errors, ...log.warnings, ...log.pageErrors].join(' | '));
+  const gets = await page.evaluate(() => window.__bt.gets);
+  check('сейв читается один раз до игры', gets === 1, `storage.get: ${gets}`);
+  const emit = (ev, v) => page.evaluate(([e, x]) => window.__bt.emit(e, x), [ev, v]);
+  const frames = async (ms) => {
+    const r0 = await raf(page);
+    await sleep(ms);
+    return (await raf(page)) - r0;
+  };
+
+  check('идут кадры', (await frames(1500)) > 0);
+  // пауза платформы
+  await emit('PAUSE_STATE_CHANGED', true);
+  await sleep(300);
+  check('пауза платформы: кадров нет', (await frames(800)) === 0);
+  await emit('PAUSE_STATE_CHANGED', false);
+  await sleep(300);
+  check('пауза снята: кадры идут', (await frames(1500)) > 0);
+  // свёрнутая вкладка (через порт: событие платформы)
+  await emit('VISIBILITY_STATE_CHANGED', 'hidden');
+  await sleep(300);
+  check('вкладка свёрнута: кадров нет', (await frames(800)) === 0);
+  await emit('VISIBILITY_STATE_CHANGED', 'visible');
+  await sleep(300);
+  check('вкладка видима: кадры идут', (await frames(1500)) > 0);
+  // rewarded и interstitial как события платформы; чужая реклама: игра не вызывала показ
+  for (const kind of ['INTERSTITIAL_STATE_CHANGED', 'REWARDED_STATE_CHANGED']) {
+    const sets0 = await page.evaluate(() => window.__bt.sets);
+    await emit(kind, 'loading');
+    await emit(kind, 'opened');
+    await emit('PAUSE_STATE_CHANGED', true);
+    await emit('AUDIO_STATE_CHANGED', false);
+    await sleep(300);
+    const f = await frames(800);
+    const sets1 = await page.evaluate(() => window.__bt.sets);
+    const a = await page.evaluate(() => window.__a);
+    const name = kind === 'INTERSTITIAL_STATE_CHANGED' ? 'interstitial (чужая реклама)' : 'rewarded (чужая реклама)';
+    check(`${name}: 0 кадров, звука нет, ноль storage.set`, f === 0 && sets1 === sets0 && a.mediaPlay === 0, `кадров ${f}, set ${sets1 - sets0}`);
+    await emit(kind, 'closed');
+    await emit('PAUSE_STATE_CHANGED', false);
+    await emit('AUDIO_STATE_CHANGED', true);
+    await sleep(500);
+    check(`${name}: после закрытия игра идёт сама`, (await frames(1500)) > 0);
+  }
+  // поздний rewarded: Bridge снова ставит паузу и тишину и не снимает — игра остаётся жива после закрытия окна рекламы
+  // (самобудку вызывает AdFlow на своём показе; чужой показ решается состоянием рекламы — проверено выше)
+  const a = await page.evaluate(() => window.__a);
+  check('нет AudioContext и play() за весь прогон', a.audioCtx === 0 && a.mediaPlay === 0);
+  check('ноль Web Storage / IndexedDB / cookies', a.webStorage === 0 && a.idb === 0 && a.cookie === 0, JSON.stringify({ ws: a.webStorage, idb: a.idb, cookie: a.cookie }));
+  check('ноль запросов за origin', log.foreign.length === 0, log.foreign.join(', '));
+  await c.context.close();
+
+  // перезагрузка посреди сессии не теряет сейв: в хранилище лежит сейв, игра читает его и не затирает
+  console.log('\n— Прогон 3: перезагрузка с сохранённым прогрессом');
+  const saved = JSON.stringify({ schemaVersion: 1, progress: { levels: { 1: { stars: 3 }, 2: { stars: 2 } }, tutorialDone: true, seenGoals: ['color'] }, collection: { owned: ['wood_1'], pity: 1 }, settings: { muted: false } });
+  const store2 = new Map([['save', saved]]);
+  for (let i = 0; i < 2; i++) {
+    const r = await open(browser, origin, { double: true, store: store2 });
+    await waitReady(r.page);
+    await sleep(1000);
+    const g = await r.page.evaluate(() => window.__bt.gets);
+    check(`загрузка ${i + 1}: один storage.get, сейв на месте`, g === 1 && store2.get('save') === saved, `get ${g}`);
+    await r.context.close();
+  }
+
+  // платформа выключила звук: старт без звука
+  console.log('\n— Прогон 4: платформа выключила звук');
+  const m = await open(browser, origin, { double: true, mute: true });
+  await waitReady(m.page);
+  await sleep(1000);
+  const am = await m.page.evaluate(() => window.__a);
+  check('звук выключен платформой: ни AudioContext, ни play()', am.audioCtx === 0 && am.mediaPlay === 0);
+  check('игра при этом идёт', (await frames2(m.page)) > 0);
+  await m.context.close();
+}
+async function frames2(page) {
+  const r0 = await raf(page);
+  await sleep(1500);
+  return (await raf(page)) - r0;
+}
+
+const { srv, origin } = await serve();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+try {
+  console.log(`audit:release — ${dist}`);
+  await runReal(browser, origin);
+  await runDouble(browser, origin);
+} finally {
+  await browser.close();
+  srv.close();
+}
+const bad = results.filter((r) => !r.ok);
+console.log(`\naudit:release — проверок ${results.length}, красных ${bad.length}`);
+process.exit(bad.length ? 1 : 0);
