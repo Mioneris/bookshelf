@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "geometry": {
     "thickness_u": [
       24,
@@ -71,7 +71,11 @@
     "peaks": 3,
     "window_ms": 600,
     "cooldown_ms": 1500,
-    "fall_ms": 1800
+    "fall_ms": 1800,
+    "z_amp_px": 14,
+    "z_period_ms": 150,
+    "z_saw_k": 0.5,
+    "z_dir": 1
   },
   "physics": {
     "engine": "rapier3d",
@@ -137,8 +141,10 @@
     ]
   },
   "tray": {
-    "depth_u": 62,
+    "depth_u": 120,
     "wall_u": 25,
+    "z_offset_u": 69,
+    "back_h_u": 220,
     "release_wait_ms": 1500,
     "freeze_ms": 5600,
     "release": {
