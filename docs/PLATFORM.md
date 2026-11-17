@@ -270,3 +270,6 @@
 
 **Сверка 17.11.2026 (штаб, Р0)** `[wiki]`
 Прочитаны заново все семь страниц чек-листа и `api` (Required steps) Bridge. Нумерация пунктов 1.x–5.x и обязательные шаги 1–8 совпали с §0–§13, новых пунктов нет, разделы не менялись. Платформенные требования (YouTube Playables, GameSnacks, TikTok, MSN, Xiaomi и др.) тоже совпали с §10; публикация на TikTok и VK у Playgama приостановлена. Черновик создан 17.11.2026 по слову владельца: **id игры `cmwkhpslo05sdih0hoo7v9o93`**, название «Shelf Shake», движок `js`, статус DRAFT. В форму внесены устройства (iOS, Android, десктоп), обе ориентации, языки EN и RU; остальные поля — Р3. Шаги запуска (`get_launch_steps`): архив — TODO (текущий), обложки — TODO (три слота), форма — BLOCKED (`NO_CERTIFICATION`, нужна сертификация через QA Tool), песочница и трафик ждут архива.
+
+**Первый архив 17.11.2026 (штаб, Р1)** `[консоль]`
+Архив `cmwki1xhf0670ih0h3nvlydtd` («shelf-shake-0.1.0-05e34e47», 6 408 829 Б) загружен в черновик `cmwkhpslo05sdih0hoo7v9o93` через `start_archive_upload` → PUT → `confirm_archive_upload`. `get_archive_status`: `PASSED`, `processing` DONE, `bridgeSdk` FOUND, `bridgeVersion` 2.4.2, `bridgeEngine` javascript. `get_launch_steps`: archive и bridge DONE; covers TODO (пустые слоты square, portrait, landscape); form BLOCKED `NO_CERTIFICATION`; sandbox BLOCKED `FORM_INCOMPLETE`; traffic BLOCKED `NO_SITE`.
