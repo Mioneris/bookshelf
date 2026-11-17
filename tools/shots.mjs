@@ -79,10 +79,11 @@ const ANALYZE = `
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
+let ctxLabel = '';
 async function openScene(browser, origin, [w, h], query) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.log('   pageerror:', String(e)));
+  page.on('pageerror', (e) => console.log(`   pageerror [${ctxLabel}]:`, String(e)));
   await page.goto(`${origin}/index.html?${query}`);
   await page.waitForFunction(() => window.__shell?.ready === true, null, { timeout: 90000 });
   await sleep(1200);
@@ -167,6 +168,7 @@ const SCENES = [
 
 const only = val('--only', null);
 const onlyWin = val('--win', null);
+const profile = val('--profile', null); // full | lite | off: профиль качества на время кадра
 const modes = flag('--diag') ? Object.keys(KILL) : ['base'];
 const { srv, origin } = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -178,8 +180,10 @@ for (const sc of SCENES) {
   for (const [win, size] of Object.entries(WINDOWS)) {
     if (onlyWin && win !== onlyWin) continue;
     for (const mode of modes) {
+      ctxLabel = `${sc.name} ${win} ${mode}`;
       const { ctx, page } = await openScene(browser, origin, size, sc.q);
       try {
+        if (profile) await page.evaluate((p) => window.__game.setProfile(p, true), profile);
         await setup(page, sc);
         const r = await measure(page, shotsPage, sc.name, win, mode);
         const worst = r.texts.length ? r.texts.reduce((a, b) => (b.contrast < a.contrast ? b : a)) : null;
