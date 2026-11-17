@@ -7,7 +7,7 @@
 ## Как запустить
 ```bash
 npm ci
-npm run dev -- --host      # играть с уровня 1; другой уровень: ?level=8; панель замеров: http://<IP>:5173/?fps=1
+npm run dev -- --host      # играть с уровня 1; другой уровень: ?level=8; меню: ?screen=menu; чистый сейв: ?fresh=1; панель замеров: http://<IP>:5173/?fps=1
 npm run check              # типы, линтер, тесты, проверка данных
 npm run build              # сборка в dist/
 npm run pack               # проверки dist/ и ZIP в release/

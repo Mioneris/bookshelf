@@ -288,7 +288,10 @@ async function runDouble(browser, origin) {
   await sleep(2500);
   const lvl = await fingerprint(sv.page);
   check('«Играть» открывает уровень', diff(menu, lvl) > 2 * diff(game0, game1) + 1, `${diff(menu, lvl).toFixed(1)}`);
-  check('меню и вход в уровень ничего не пишут в сейв', (await sv.page.evaluate(() => [window.__bt.gets, window.__bt.sets])).join() === '1,0');
+  // запись допустима только автосейвом баннера цели (seenGoals); прогресс при этом не теряется
+  const [gets3, sets3] = await sv.page.evaluate(() => [window.__bt.gets, window.__bt.sets]);
+  const after = JSON.parse(savedStore.get('save'));
+  check('меню и вход в уровень: один storage.get, сейв не теряет прогресс', gets3 === 1 && sets3 <= 1 && after.progress.levels['1'].stars === 3 && after.progress.levels['2'].stars === 2 && after.collection.owned[0] === 'wood_1', `get ${gets3}, set ${sets3}`);
   const a3 = await sv.page.evaluate(() => window.__a);
   check('экраны: ноль Web Storage / IndexedDB / cookies, ни AudioContext, ни play()', a3.webStorage + a3.idb + a3.cookie + a3.audioCtx + a3.mediaPlay === 0);
   check('экраны: ни ошибок, ни предупреждений', sv.log.errors.length + sv.log.warnings.length + sv.log.pageErrors.length === 0, [...sv.log.errors, ...sv.log.warnings, ...sv.log.pageErrors].join(' | '));
