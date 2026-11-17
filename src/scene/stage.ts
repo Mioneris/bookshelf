@@ -292,6 +292,7 @@ export class Stage {
       tex.anisotropy = Math.min(R.models.anisotropy, this.renderer.capabilities.getMaxAnisotropy());
       this.wallTextures.set(t.wall_file, tex);
     }
+    if (this.theme !== t) return; // за время загрузки тема сменилась (в т.ч. на plain без плитки): чужую текстуру не ставим
     w.map = tex;
     w.color.set(0xffffff);
     w.needsUpdate = true;
@@ -300,8 +301,9 @@ export class Stage {
 
   private updateWallRepeat(): void {
     const tex = this.wallMat.map;
-    if (!tex || !this.layout) return;
-    const [tw, th] = this.theme.wall_tile_px;
+    const tile = this.theme.wall_tile_px as [number, number] | undefined;
+    if (!tex || !this.layout || !tile) return;
+    const [tw, th] = tile;
     const f = depthFactor(DEPTH.wall) * 1.03;
     tex.repeat.set((this.layout.window[0] * f) / tw, (this.layout.window[1] * f) / th);
   }
