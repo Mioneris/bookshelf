@@ -77,3 +77,16 @@ export function recordResult(s: SaveData, level: number, stars: number): SaveDat
   const prev = s.progress.levels[String(level)]?.stars ?? 0;
   return { ...s, progress: { ...s.progress, levels: { ...s.progress.levels, [String(level)]: { stars: Math.max(prev, stars) } } } };
 }
+
+export const markTutorialDone = (s: SaveData): SaveData => (s.progress.tutorialDone ? s : { ...s, progress: { ...s.progress, tutorialDone: true } });
+
+/** Цель показана баннером: запоминается навсегда (seenGoals без повторов). */
+export const markGoalSeen = (s: SaveData, goal: string): SaveData =>
+  s.progress.seenGoals.includes(goal) ? s : { ...s, progress: { ...s.progress, seenGoals: [...s.progress.seenGoals, goal] } };
+
+export const setMuted = (s: SaveData, muted: boolean): SaveData => (s.settings.muted === muted ? s : { ...s, settings: { ...s.settings, muted } });
+
+/** Итог розыгрыша редкого: новые owned и pity. */
+export const setCollection = (s: SaveData, c: { owned: string[]; pity: number }): SaveData => ({ ...s, collection: { owned: [...c.owned], pity: c.pity } });
+
+export const starsOf = (s: SaveData, level: number): number => s.progress.levels[String(level)]?.stars ?? 0;
