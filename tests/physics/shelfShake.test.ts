@@ -8,8 +8,8 @@ const P: ShelfShakeParams = { ...style.motion.shake, ...config.shake, px_per_u: 
 describe('качка по z', () => {
   it('до начала и после окна — 0; огибающая ограничена 1', () => {
     expect(Math.abs(shelfZ(0, P))).toBe(0);
-    expect(shelfZ(P.duration_ms, P)).toBe(0);
-    expect(shelfZ(P.duration_ms + 500, P)).toBe(0);
+    expect(Math.abs(shelfZ(P.duration_ms, P))).toBe(0);
+    expect(Math.abs(shelfZ(P.duration_ms + 500, P))).toBe(0);
     for (let t = 0; t < P.duration_ms; t += 5) expect(shakeEnvelope(t, P.duration_ms)).toBeLessThanOrEqual(1);
   });
   it('значения: четверть периода при k_saw — sin θ − k sin 2θ', () => {
