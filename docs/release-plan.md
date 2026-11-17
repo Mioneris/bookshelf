@@ -44,7 +44,7 @@
 ## Решения для владельца
 | Вопрос | Варианты | Решено (дата, кем) |
 |---|---|---|
-| Создать черновик «Shelf Shake» в консоли Playgama (`create_application`, движок `js`, агент `claude-code`, модель `claude-sonnet`) | да — фраза в чате: «Переплёт: создай черновик Shelf Shake в консоли Playgama»; позже | ждёт слова владельца (проверка прав пропускает вызов только по прямой фразе, 17.11.2026) |
+| Создать черновик «Shelf Shake» в консоли Playgama (`create_application`, движок `js`, агент `claude-code`, модель `claude-sonnet`) | да — фраза в чате: «Переплёт: создай черновик Shelf Shake в консоли Playgama»; позже | создан 17.11.2026 (Ильяс), id `cmwkhpslo05sdih0hoo7v9o93`; устройства, ориентации и языки в форме |
 | Графика и звук игры сделаны с участием ИИ: 4.3.1 допускает ИИ-ассеты, но не игру целиком на них без существенной доработки человеком; YouTube то же. Задать письменный вопрос в поддержку Playgama до загрузки (чек-лист A) | (а) задать вопрос, текст готовит штаб, отправляет владелец (рекомендую); (б) не спрашивать, ответ придёт на модерации | не решено |
 | Площадки: `distributeEverywhere` и `excludedPlatforms` в форме | (а) только Playgama и YouTube Playables, остальные исключить; (б) всем, кто подходит (рекомендую: исключения не нужны, TikTok закрыт площадкой, GameSnacks сам отсеет по категории) | не решено, нужно к Р3 |
 | Категория для формы | `puzzle`, `matching`, `arcade` — выбор по `get_game_categories` в Р3 | к Р3 |
@@ -53,3 +53,8 @@
 - [ ] Чек-листы B–E закрыты.
 - [ ] Реестр долгов по платформе пуст.
 - [ ] Риски, оставшиеся `[не знаем]`, владельцем приняты.
+
+## Вопрос поддержке Playgama про ИИ (текст для владельца, 17.11.2026)
+> Hello! Our game Shelf Shake is a casual puzzle about shaking a bookshelf and re-arranging the fallen books. The 3D models, interface and sound were made with the help of generative AI tools and then refined by hand (levels, rules, physics, layout and polish are written by a human with a coding assistant). Requirement 4.3.1 allows AI-generated assets but not games built entirely from them. Could you tell us whether this level of AI use is acceptable for Playgama and for YouTube Playables, and what kind of human refinement moderation expects to see? Thank you!
+
+Перед отправкой Ильяс поправляет первую часть под правду: что именно сделано ИИ и что руками (я не знаю, как делались модели и звук «Стиля» и «Аудио», кроме записи «ИИ-арт» и CC0-лицензий звука).
