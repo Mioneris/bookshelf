@@ -41,7 +41,7 @@ export interface Config {
   rare: { p_by_star: Record<string, number>; pity_step: number; p_cap: number; double_mult: number; editions_per_family: number; first_guaranteed: boolean };
   hint: { charges: number; source: string };
   progress: { pass_star: number };
-  shake: { fall_ms: number; accel_ms2: number; peaks: number; window_ms: number; cooldown_ms: number };
+  shake: { fall_ms: number; accel_ms2: number; peaks: number; window_ms: number; cooldown_ms: number; z_amp_px: number; z_period_ms: number; z_saw_k: number; z_dir: 1 | -1 };
   input: { snap_ms: number; reject_ms: number; pick_min_u: number };
   physics: {
     engine: string;
@@ -54,7 +54,7 @@ export interface Config {
     ang_damping: number;
   };
   items: { list: { id: string; w_u: number }[] };
-  tray: { depth_u: number; wall_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule };
+  tray: { depth_u: number; wall_u: number; z_offset_u: number; back_h_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule };
   levels: LevelCfg[];
   release: { maxArchiveBytes: number };
   ads: { lateRewardMs: number; skipFirstResultOfSession: boolean };

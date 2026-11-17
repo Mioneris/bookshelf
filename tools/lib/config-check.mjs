@@ -23,7 +23,7 @@ export function checkConfig(config, style) {
   if (!obj(config, 'корень')) return e;
   for (const k of TOP_KEYS) need(k in config, `нет ключа ${k}`);
   for (const k of Object.keys(config)) need(TOP_KEYS.includes(k), `лишний ключ верхнего уровня ${k}`);
-  num(config, 'version', '', { int: true, min: 4 });
+  num(config, 'version', '', { int: true, min: 5 });
 
   // geometry
   const g = config.geometry;
@@ -71,6 +71,12 @@ export function checkConfig(config, style) {
     need(config.hint.source === 'reference', 'hint.source: поддержан только reference');
   }
   if (obj(config.shake, 'shake')) for (const key of ['accel_ms2', 'peaks', 'window_ms', 'cooldown_ms', 'fall_ms']) num(config.shake, key, 'shake', { gt: 0 });
+  // Ф2ж: качка стеллажа по z (R-11, приложение A v5)
+  if (obj(config.shake, 'shake')) {
+    for (const key of ['z_amp_px', 'z_period_ms']) num(config.shake, key, 'shake', { gt: 0 });
+    num(config.shake, 'z_saw_k', 'shake', { min: 0, max: 1 });
+    need(config.shake.z_dir === 1 || config.shake.z_dir === -1, 'shake.z_dir: 1 или −1');
+  }
   const ph = config.physics;
   if (obj(ph, 'physics')) {
     need(typeof ph.engine === 'string' && ph.engine.length > 0, 'physics.engine: нужна строка');
@@ -100,6 +106,7 @@ export function checkConfig(config, style) {
   const tr = config.tray;
   if (obj(tr, 'tray')) {
     for (const key of ['depth_u', 'wall_u', 'release_wait_ms', 'freeze_ms']) num(tr, key, 'tray', { gt: 0 });
+    for (const key of ['z_offset_u', 'back_h_u']) num(tr, key, 'tray', { gt: 0 }); // Ф2ж
     const rel = tr.release;
     if (obj(rel, 'tray.release')) {
       for (const key of ['above_rim_u', 'free_margin_u', 'roll_rad', 'tilt_rad', 'yaw_rad', 'vx_rand_u_s', 'spin_y_rad_s', 'spin_z_rand_rad_s', 'spin_z_per_roll']) num(rel, key, 'tray.release', { min: 0 });
