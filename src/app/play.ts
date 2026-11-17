@@ -271,7 +271,7 @@ export class Play {
     if (this.adBusy) return;
     this.adBusy = true;
     try {
-      // TODO(gate): Ф2г — здесь AdsPort.showRewarded; в Ф2в награда выдаётся сразу (RewardGate-фейк)
+      // TODO(gate): Ф2д — здесь AdsPort.showRewarded; в Ф2в награда выдаётся сразу (RewardGate-фейк)
       const ok = await this.deps.rewards.request(kind);
       if (!ok) return;
       if (kind === 'hint') this.showHints(this.match.hint());
@@ -358,7 +358,7 @@ export class Play {
     this.handModel.matrix.copy(st.layerMatrix([x, y], HAND_DEPTH + 4, (l.zoneScale * 44) / 20));
     this.handModel.matrixWorldNeedsUpdate = true;
   }
-  /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. */
+  /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. TODO(gate): spec — «все 6 книг подсвечиваются по порядку»; здесь по одной, следующая — после постановки предыдущей. */
   private updateTutorial(): void {
     const m = this.match;
     if (!this.tutorial || this.frozen) return;

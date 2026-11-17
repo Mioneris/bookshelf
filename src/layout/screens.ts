@@ -425,6 +425,7 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
     b.button('rare_open', `ui_button_accent_${w}`, r.rare_buttons[0]!, st.labels.open, d, true);
     if (st.adAvailable) b.button('rare_ad', `ui_button_dim_${w}`, r.rare_buttons[1]!, st.labels.ad, d, false);
   } else if (st.phase === 'revealed') {
+    // TODO(gate): показ выпавшего издания в STYLE не описан: модель крупно в блоке редкого (масштаб — по месту, не collection.zoom_scale), название и подпись; макет — заявка «Стилю»
     const zone: Rect = land ? [r.rare_buttons[0]![0], 50, r.rare_buttons[0]![2], 260] : [48, 252, 264, 150];
     const k = land ? 0.95 : 0.5;
     const [mx, my] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - (land ? 40 : 30));

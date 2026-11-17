@@ -209,6 +209,7 @@ export class Shell {
       case 'menu':
         if (this.langOpen) {
           this.langOpen = false;
+          // TODO(gate): язык меню действует до перезагрузки и в сейв не пишется — писать ли, решает Ильяс (вопрос в отчёте Ф2г)
           if (id.startsWith('lang:')) setLang(id.slice(5) as Lang);
           return;
         }
@@ -241,6 +242,7 @@ export class Shell {
 
   private families(): ShelfFamily[] {
     const owned = this.owned();
+    // TODO(gate): мелочь на ярусе — по одной разной из items.list на ярус (в STYLE не названа), не собирается и не сохраняется
     const items = config.items.list;
     return FAMILIES.map((f, i) => ({
       family: f,
@@ -328,7 +330,7 @@ export class Shell {
     const tb = l.zones.top_bar;
     const cx = l.safe[0] + l.safe[2] / 2;
     const cy = tb[1] + tb[3] + 34 * zs;
-    const d = DEPTH.ui_face + 40;
+    const d = DEPTH.shelf_front + 30;
     v.models.push({ model: 'ui_button_dim_264', cx, cy, depth: d, scale: zs });
     v.models.push({ model: b.icon, cx: cx - 112 * zs, cy, depth: d + 1.8, scale: zs });
     v.texts.push({ text: b.text, cx: cx + 10 * zs, cy, size: 14 * zs, weight: 700, color: uiNumbers.colors.ink, maxW: 200 * zs });
