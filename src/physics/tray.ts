@@ -209,6 +209,16 @@ export class TrayWorld {
     this.pending.sort((a, b) => a.atMs - b.atMs);
   }
 
+  /** Тело ушло с яруса (Ф2ж): продолжает падение в ящике с той же позой и скоростью (u, u/с, рад/с). */
+  adopt(spec: BodySpec, p: [number, number, number], q: [number, number, number, number], v: [number, number, number], w: [number, number, number]): void {
+    const b = this.createBody(spec, p, q, false);
+    const m = this.m;
+    b.setLinvel({ x: v[0] * m, y: v[1] * m, z: v[2] * m }, true);
+    b.setAngvel({ x: w[0], y: w[1], z: w[2] }, true);
+    this.settledAtMs = null;
+    this.active = true;
+  }
+
   /** Игрок бросил предмет в лоток: падает сверху над точкой x (u от центра ящика), по тому же правилу выпуска. */
   dropIn(spec: BodySpec, x: number): void {
     const pose = this.spawnPose(spec);
@@ -436,6 +446,13 @@ export class TrayWorld {
       out.push({ id, p: [t.x / m, t.y / m, t.z / m], q: [r.x, r.y, r.z, r.w] });
     }
     return out;
+  }
+
+  /** Число не спящих тел (Г8). */
+  awakeCount(): number {
+    let n = 0;
+    for (const { body } of this.bodies.values()) if (!body.isSleeping()) n++;
+    return n;
   }
 
   sleepingCount(): number {

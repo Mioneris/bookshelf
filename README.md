@@ -20,6 +20,7 @@ npm run shots              # стенд кадров света: PNG в release/
 - `src/domain/` — чистая логика (без движка и DOM); `src/layout/` — раскладка экрана (чистая функция размера окна)
 - `src/platform/` — порты платформы и их логика (`PlatformPort`, `StoragePort` + `SaveScheduler`, `AdsPort` + `AdFlow`, `PauseGate`, `VolumeController`, `AnalyticsPort`, `InputGuard`) и фейки; `src/services/playgama/` — адаптер Bridge (единственное место, где он виден)
 - `src/scene/` — Three.js: сцена, модели, текст «холст → текстура», профили качества; `src/physics/` — Rapier: лоток
+- `src/physics/` — Rapier: ящик (`tray.ts`), тела на ярусах и кинематический стеллаж (`tiers.ts`, `fall.ts`), качка (`shelfShake.ts`); замер падения — `FALL_MEASURE=200 npx vitest run tests/physics/fall-measure.test.ts` (см. `docs/commands.md`)
 - `src/data/` — читалки `config.json` и `assets/style.json`; `src/app/` — сборка и цикл; `src/dev/` — панель замеров (только dev и `build:measure`)
 - `tests/`, `tools/` — тесты, проверки данных, `pack`, `audit:release`
 

@@ -8,10 +8,13 @@ import { loadFonts } from '../scene/text/fonts';
 import { Raycaster, Vector2, type Matrix4 } from 'three';
 import { config } from '../data/config';
 import { makeTrayWorld, scheduleShake } from '../physics/sim';
+import { physicsFromData as physicsParams } from '../physics/params';
+import { FallSession, tierGeomFromData } from '../physics/fall';
+import { FallModeLatch } from '../physics/shelfShake';
 import type { BodySpec, Pose, TrayWorld } from '../physics/tray';
 import { U } from '../scene/coords';
 
-export const layoutData = { ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as unknown as LayoutData;
+export const layoutData = { ref_screen: style.geometry.ref_screen, layouts: { ...style.geometry.layouts, eye_above_shelf_px: style.render3d.camera.eye_above_shelf_px } } as unknown as LayoutData;
 
 export interface Hooks {
   /** каждый кадр до отрисовки; dt — секунды */
@@ -54,6 +57,11 @@ export class Game {
   private shakeTiers = new Map<number, number>();
   private removed = new Set<number>();
   private shelfShakeMs = -1;
+  /** тела на ярусах (Ф2ж): создаётся при первой встряске и пересоздаётся при смене числа ярусов */
+  fall: FallSession | null = null;
+  private fallTiers = 0;
+  /** режим встряски: фиксируется в её начале, поворот до конца не меняет */
+  readonly fallMode = new FallModeLatch();
   /** сколько тел вернула страховка за всё время */
   /** замер оседания соседей после «Взять тело»: мс, пока идёт — null */
   lastTakeSettleMs: number | null = null;
@@ -185,6 +193,10 @@ export class Game {
     this.removed.clear();
     this.phase = 'shelf';
     this.shelfShakeMs = -1;
+    this.fall?.tiers.clear();
+    if (this.fall) this.fall.active = false;
+    this.fallMode.end();
+    this.stage.shelfOffsetU = null;
     for (const [id, slot] of this.slots) {
       this.items?.setShelf(id, slot);
       this.items?.setVisible(id, true);
@@ -200,11 +212,47 @@ export class Game {
       const slot = this.slots.get(b.id)!;
       return { ...b, tier: slot.tier, x: slot.x };
     });
-    const { side } = scheduleShake(this.tray, items, orderSeed);
+    const mode = this.fallMode.begin(this.layout.orientation);
+    let side: -1 | 1 = Math.random() < 0.5 ? -1 : 1;
+    if (mode === 'fall') {
+      const fall = this.ensureFall();
+      this.tray.clear();
+      this.tray.seed(orderSeed);
+      this.tray.beginShake();
+      fall.place(items.map((i) => ({ id: i.id, box: i.box, isItem: i.isItem, tier: i.tier, x: i.x, back: this.slots.get(i.id)!.back })));
+      fall.begin();
+      this.stage.shelfOffsetU = [0, 0, 0];
+    } else {
+      side = scheduleShake(this.tray, items, orderSeed).side;
+      this.shelfShakeMs = 0;
+    }
     this.stage.kickLamp(side);
-    this.shelfShakeMs = 0;
     this.resetImpacts();
     this.phase = 'shaking';
+  }
+
+  private ensureFall(): FallSession {
+    if (this.fall && this.fallTiers === this.tiers) return this.fall;
+    this.fall?.dispose();
+    const board = this.lib.catalog.get('shelf_board')!.bounds_u!;
+    const geom = tierGeomFromData(this.tiers, board);
+    this.fallTiers = this.tiers;
+    // makeFallSession асинхронна только из-за initRapier(): он уже готов (TrayWorld создан в init)
+    this.fall = new FallSession(this.tray, physicsParams().ph, physicsParams().surf, geom);
+    return this.fall;
+  }
+
+  /** x в u от центра ящика под точкой экрана (луч камеры, плоскость на середине глубины ящика). */
+  trayXAt(cssX: number, cssY: number): number {
+    const ndc = new Vector2((cssX / this.cssW) * 2 - 1, -(cssY / this.cssH) * 2 + 1);
+    const rc = new Raycaster();
+    rc.setFromCamera(ndc, this.stage.camera);
+    const inv: Matrix4 = this.stage.frames.tray.clone().invert();
+    const o = rc.ray.origin.clone().applyMatrix4(inv).multiplyScalar(1 / U);
+    const d = rc.ray.direction.clone().transformDirection(inv).normalize();
+    const zMid = config.tray.depth_u / 2;
+    const t = Math.abs(d.z) < 1e-6 ? 0 : (zMid - o.z) / d.z;
+    return o.x + d.x * t;
   }
 
   /** Ввод закрыт, пока идёт окно shake.fall_ms. */
@@ -273,20 +321,29 @@ export class Game {
 
   private syncBodies(): void {
     if (!this.items) return;
+    if (this.fall?.active) for (const p of this.fall.tiers.poses()) this.items.setBody(p.id, { x: p.p[0], y: p.p[1], z: p.p[2] }, { x: p.q[0], y: p.q[1], z: p.q[2], w: p.q[3] });
     for (const p of this.tray.poses()) this.items.setBody(p.id, { x: p.p[0], y: p.p[1], z: p.p[2] }, { x: p.q[0], y: p.q[1], z: p.q[2], w: p.q[3] });
   }
 
   private physicsFrame(ms: number): void {
     if (this.phase === 'shelf') return;
     const hadBodies = this.tray.bodies.size > 0;
-    this.tray.advance(ms);
+    const falling = this.fallMode.current === 'fall' && this.fall !== null && this.fall.active;
+    if (falling) {
+      this.fall!.advance(ms);
+      this.stage.shelfOffsetU = [...this.fall!.tiers.offset];
+      this.stage.setLayout(this.layout, this.tiers);
+    } else this.tray.advance(ms);
     this.detectImpacts();
     if (!hadBodies && this.tray.bodies.size > 0) this.hooks.onReleased?.();
-    if (this.phase === 'shaking' && this.tray.clockMs >= config.shake.fall_ms && this.tray.pendingCount > 0 && this.removed.size === 0) {
+    if (this.phase === 'shaking' && this.tray.clockMs >= config.shake.fall_ms && this.tray.pendingCount > 0 && this.removed.size === 0 && this.fallMode.current !== 'fall') {
       this.tray.flushPending(); // не выпущенное к fall_ms выпускается принудительно
     }
     this.syncBodies();
-    if (this.phase === 'shaking' && this.tray.settledAtMs !== null && this.tray.pendingCount === 0) {
+    if (this.phase === 'shaking' && this.tray.settledAtMs !== null && this.tray.pendingCount === 0 && !falling) {
+      this.fallMode.end();
+      this.stage.shelfOffsetU = null;
+      this.stage.setLayout(this.layout, this.tiers);
       if (this.removed.size > 0) this.lastTakeSettleMs = this.tray.settledAtMs;
       this.phase = 'heap';
       if (!this.snapshot && this.removed.size === 0) this.takeSnapshot();

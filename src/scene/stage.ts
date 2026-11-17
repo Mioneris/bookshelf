@@ -46,6 +46,8 @@ import type { GameLayout } from '../layout/layout';
 import { CAMERA_DISTANCE_U, DEPTH, PX, U, depthFactor } from './coords';
 import type { ModelLibrary } from './models/library';
 import { buildShelf, shelfMetrics } from './shelfBuilder';
+import { config } from '../data/config';
+import { TRAY_BELOW_SHELF_U } from '../data/trayDrop';
 import type { ProfileName } from './quality';
 import { recolorModels } from './theme';
 
@@ -105,6 +107,8 @@ export class Stage {
   tiers = 3;
   /** качание полки при встряске, логические px (x, y вверх) */
   shelfOffsetPx: [number, number] = [0, 0];
+  /** смещение стеллажа физикой (Ф2ж, портрет), u: перекрывает shelfOffsetPx, ящик не двигает */
+  shelfOffsetU: [number, number, number] | null = null;
   layout: GameLayout | null = null;
   cssSize: [number, number] = [1, 1];
 
@@ -370,7 +374,8 @@ export class Stage {
     const w = t.inner_w_u * U;
     const wall = t.wall_u * U;
     const rim = t.rim_h_u * U;
-    const d = t.depth_u * U;
+    const d = config.tray.depth_u * U; // Ф2ж: глубина ящика — из config.json (style.json → render3d.tray.depth_u устарел)
+    const backH = config.tray.back_h_u * U;
     // начало — центр пола ящика (верх), z = 0 — стена; дно и боковые — один меш (цвет tray_line), задняя — второй
     const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number): BoxGeometry => {
       const g = new BoxGeometry(sx, sy, sz);
@@ -381,7 +386,7 @@ export class Stage {
       box(w + 2 * wall, wall, d, 0, -wall / 2, d / 2), // дно
       ...[-1, 1].map((s) => box(wall, rim + wall, d, s * (w / 2 + wall / 2), (rim - wall) / 2, d / 2)), // боковые
     ])!;
-    const back = box(w, rim, 0.005, 0, rim / 2, 0.0045);
+    const back = box(w, backH, 0.005, 0, backH / 2, 0.0045);
     for (const [g, mat] of [[line, this.trayMats.line], [back, this.trayMats.back]] as const) {
       const m = new Mesh(g, mat);
       m.castShadow = m.receiveShadow = true;
@@ -457,10 +462,11 @@ export class Stage {
     const [ww, wh] = l.window;
     const shelf = l.zones.shelf;
     const zs = l.zoneScale;
+    const ws = l.worldScale;
 
     // камера смотрит прямо; глаз на eye_above_shelf_px выше верха стеллажа; кадр сдвинут (setViewOffset)
     const eyeX = (ww * PX) / 2;
-    const eyeY = -(shelf[1] - R.camera.eye_above_shelf_px * zs) * PX;
+    const eyeY = -(shelf[1] - l.eyeAbovePx) * PX;
     const dist = CAMERA_DISTANCE_U * U;
     const halfW = Math.max(eyeX, ww * PX - eyeX);
     const halfH = Math.max(Math.abs(0 - eyeY), Math.abs(-wh * PX - eyeY));
@@ -486,11 +492,25 @@ export class Stage {
     this.updateWallRepeat();
 
     // стеллаж: центр верха по X, верх по Y, фасад по Z
-    this.frames.shelf.makeScale(zs, zs, zs).setPosition((shelf[0] + shelf[2] / 2 + this.shelfOffsetPx[0]) * PX, -(shelf[1] - this.shelfOffsetPx[1]) * PX, DEPTH.shelf_front * U);
-    // ящик: центр пола по X, верх пола по Y, стена по Z
-    const tr = l.zones.tray;
-    const floorTop = tr[1] + tr[3] - R.tray.wall_u * G.px_per_u * zs;
-    this.frames.tray.makeScale(zs, zs, zs).setPosition((tr[0] + tr[2] / 2) * PX, -floorTop * PX, 0);
+    const sx = (shelf[0] + shelf[2] / 2) * PX;
+    const sy = -shelf[1] * PX;
+    const su = this.shelfOffsetU;
+    const dx = su && l.trayV12 ? su[0] * U * ws : this.shelfOffsetPx[0] * PX;
+    const dy = su && l.trayV12 ? su[1] * U * ws : this.shelfOffsetPx[1] * PX;
+    const dz = su && l.trayV12 ? su[2] * U * ws : 0;
+    this.frames.shelf.makeScale(ws, ws, ws).setPosition(sx + dx, sy + dy, DEPTH.shelf_front * U + dz);
+    if (l.trayV12) {
+      // ящик перед кромкой досок (R-18 п. 3): в системе стеллажа без своего масштаба; стена ящика на z = z_offset_u,
+      // верх пола — TRAY_BELOW_SHELF_U ниже нижнего края стеллажа. Не качается вместе со стеллажом.
+      const base = new Matrix4().makeScale(ws, ws, ws).setPosition(sx, sy, DEPTH.shelf_front * U);
+      const local = new Matrix4().makeTranslation(0, -(shelfMetrics(tiers).heightPx * PX + TRAY_BELOW_SHELF_U * U), (config.tray.z_offset_u - DEPTH.shelf_front) * U);
+      this.frames.tray.copy(base).multiply(local);
+    } else {
+      // ящик: центр пола по X, верх пола по Y, стена по Z
+      const tr = l.zones.tray;
+      const floorTop = tr[1] + tr[3] - R.tray.wall_u * G.px_per_u * zs;
+      this.frames.tray.makeScale(zs, zs, zs).setPosition((tr[0] + tr[2] / 2) * PX, -floorTop * PX, 0);
+    }
     this.tray.matrixAutoUpdate = false;
     this.tray.matrix.copy(this.frames.tray);
     this.tray.matrixWorldNeedsUpdate = true;
@@ -522,6 +542,14 @@ export class Stage {
     const cordLen = (lampL.cord * PX) / zs;
     this.cord.scale.set(0.012, cordLen, 0.012);
     this.cord.position.set(0, -cordLen / 2, 0);
+  }
+
+  /** Точка системы ящика (u) → css px холста / k раскладки (логические px окна). Для облачков удара. */
+  trayToLayoutPx(xu: number, yu: number, zu: number): [number, number] {
+    const v = new Vector3(xu * U, yu * U, zu * U).applyMatrix4(this.frames.tray).project(this.camera);
+    const [cw, ch] = this.cssSize;
+    const k = this.layout?.k ?? 1;
+    return [(((v.x + 1) / 2) * cw) / k, (((1 - v.y) / 2) * ch) / k];
   }
 
   /** Системы координат уровней слоёв: матрица «плоскость раскладки на глубине d». */

@@ -222,7 +222,7 @@ export class ItemField {
     this.nowMs += dtMs;
     const now = this.nowMs;
     const shelf = l.zones.shelf;
-    const shelfLayer = this.stage.layerMatrix([shelf[0] + shelf[2] / 2 + this.stage.shelfOffsetPx[0], shelf[1] - this.stage.shelfOffsetPx[1]], DEPTH.book_spine, l.zoneScale);
+    const shelfLayer = this.stage.layerMatrix([shelf[0] + shelf[2] / 2 + this.stage.shelfOffsetPx[0], shelf[1] - this.stage.shelfOffsetPx[1]], DEPTH.book_spine, l.worldScale);
     const m = this.stage.shelfMetrics();
     const pxu = style.geometry.px_per_u;
     const ease = 1 - Math.exp(-dtMs / Math.max(1, this.snapMs / 3));

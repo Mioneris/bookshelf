@@ -54,12 +54,19 @@ describe('раскладка game', () => {
     const p = computeGameLayout(data, 360, 640);
     expect(p.k).toBe(1);
     expect(p.extra).toEqual([0, 0]);
-    expect(p.zones.shelf).toEqual([14, 84, 331, 282]);
+    // Ф2ж, R-18 п. 1: портрет читает game_v12 (мир 0,84, ящик перед кромкой)
+    expect(p.zones.shelf).toEqual([40.5, 84, 278, 236.9]);
+    expect(p.zones.tray).toEqual([10.1, 324.7, 338.8, 243.5]);
+    expect(p.worldScale).toBeCloseTo(0.84, 9);
+    expect(p.eyeAbovePx).toBeCloseTo(25.2, 9);
+    expect(p.trayV12).toBe(true);
     const l = computeGameLayout(data, 712, 360);
     expect(l.k).toBe(1);
     expect(l.zones.tray).toEqual([361, 104, 340, 192]);
     expect(minMargin(l)).toBeGreaterThanOrEqual(data.layouts.safe.min_margin_px);
     expect(l.lamp.cord).toBe(55);
+    expect(l.trayV12).toBe(false); // ландшафт — Ф2з: остаётся на game и правиле B
+    expect(l.worldScale).toBe(1);
   });
   it('ультраширокое окно: промежуток не больше gap_max, дальше растут поля', () => {
     const l = computeGameLayout(data, 2560, 1080);

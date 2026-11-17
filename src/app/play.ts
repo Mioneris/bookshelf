@@ -142,6 +142,11 @@ export class Play {
     g.stage.root.add(this.hintLines);
     g.hooks.onImpact = (xu, yu) => {
       const l = g.layout;
+      if (l.trayV12) {
+        const [px, py] = g.stage.trayToLayoutPx(xu, yu, 0);
+        this.fx.puff(px, py);
+        return;
+      }
       const tr = l.zones.tray;
       const zs = l.zoneScale;
       this.fx.puff(tr[0] + tr[2] / 2 + xu * PXU * zs, tr[1] + tr[3] - style.render3d.tray.wall_u * PXU * zs - yu * PXU * zs);
@@ -322,7 +327,7 @@ export class Play {
     const st = this.game.stage;
     const l = st.layout!;
     const sh = l.zones.shelf;
-    const zs = l.zoneScale;
+    const zs = l.worldScale;
     const h = this.hints[i]!;
     const cx = sh[0] + sh[2] / 2 + st.shelfOffsetPx[0];
     return [cx + h.x * PXU * zs, sh[1] + (h.tier + 1) * style.geometry.tier_pitch_px * zs - 36 * zs];
@@ -332,7 +337,7 @@ export class Play {
     if (!st.layout) return;
     this.hints.forEach((_, i) => {
       const [x, y] = this.hintPos(i);
-      this.hintGroups[i]!.matrix.copy(st.layerMatrix([x, y], DEPTH.shelf_front + 2, st.layout!.zoneScale));
+      this.hintGroups[i]!.matrix.copy(st.layerMatrix([x, y], DEPTH.shelf_front + 2, st.layout!.worldScale));
       this.hintGroups[i]!.matrixWorldNeedsUpdate = true;
     });
     this.placeHand();
@@ -559,7 +564,7 @@ export class Play {
   private shelfBox(): { cx: number; top: number; zs: number; left: number; right: number } {
     const l = this.game.layout;
     const sh = l.zones.shelf;
-    return { cx: sh[0] + sh[2] / 2, top: sh[1], zs: l.zoneScale, left: sh[0], right: sh[0] + sh[2] };
+    return { cx: sh[0] + sh[2] / 2, top: sh[1], zs: l.worldScale, left: sh[0], right: sh[0] + sh[2] };
   }
   /** css px → ярус и X в u от центра стеллажа (ярус null — вне ярусов). */
   private shelfPoint(xCss: number, yCss: number): { tier: number | null; xu: number; yPx: number } {
@@ -613,7 +618,7 @@ export class Play {
     const box = this.game.items!.boxOf(id);
     const rot = style.geometry.in_hand.rot_deg;
     const sc = style.geometry.in_hand.scale;
-    const m = this.game.stage.layerMatrix([p.x / l.k, p.y / l.k], HAND_DEPTH, l.zoneScale * sc);
+    const m = this.game.stage.layerMatrix([p.x / l.k, p.y / l.k], HAND_DEPTH, l.worldScale * sc);
     m.multiply(new Matrix4().makeRotationZ((rot * Math.PI) / 180));
     m.multiply(new Matrix4().makeTranslation(0, -(box[1] / 2) * U, 0));
     return m;
@@ -625,8 +630,9 @@ export class Play {
     this.game.items?.setFree(id, this.handMatrix());
   }
 
-  private trayXu(xCss: number): number {
+  private trayXu(xCss: number, yCss: number): number {
     const l = this.game.layout;
+    if (l.trayV12) return this.game.trayXAt(xCss, yCss);
     const tr = l.zones.tray;
     return (xCss / l.k - (tr[0] + tr[2] / 2)) / l.zoneScale / PXU;
   }
@@ -659,10 +665,10 @@ export class Play {
         items.fly(id, p.xu, p.yPx, config.input.reject_ms);
         this.relayoutShelf(id);
         (m.shelf[p.tier ?? s.tier] ?? []).forEach((it, i) => items.jiggle(it.id, i % 2 ? 1 : -1));
-      } else this.game.returnToTray(id, this.trayXu(xCss));
+      } else this.game.returnToTray(id, this.trayXu(xCss, yCss));
     } else {
       this.deps.events.cue('book_return');
-      this.game.returnToTray(id, this.trayXu(xCss));
+      this.game.returnToTray(id, this.trayXu(xCss, yCss));
       this.relayoutShelf();
     }
   }

@@ -20,11 +20,17 @@ export interface GameZonesData {
   buttons: Rect;
   lamp_pivot_x: number;
 }
+/** Раскладка «ящик перед кромкой досок» (R-20, v12): зоны уже в масштабе мира; world_scale множит размер мира сверх zoneScale. */
+export interface GameV12Data extends GameZonesData {
+  world_scale: number;
+  eye_above_shelf_px: number;
+}
 export interface OrientData {
   ref: [number, number];
   extra_w: Record<string, number | string>;
   extra_h: Record<string, number | string>;
   game: GameZonesData;
+  game_v12?: GameV12Data;
 }
 export interface LayoutData {
   ref_screen: { portrait: [number, number]; landscape: [number, number] };
@@ -32,6 +38,8 @@ export interface LayoutData {
     safe: { min_margin_px: number };
     lamp: { gap_to_shelf_px: number; cord_min_px: number; cord_max_px: number };
     transition_ms: number;
+    /** глаз камеры над верхом стеллажа для раскладки `game` (render3d.camera.eye_above_shelf_px) */
+    eye_above_shelf_px?: number;
     portrait: OrientData;
     landscape: OrientData;
   };
@@ -51,6 +59,12 @@ export interface GameLayout {
   extra: [number, number];
   zones: { shelf: Rect; tray: Rect; top_bar: Rect; buttons: Rect };
   lamp: { pivotX: number; pivotY: number; cord: number };
+  /** множитель размера мира (стеллаж, ящик, книги, физика): zoneScale × world_scale; без v12 равен zoneScale */
+  worldScale: number;
+  /** глаз камеры над верхом стеллажа, логические px (уже с zoneScale) */
+  eyeAbovePx: number;
+  /** ящик перед кромкой досок (портрет, Ф2ж): ящик стоит в системе стеллажа */
+  trayV12: boolean;
 }
 
 const num = (v: number | string | undefined): number => (typeof v === 'number' ? v : 0);
@@ -66,7 +80,10 @@ export function pickOrientation(w: number, h: number): Orientation {
  */
 export function computeGameLayout(data: LayoutData, w: number, h: number, insets: SafeInsets = NO_INSETS): GameLayout {
   const orientation = pickOrientation(w, h);
-  const o = data.layouts[orientation];
+  const base = data.layouts[orientation];
+  // Ф2ж: портрет читает game_v12 (ландшафт — Ф2з); зоны, лампа и глаз берутся оттуда
+  const v12 = orientation === 'portrait' ? base.game_v12 : undefined;
+  const o: OrientData = v12 ? { ...base, game: v12 } : base;
   const [rw, rh] = o.ref;
   const k = Math.min(w / rw, h / rh);
   const winW = w / k;
@@ -132,7 +149,8 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   const cord = Math.min(L.cord_max_px, Math.max(L.cord_min_px, zones.shelf[1] - L.gap_to_shelf_px - pivotY));
   const lamp = { pivotX: safe[0] + lampDx + o.game.lamp_pivot_x * zoneScale, pivotY, cord };
 
-  return { orientation, k, window: [winW, winH], safe, zoneScale, extra: [extraW, extraH], zones, lamp };
+  const eyeAbovePx = (v12?.eye_above_shelf_px ?? data.layouts.eye_above_shelf_px ?? 30) * zoneScale;
+  return { orientation, k, window: [winW, winH], safe, zoneScale, extra: [extraW, extraH], zones, lamp, worldScale: zoneScale * (v12?.world_scale ?? 1), eyeAbovePx, trayV12: !!v12 };
 }
 
 /** Наименьшее поле между зонами игры и краями безопасной зоны (логические px). */
@@ -163,6 +181,8 @@ export function blendLayouts(a0: GameLayout, b: GameLayout, t: number): GameLayo
     ...a0,
     safe: scaleRect(a0.safe, f),
     zoneScale: a0.zoneScale * f,
+    worldScale: a0.worldScale * f,
+    eyeAbovePx: a0.eyeAbovePx * f,
     extra: [a0.extra[0] * f, a0.extra[1] * f],
     zones: {
       shelf: scaleRect(a0.zones.shelf, f),
@@ -178,6 +198,9 @@ export function blendLayouts(a0: GameLayout, b: GameLayout, t: number): GameLayo
     window: b.window,
     safe: lerpRect(a.safe, b.safe, t),
     zoneScale: lerp(a.zoneScale, b.zoneScale, t),
+    worldScale: lerp(a.worldScale, b.worldScale, t),
+    eyeAbovePx: lerp(a.eyeAbovePx, b.eyeAbovePx, t),
+    trayV12: b.trayV12,
     extra: [lerp(a.extra[0], b.extra[0], t), lerp(a.extra[1], b.extra[1], t)],
     zones: {
       shelf: lerpRect(a.zones.shelf, b.zones.shelf, t),
