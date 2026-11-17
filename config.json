@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "geometry": {
     "thickness_u": [
       24,
@@ -145,6 +145,10 @@
     "wall_u": 25,
     "z_offset_u": 69,
     "back_h_u": 220,
+    "slide": {
+      "trigger": "fall_ms",
+      "delay_ms": 0
+    },
     "release_wait_ms": 1500,
     "freeze_ms": 5600,
     "release": {
@@ -626,7 +630,12 @@
     }
   ],
   "release": {
-    "maxArchiveBytes": 30000000
+    "maxArchiveBytes": 30000000,
+    "shots": {
+      "burn_level": 250,
+      "burn_max": 0.02,
+      "contrast_min": 4.5
+    }
   },
   "ads": {
     "lateRewardMs": 3000,
