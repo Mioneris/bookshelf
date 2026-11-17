@@ -240,6 +240,60 @@ async function runDouble(browser, origin) {
     await r.context.close();
   }
 
+  // экраны оболочки (Ф2г): снаружи видны только кадр, обращения к хранилищу и нажатия по координатам опорного экрана
+  console.log('\n— Прогон 3б: экраны оболочки (чистый сейв → уровень, сейв с прогрессом → меню)');
+  const fingerprint = async (page) => {
+    const b64 = (await page.screenshot()).toString('base64');
+    return page.evaluate(async (d) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + d;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = 12;
+      c.height = 20;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, 12, 20);
+      return Array.from(g.getImageData(0, 0, 12, 20).data).filter((_, i) => i % 4 !== 3);
+    }, b64);
+  };
+  const diff = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
+  const freshStore = new Map();
+  const f = await open(browser, origin, { double: true, store: freshStore });
+  await f.page.setViewportSize({ width: 360, height: 640 });
+  await waitReady(f.page);
+  await sleep(2000);
+  const game0 = await fingerprint(f.page);
+  const game1 = await fingerprint(f.page);
+  check('чистый сейв: сразу игра, один storage.get, ни одной записи', (await f.page.evaluate(() => [window.__bt.gets, window.__bt.sets])).join() === '1,0');
+  // пауза: кнопка по координате опорного экрана (22, 27); кадр меняется заметно сильнее, чем от качания лампы
+  await f.page.mouse.click(22, 27);
+  await sleep(900);
+  const paused = await fingerprint(f.page);
+  check('чистый сейв: нажатие «пауза» открывает панель паузы', diff(game1, paused) > 2 * diff(game0, game1) + 1, `${diff(game1, paused).toFixed(1)} против ${diff(game0, game1).toFixed(1)}`);
+  await f.page.mouse.click(180, 252); // «Продолжить»
+  await sleep(900);
+  const back = await fingerprint(f.page);
+  check('«Продолжить» возвращает игру', diff(back, paused) > diff(back, game1));
+  check('пауза и возврат ничего не пишут в сейв', (await f.page.evaluate(() => window.__bt.sets)) === 0);
+  await f.context.close();
+
+  const savedStore = new Map([['save', JSON.stringify({ schemaVersion: 1, progress: { levels: { 1: { stars: 3 }, 2: { stars: 2 } }, tutorialDone: true, seenGoals: ['color_desc'] }, collection: { owned: ['wood_1'], pity: 1 }, settings: { muted: false } })]]);
+  const sv = await open(browser, origin, { double: true, store: savedStore });
+  await sv.page.setViewportSize({ width: 360, height: 640 });
+  await waitReady(sv.page);
+  await sleep(2000);
+  const menu = await fingerprint(sv.page);
+  check('сейв с прогрессом: стартовый кадр — меню, а не игра', diff(menu, game1) > 2 * diff(game0, game1) + 1, `${diff(menu, game1).toFixed(1)}`);
+  await sv.page.mouse.click(180, 492); // «Играть»
+  await sleep(2500);
+  const lvl = await fingerprint(sv.page);
+  check('«Играть» открывает уровень', diff(menu, lvl) > 2 * diff(game0, game1) + 1, `${diff(menu, lvl).toFixed(1)}`);
+  check('меню и вход в уровень ничего не пишут в сейв', (await sv.page.evaluate(() => [window.__bt.gets, window.__bt.sets])).join() === '1,0');
+  const a3 = await sv.page.evaluate(() => window.__a);
+  check('экраны: ноль Web Storage / IndexedDB / cookies, ни AudioContext, ни play()', a3.webStorage + a3.idb + a3.cookie + a3.audioCtx + a3.mediaPlay === 0);
+  check('экраны: ни ошибок, ни предупреждений', sv.log.errors.length + sv.log.warnings.length + sv.log.pageErrors.length === 0, [...sv.log.errors, ...sv.log.warnings, ...sv.log.pageErrors].join(' | '));
+  await sv.context.close();
+
   // платформа выключила звук: старт без звука
   console.log('\n— Прогон 4: платформа выключила звук');
   const m = await open(browser, origin, { double: true, mute: true });

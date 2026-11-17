@@ -118,6 +118,8 @@ export class Shell {
           this.banner = { text: t(b.text), icon: b.icon, until: this.d.now() + BANNER_MS };
           this.d.profile.goalSeen(b.key);
         } else this.banner = null;
+      } else if (e.k === 'leaveLevel') {
+        this.d.play.leave();
       } else if (e.k === 'restartLevel') {
         this.offer = { ...this.offer, phase: 'none' };
         this.d.play.restart();
