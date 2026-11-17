@@ -78,11 +78,4 @@ export class HeapVoices {
     this.active.push({ kind, endsAt: e.t + this.durationMs(slot) / rate });
     return { kind, slot, gain, rate };
   }
-
-  /** Новая встряска или уровень: память интервалов сбрасывается. */
-  reset(): void {
-    this.active.length = 0;
-    this.lastBody.clear();
-    this.lastKind.book_thud = this.lastKind.book_knock = -Infinity;
-  }
 }

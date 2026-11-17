@@ -320,7 +320,7 @@ export class Shell {
             chance: o.phase === 'none' ? null : o.chance,
             phase: o.phase,
             edition: ed,
-            adAvailable: __MEASURE__ || this.d.platform.isRewardedSupported,
+            adAvailable: this.d.ads.isRewardedSupported,
             labels: { chance: t('ui.chance').replace('{n}', String(Math.round(o.chance * 100))), open: t('ui.open'), ad: t('ui.ad_double'), toMenu: t('ui.menu'), miss: t('ui.rare_miss'), fresh: t('ui.new_edition') },
           },
           n,
