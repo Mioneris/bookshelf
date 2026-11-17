@@ -146,6 +146,16 @@ export class Stage {
     this.renderer = new WebGLRenderer({ canvas: o.canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
     const r = this.renderer;
     this.camera.layers.enableAll();
+    // тени берут объекты по слоям камеры, а проходы композера её сужают: на время карты теней камера видит все слои,
+    // чтобы плашки интерфейса отбрасывали тень на стену, как до разделения проходов
+    const sm = r.shadowMap;
+    const shadowRender = sm.render.bind(sm);
+    sm.render = (lights, scene, camera) => {
+      const mask = camera.layers.mask;
+      camera.layers.enableAll();
+      shadowRender(lights, scene, camera);
+      camera.layers.mask = mask;
+    };
     r.toneMapping = NeutralToneMapping;
     r.toneMappingExposure = R.light.exposure;
     r.shadowMap.enabled = true;
