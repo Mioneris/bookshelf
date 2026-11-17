@@ -66,7 +66,9 @@ export class UiKit {
       g.traverse((o) => {
         const m = o as Mesh;
         if (!m.isMesh) return;
-        m.castShadow = m.receiveShadow = true;
+        // плитки уровней тени не бросают: 15 отдельных мешей иначе удваивают вызовы меню (бюджет 60, CLAUDE.md п. 5)
+        m.castShadow = el.model !== 'ui_tile_level';
+        m.receiveShadow = true;
         if (el.alpha !== undefined || el.tint) m.material = this.variant(m.material as Material, el);
       });
       this.group.add(g);

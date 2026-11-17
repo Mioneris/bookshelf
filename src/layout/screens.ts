@@ -335,12 +335,13 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
         scale: c.rare_scale,
         sz: Math.min(1, n.rare.tier_depth_u / (n.rare.depth_u * c.rare_scale)),
         tint: e.owned ? undefined : fam.back,
+        merge: !e.owned,
       });
       if (e.owned) b.hit(`edition:${e.id}`, f.r([exL, floorY - n.rare.h * c.rare_scale, rw, n.rare.h * c.rare_scale]));
     });
     // мелочь-украшение справа
     const [tx, ty] = f.p(x0 + c.item_x + (fam.trinketW * c.item_scale) / 2, floorY);
-    b.model({ model: fam.trinket, cx: tx, cy: ty, depth: spine, scale: c.item_scale });
+    b.model({ model: fam.trinket, cx: tx, cy: ty, depth: spine, scale: c.item_scale, merge: true });
     // плашка «тема · n/4»
     const owned = fam.editions.filter((e) => e.owned).length;
     const [pw, ph] = c.plaque_px;
@@ -358,12 +359,12 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
   // верх: «назад», заголовок, счётчик
   const [bkx, bky] = f.p(c.back[0] + c.back[2] / 2, c.back[1] + c.back[3] / 2);
   b.model({ model: 'ui_round_surface', cx: bkx, cy: bky, depth: face });
-  b.model({ model: 'icon_back', cx: bkx, cy: bky, depth: face + n.icon_thick });
+  b.model({ model: 'icon_back', cx: bkx, cy: bky, depth: face + n.icon_thick, merge: true });
   b.hit('back', f.r(c.back));
   const [ttx, tty] = f.p(c.title[0], c.title[1]);
   b.v.texts.push({ text: st.title, cx: ttx, cy: tty, size: 18 * f.zs, weight: 700, color: n.colors.ink, align: 'left' });
   const [cnx, cny] = f.p(c.counter[0] + c.counter[2] / 2, c.counter[1] + c.counter[3] / 2);
-  b.model({ model: 'ui_counter', cx: cnx, cy: cny, depth: face });
+  b.model({ model: 'ui_counter', cx: cnx, cy: cny, depth: face, merge: true });
   const total = st.families.reduce((a, x) => a + x.editions.length, 0);
   const got = st.families.reduce((a, x) => a + x.editions.filter((e) => e.owned).length, 0);
   b.v.texts.push({ text: `${got} / ${total}`, cx: cnx, cy: cny, size: 15 * f.zs, weight: 700, color: n.colors.ink });
