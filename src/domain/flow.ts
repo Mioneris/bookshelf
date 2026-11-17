@@ -60,7 +60,7 @@ export const isFreshPlayer = (p: FlowProgress): boolean => {
   return true;
 };
 
-/** «Играть» = первый непройденный открытый уровень. TODO(gate): если пройдено всё — уровень 1 (продуктовое решение за Ильясом). */
+/** «Играть» = первый непройденный открытый уровень; если пройдено всё — уровень 1 (решено Ильясом 17.11.2026, spec «Экраны и флоу» п. 1). */
 export function playLevel(p: FlowProgress): number {
   for (let l = 1; l <= p.levelCount; l++) if (isOpen(l, p) && p.stars(l) < p.passStar) return l;
   return 1;
@@ -131,6 +131,18 @@ export function step(s: FlowState, cmd: Cmd, p: FlowProgress): Step {
       if (s.overlay !== 'zoom') return same(s);
       return to(s, { overlay: 'none', zoom: null });
   }
+}
+
+/**
+ * Где показывается interstitial (spec «Монетизация»): выход с результата («Дальше», «Ещё раз», «В меню») — ad_result;
+ * выход из паузы в меню (подтверждение) — ad_pause_menu. Команда, которая ничего не меняет, рекламы не вызывает;
+ * во время игры, перетаскивания и розыгрыша рекламы нет. Частоту решает платформа.
+ */
+export function interstitialFor(s: FlowState, cmd: Cmd, p: FlowProgress): 'ad_result' | 'ad_pause_menu' | null {
+  if (step(s, cmd, p).state === s) return null;
+  if (s.screen === 'result' && (cmd.t === 'next' || cmd.t === 'again' || cmd.t === 'toMenu')) return 'ad_result';
+  if (cmd.t === 'confirm' && s.overlay === 'confirm_menu') return 'ad_pause_menu';
+  return null;
 }
 
 /** Платформенная пауза и реклама ведут не через машину: экраны стоят, ввод закрыт (PauseGate). */

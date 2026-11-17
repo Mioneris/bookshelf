@@ -3,7 +3,6 @@ import { Play, type PlayEvents } from './play';
 import { Shell } from './shell';
 import { newSave } from '../domain/save';
 import { Profile } from '../platform/profile';
-import { AlwaysRewardGate } from '../platform/rewardGate';
 import { PerfSampler } from '../platform/perfSample';
 import { blockPageGestures, readSafeInsets, watchSize } from './page';
 import { setLang } from '../i18n/strings';
@@ -39,7 +38,14 @@ async function boot(): Promise<void> {
 
   // порядок старта (PLATFORM §2.2): initialize → язык и звук → один storage.get → движок
   const services = await initPlaygama((globalThis as { bridge?: BridgeLike }).bridge, { gameVersion: __APP_VERSION__, timeoutMs: 8000 });
-  const platform = services.platform;
+  let platform = services.platform;
+  let adsTransport = services.ads;
+  if (__MEASURE__ && q.get('ads')) {
+    // dev: заглушка рекламы (показ проходит как настоящий); в обычный dist не попадает
+    const stub = (await import('../dev/stubAds')).createStubAds(q.get('ads') === 'skip' ? 'skip' : 'ok');
+    platform = stub.wrap(platform);
+    adsTransport = stub.transport;
+  }
   setLang(platform.language);
   if (__MEASURE__ && q.get('lang') === 'ru') setLang('ru');
 
@@ -51,9 +57,8 @@ async function boot(): Promise<void> {
   const saves = new SaveScheduler({ storage: services.storage, autosaveSec: config.save.autosaveSec, log: (m) => console.log(m) });
   const guard = new InputGuard(300);
   const runtime = wireRuntime({ platform, pause, volume, saves, guard, now: () => performance.now(), lateRewardMs: config.ads.lateRewardMs });
-  // экраны (Ф2г) используют ads, analytics, guard и saves
-  void new AdFlow({
-    transport: services.ads,
+  const ads = new AdFlow({
+    transport: adsTransport,
     lateRewardMs: config.ads.lateRewardMs,
     skipFirstResultOfSession: config.ads.skipFirstResultOfSession,
     beforeShow: async () => {
@@ -80,8 +85,8 @@ async function boot(): Promise<void> {
     const p = heap.handle({ body: e.body, speedMps: e.speedMps, t: performance.now() });
     if (p) audio.play(p.slot, { gain: p.gain, rate: p.rate });
   });
-  const play = new Play(game, { analytics, platform, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now(), events, isMuted: () => profile.save.settings.muted });
-  const shell = new Shell({ game, play, profile, platform, analytics, volume, rewards: new AlwaysRewardGate(), sfx: audio, guard, pause, now: () => performance.now() });
+  const play = new Play(game, { analytics, platform, ads, guard, pause, now: () => performance.now(), events, isMuted: () => profile.save.settings.muted });
+  const shell = new Shell({ game, play, profile, platform, analytics, volume, ads, sfx: audio, guard, pause, now: () => performance.now() });
   Object.assign(events, shell.events);
   shell.loadProgress = 0.5;
   game.setInsets(readSafeInsets(devSide));

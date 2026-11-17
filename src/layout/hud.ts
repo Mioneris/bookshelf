@@ -1,5 +1,6 @@
 // Раскладка интерфейса партии — чистые функции (размер окна → прямоугольники). Без DOM и движка.
-// Игра: сверху пауза, чипы целей, звук; снизу слева «Реклама: …», справа «Встряхнуть» / «Готово».
+// Игра: сверху пауза, чипы целей, звук; снизу три кнопки в ряд (R-17): две награды слева, «Встряхнуть» / «Готово» справа
+// (слоты — style.json → geometry.layouts.<…>.game.slots; взятая награда исчезает, места не двигаются; без наград — primary_solo).
 // Результат: панель по geometry.layouts.<…>.result. Все прямоугольники — логические px окна [x, y, w, h].
 import type { GameLayout, LayoutData, Rect } from './layout';
 
@@ -7,21 +8,41 @@ export interface HudRects {
   pause: Rect;
   sound: Rect;
   chips: Rect[];
-  ad: Rect;
+  adHint: Rect;
+  adReshake: Rect;
+  /** «Встряхнуть» / «Готово» рядом с наградами (слот primary) */
   primary: Rect;
+  /** то же по центру, когда наград нет (слот primary_solo) */
+  primarySolo: Rect;
+}
+
+type SlotRect = [number, number, number, number];
+interface Slots {
+  ad_hint: SlotRect;
+  ad_reshake: SlotRect;
+  primary: SlotRect;
+  primary_solo: SlotRect;
 }
 
 const CHIP: [number, number] = [112, 34];
-const BTN: [number, number] = [156, 44];
 const ROUND = 32;
 
 const centered = (cx: number, cy: number, w: number, h: number): Rect => [cx - w / 2, cy - h / 2, w, h];
 
+/** Подпись награды в две строки: «Реклама: подсказка» → [«Реклама», «подсказка»] (строка локали режется по «: »). */
+export function splitRewardLabel(text: string): [string, string] {
+  const i = text.indexOf(': ');
+  return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i + 2)];
+}
+
 /** Прямоугольники нарисованных элементов игры. goals — число чипов (1–2). */
-export function gameRects(l: GameLayout, goals: number): HudRects {
+export function gameRects(data: LayoutData, l: GameLayout, goals: number): HudRects {
+  const slots = (data.layouts[l.orientation] as unknown as { game: { slots: Slots } }).game.slots;
   const zs = l.zoneScale;
+  const slot = (r: SlotRect): Rect => [bt0[0]! + r[0] * zs, bt0[1]! + r[1] * zs, r[2] * zs, r[3] * zs];
   const tb = l.zones.top_bar;
   const bt = l.zones.buttons;
+  const bt0 = [bt[0], bt[1]];
   const cy = tb[1] + tb[3] / 2;
   const chipW = CHIP[0] * zs;
   const chips: Rect[] = [];
@@ -33,8 +54,10 @@ export function gameRects(l: GameLayout, goals: number): HudRects {
     pause: centered(tb[0] + (ROUND / 2) * zs, cy, ROUND * zs, ROUND * zs),
     sound: centered(tb[0] + tb[2] - (ROUND / 2) * zs, cy, ROUND * zs, ROUND * zs),
     chips,
-    ad: [bt[0], bt[1], BTN[0] * zs, BTN[1] * zs],
-    primary: [bt[0] + bt[2] - BTN[0] * zs, bt[1], BTN[0] * zs, BTN[1] * zs],
+    adHint: slot(slots.ad_hint),
+    adReshake: slot(slots.ad_reshake),
+    primary: slot(slots.primary),
+    primarySolo: slot(slots.primary_solo),
   };
 }
 

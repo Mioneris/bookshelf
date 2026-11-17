@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Flow, initialFlow, isFreshPlayer, isOpen, playLevel, step, type Cmd, type FlowProgress, type FlowState } from '../../src/domain/flow';
+import { Flow, initialFlow, interstitialFor, isFreshPlayer, isOpen, playLevel, step, type Cmd, type FlowProgress, type FlowState } from '../../src/domain/flow';
 
 const prog = (stars: Record<number, number> = {}, count = 15): FlowProgress => ({ stars: (l) => stars[l] ?? 0, levelCount: count, passStar: 1 });
 
@@ -24,7 +24,7 @@ describe('открытие уровней и «Играть»', () => {
     expect(isOpen(16, p)).toBe(false);
     expect(isOpen(0, p)).toBe(false);
   });
-  it('«Играть» — первый непройденный открытый; пройдено всё — уровень 1 (TODO gate)', () => {
+  it('«Играть» — первый непройденный открытый; пройдено всё — уровень 1 (решено)', () => {
     expect(playLevel(prog())).toBe(1);
     expect(playLevel(prog({ 1: 2, 2: 1 }))).toBe(3);
     const all: Record<number, number> = {};
@@ -120,5 +120,31 @@ describe('поток экранов', () => {
     expect(f.state.screen).toBe('loading');
     expect(f.send({ t: 'loaded' })).toEqual([{ k: 'startLevel', level: 1 }]);
     expect(f.send({ t: 'loaded' })).toEqual([]);
+  });
+});
+
+describe('места interstitial', () => {
+  const p = prog({ 1: 2 });
+  const at = (patch: Partial<FlowState>): FlowState => ({ ...initialFlow(), ...patch });
+  it('результат: «Дальше», «Ещё раз» и «В меню» — ad_result', () => {
+    const r = at({ screen: 'result', level: 1 });
+    expect(interstitialFor(r, { t: 'next' }, p)).toBe('ad_result');
+    expect(interstitialFor(r, { t: 'again' }, p)).toBe('ad_result');
+    expect(interstitialFor(r, { t: 'toMenu' }, p)).toBe('ad_result');
+  });
+  it('«Дальше» без пройденного уровня ничего не меняет — рекламы нет', () => {
+    expect(interstitialFor(at({ screen: 'result', level: 2 }), { t: 'next' }, p)).toBeNull();
+  });
+  it('подтверждение выхода в меню из паузы — ad_pause_menu; «Заново» и «Назад» — нет', () => {
+    expect(interstitialFor(at({ screen: 'game', overlay: 'confirm_menu' }), { t: 'confirm' }, p)).toBe('ad_pause_menu');
+    expect(interstitialFor(at({ screen: 'game', overlay: 'confirm_restart' }), { t: 'confirm' }, p)).toBeNull();
+    expect(interstitialFor(at({ screen: 'game', overlay: 'confirm_menu' }), { t: 'back' }, p)).toBeNull();
+  });
+  it('во время игры, паузы, меню и «Все пройдены» рекламы нет', () => {
+    for (const s of [at({ screen: 'game' }), at({ screen: 'game', overlay: 'pause' }), at({ screen: 'menu' }), at({ screen: 'collection' }), at({ screen: 'allDone' })]) {
+      for (const c of [{ t: 'pause' }, { t: 'resume' }, { t: 'restart' }, { t: 'toMenuFromPause' }, { t: 'play' }, { t: 'toMenu' }, { t: 'collection' }, { t: 'finished', level: 1, stars: 2 }] as Cmd[]) {
+        expect(interstitialFor(s, c, p), `${s.screen}/${s.overlay}/${c.t}`).toBeNull();
+      }
+    }
   });
 });

@@ -2,6 +2,7 @@ import { Group, Matrix4 } from 'three';
 import { config } from '../data/config';
 import { style } from '../data/style';
 import { Match } from '../domain/match';
+import { rewardButtons } from '../domain/rewardButtons';
 import { evalLevel } from '../domain/score';
 import { skin } from '../domain/skin';
 import { t } from '../i18n/strings';
@@ -10,7 +11,9 @@ import type { Rect } from '../layout/layout';
 import type { AnalyticsPort, PlatformPort } from '../platform/ports';
 import type { InputGuard } from '../platform/inputGuard';
 import type { PauseGate } from '../platform/pauseGate';
-import type { RewardGate } from '../platform/rewardGate';
+import type { AdsPort } from '../platform/ports';
+import { splitRewardLabel } from '../layout/hud';
+import { requestReward } from './rewards';
 import { DEPTH, U } from '../scene/coords';
 import { Fx, Glow } from '../scene/fx';
 import { Hud, type HudGoal, type HudState } from '../scene/hud';
@@ -42,7 +45,7 @@ export interface PlayEvents {
 export interface PlayDeps {
   analytics: AnalyticsPort;
   platform: PlatformPort;
-  rewards: RewardGate;
+  ads: AdsPort;
   guard: InputGuard;
   pause: PauseGate;
   now: () => number;
@@ -57,7 +60,7 @@ export interface LevelStat {
   lastMoves: number;
 }
 
-type Btn = 'primary' | 'ad' | 'pause' | 'sound' | 'next' | 'again';
+type Btn = 'primary' | 'adHint' | 'adReshake' | 'pause' | 'sound' | 'next' | 'again';
 
 /** Обучение ур. 1 (spec «Обучение через игру»). TODO(gate): длительность руки в данных нет — безопасное значение, таблица в отчёте. */
 export const TUTORIAL_HAND_MS = 1800;
@@ -100,6 +103,8 @@ export class Play {
   private highlight = new Set<string>();
   private resultShown = 0;
   private adBusy = false;
+  /** какие награды сейчас нарисованы (места фиксированы, нажимаются только нарисованные) */
+  private rewardsShown = { hint: false, reshake: false };
   private frameMs = 16;
   private clockMs = 0;
   private lastOrient = '';
@@ -270,13 +275,13 @@ export class Play {
     for (const row of m.shelf) for (const it of row) this.game.items?.hop(it.id, F.wave_delay_ms + F.wave_step_ms * i++);
   }
 
+  /** Награда за рекламу: показ через AdFlow; выдаётся только после rewarded и когда сцена снова активна. */
   private async askReward(kind: 'hint' | 'reshake'): Promise<void> {
     if (this.adBusy) return;
     this.adBusy = true;
     try {
-      // TODO(gate): Ф2д — здесь AdsPort.showRewarded; в Ф2в награда выдаётся сразу (RewardGate-фейк)
-      const ok = await this.deps.rewards.request(kind);
-      if (!ok) return;
+      const ok = await requestReward(this.deps, kind);
+      if (!ok || this.blocked) return;
       if (kind === 'hint') this.showHints(this.match.hint());
       else if (this.match.reshake(newSeed())) {
         this.clearHints();
@@ -362,7 +367,7 @@ export class Play {
     this.handModel.matrix.copy(st.layerMatrix([x, y], HAND_DEPTH + 4, (l.zoneScale * 44) / 20));
     this.handModel.matrixWorldNeedsUpdate = true;
   }
-  /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. TODO(gate): spec — «все 6 книг подсвечиваются по порядку»; здесь по одной, следующая — после постановки предыдущей. */
+  /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. Решено Ильясом 17.11.2026: подсветка по одному по порядку, следующая — после постановки предыдущей. */
   private updateTutorial(): void {
     const m = this.match;
     if (!this.tutorial || this.frozen) return;
@@ -431,19 +436,20 @@ export class Play {
     const ready = m.phase === 'ready';
     const sorting = m.phase === 'sorting';
     const done = sorting && m.canDone();
-    let ad: HudState['ad'] = null;
-    // в dev и measure кнопка видна всегда (награда — фейк); в обычной сборке — только если платформа поддерживает rewarded
-    if ((__MEASURE__ || this.deps.platform.isRewardedSupported) && m.phase !== 'finished') {
-      if (!m.hintUsed) ad = { label: t('ui.ad_hint'), active: sorting && m.hand === null };
-      else if (!m.reshakeUsed) ad = { label: t('ui.ad_reshake'), active: sorting && m.hand === null };
-    }
+    // три кнопки в ряд (R-17): места фиксированы, взятая награда исчезает; без поддержки rewarded обеих нет
+    const rb = rewardButtons({ supported: this.deps.ads.isRewardedSupported, phase: m.phase, handHeld: m.hand !== null, hintUsed: m.hintUsed, reshakeUsed: m.reshakeUsed });
+    const rewards: HudState['rewards'] = {
+      hint: rb.hint && { lines: splitRewardLabel(t('ui.ad_hint')), active: rb.hint.active },
+      reshake: rb.reshake && { lines: splitRewardLabel(t('ui.ad_reshake')), active: rb.reshake.active },
+    };
+    this.rewardsShown = { hint: !!rewards.hint, reshake: !!rewards.reshake };
     const showResult = this.finaleMs >= style.motion.finale.stars_from_ms;
     return {
       goals: this.goalsView(),
       primary: ready ? 'shake' : 'done',
       primaryActive: ready || done,
       primaryPulse: ready || (done && m.hand === null),
-      ad,
+      rewards,
       banner: this.clockMs < this.bannerUntil ? t('ui.almost') : null,
       muted: this.deps.isMuted(),
       labels: { shake: t('ui.shake'), done: t('ui.done') },
@@ -471,7 +477,8 @@ export class Play {
       : [
           { id: 'pause', r: h.pause },
           { id: 'sound', r: h.sound },
-          { id: 'ad', r: h.ad },
+          ...(this.rewardsShown.hint ? [{ id: 'adHint' as const, r: h.adHint }] : []),
+          ...(this.rewardsShown.reshake ? [{ id: 'adReshake' as const, r: h.adReshake }] : []),
           { id: 'primary', r: h.primary },
         ];
     const css = separate(list.map((b) => hitRectCss(b.r, l.k, min)));
@@ -524,14 +531,17 @@ export class Play {
 
   private press(b: Btn): void {
     const m = this.match;
-    if (b !== 'sound') this.deps.events.cue('ui_click');
+    const reward = b === 'adHint' ? this.hudState().rewards.hint : b === 'adReshake' ? this.hudState().rewards.reshake : null;
+    const dead = (b === 'adHint' || b === 'adReshake') && !reward?.active;
+    if (b !== 'sound' && !dead) this.deps.events.cue('ui_click');
     if (b === 'primary') {
       if (m.phase === 'ready') {
         void this.motion.requestFromGesture();
         this.shake();
       } else if (m.phase === 'sorting') this.finish();
-    } else if (b === 'ad' && m.phase === 'sorting' && m.hand === null && this.hudState().ad?.active) {
-      void this.askReward(m.hintUsed ? 'reshake' : 'hint');
+    } else if ((b === 'adHint' || b === 'adReshake') && m.phase === 'sorting' && m.hand === null) {
+      const which = b === 'adHint' ? 'hint' : 'reshake';
+      if (this.hudState().rewards[which]?.active) void this.askReward(which);
     } else if (b === 'next') this.deps.events.next();
     else if (b === 'again') this.deps.events.again();
     else if (b === 'pause') this.deps.events.pause();

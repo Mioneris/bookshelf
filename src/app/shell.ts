@@ -1,6 +1,6 @@
 import { config } from '../data/config';
 import { style } from '../data/style';
-import { Flow, isOpen, playLevel, type Cmd, type Effect, type FlowProgress } from '../domain/flow';
+import { Flow, interstitialFor, isOpen, playLevel, type Cmd, type Effect, type FlowProgress } from '../domain/flow';
 import { collectionComplete, editionIds, rareChance, rollRare } from '../domain/rare';
 import { bannerFor } from '../domain/tutorial';
 import { getLang, setLang, t, type Lang } from '../i18n/strings';
@@ -8,11 +8,11 @@ import { hitRectCss, separate } from '../layout/hud';
 import type { GameLayout, Rect } from '../layout/layout';
 import { allDoneView, collectionView, confirmView, frameOf, loadingView, menuView, pauseView, resultExtrasView, zoomView, type ShelfFamily } from '../layout/screens';
 import { emptyView, type View } from '../layout/view';
-import type { AnalyticsPort, PlatformPort } from '../platform/ports';
+import type { AdsPort, AnalyticsPort, PlatformPort } from '../platform/ports';
+import { requestReward } from './rewards';
 import type { InputGuard } from '../platform/inputGuard';
 import type { PauseGate } from '../platform/pauseGate';
 import type { Profile } from '../platform/profile';
-import type { RewardGate } from '../platform/rewardGate';
 import type { VolumeController } from '../platform/volume';
 import { UiKit } from '../scene/ui';
 import { DEPTH } from '../scene/coords';
@@ -34,7 +34,7 @@ export interface ShellDeps {
   platform: PlatformPort;
   analytics: AnalyticsPort;
   volume: VolumeController;
-  rewards: RewardGate;
+  ads: AdsPort;
   guard: InputGuard;
   pause: PauseGate;
   now: () => number;
@@ -57,6 +57,8 @@ export class Shell {
   private stageKey = '';
   private pending: string | null = null;
   private rewardBusy = false;
+  /** interstitial в ходе: ввод закрыт, команда выполнится после показа */
+  private interstitialBusy = false;
   private readonly progress: FlowProgress;
 
   constructor(private readonly d: ShellDeps) {
@@ -101,6 +103,20 @@ export class Shell {
 
   // ---------- команды ----------
   private send(cmd: Cmd): void {
+    if (this.interstitialBusy) return;
+    const ad = interstitialFor(this.flow.state, cmd, this.progress);
+    if (ad) {
+      this.interstitialBusy = true;
+      void this.d.ads.showInterstitial(ad).finally(() => {
+        this.interstitialBusy = false;
+        this.sendNow(cmd);
+      });
+      return;
+    }
+    this.sendNow(cmd);
+  }
+
+  private sendNow(cmd: Cmd): void {
     const before = this.flow.state;
     const fx = this.flow.send(cmd);
     this.sync();
@@ -172,8 +188,7 @@ export class Shell {
     if (this.rewardBusy) return;
     this.rewardBusy = true;
     try {
-      // TODO(gate): Ф2д — здесь настоящий rewarded через AdFlow; сейчас RewardGate-фейк «всегда выдаёт»
-      if (await this.d.rewards.request('double_chance')) this.roll(true);
+      if (await requestReward(this.d, 'double_chance')) this.roll(true);
     } finally {
       this.rewardBusy = false;
     }
@@ -205,6 +220,7 @@ export class Shell {
   }
 
   private tap(id: string): void {
+    if (this.interstitialBusy) return;
     const s = this.flow.state;
     if (id === 'sound') return this.toggleSound();
     this.d.sfx.play('ui_click');
@@ -215,7 +231,7 @@ export class Shell {
       case 'menu':
         if (this.langOpen) {
           this.langOpen = false;
-          // TODO(gate): язык меню действует до перезагрузки и в сейв не пишется — писать ли, решает Ильяс (вопрос в отчёте Ф2г)
+          // решено Ильясом 17.11.2026: язык действует до перезагрузки и в сейв не пишется (язык — только platform.language)
           if (id.startsWith('lang:')) setLang(id.slice(5) as Lang);
           return;
         }

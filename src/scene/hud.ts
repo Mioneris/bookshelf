@@ -2,6 +2,7 @@ import { Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, type Material, 
 import { style } from '../data/style';
 import type { GameLayout, LayoutData, Rect } from '../layout/layout';
 import { gameRects, resultRects } from '../layout/hud';
+import type { Rect as LRect } from '../layout/layout';
 import { DEPTH, PX } from './coords';
 import type { Stage } from './stage';
 
@@ -26,13 +27,18 @@ export interface ResultView {
   goals: HudGoal[];
 }
 
+export interface RewardBtn {
+  lines: [string, string];
+  active: boolean;
+}
+
 export interface HudState {
   goals: HudGoal[];
   primary: 'shake' | 'done';
   primaryActive: boolean;
   primaryPulse: boolean;
-  /** кнопка «Реклама: …»: подпись или null — скрыта */
-  ad: { label: string; active: boolean } | null;
+  /** кнопки наград (R-17): строки подписи (слово «Реклама» и действие) или null — награда взята или недоступна, место пустое */
+  rewards: { hint: RewardBtn | null; reshake: RewardBtn | null };
   banner: string | null;
   /** звук игрока выключен: на кнопке icon_mute */
   muted: boolean;
@@ -50,6 +56,7 @@ const STAR = style.ui.star as string;
 const STAR_EMPTY = style.ui.star_empty as string;
 const SURFACE_DIM = style.ui.surface_dim as string;
 const DISABLED_ALPHA = style.ui.disabled_alpha as number;
+const BTN_LABEL = style.geometry.layouts.buttons.label;
 
 interface Piece {
   group: Group;
@@ -72,6 +79,9 @@ export class Hud {
   private layout!: GameLayout;
   private rects!: ReturnType<typeof gameRects>;
   private res!: ReturnType<typeof resultRects>;
+  /** ширина слова строки 1 в логических px при zoneScale = 1 (замер холстом) */
+  private readonly wordW = { hint: 0, reshake: 0 };
+  private readonly measureCtx = document.createElement('canvas').getContext('2d')!;
   private lastKey = '';
   private lastResKey = '';
   private timeMs = 0;
@@ -129,12 +139,20 @@ export class Hud {
         add(`icon_goal_${id}`, () => this.iconRect(this.rects.chips[i] ?? this.rects.chips[0]!), U_FACE + ICON_THICK, () => on() && this.state.goals[i]?.id === id);
       }
     }
-    const adOn = (): boolean => gameOn() && !!this.state.ad;
-    add('ui_button_surface_156', () => this.rects.ad, U_FACE, () => adOn() && this.state.ad!.active);
-    add('ui_button_surface_156', () => this.rects.ad, U_FACE, () => adOn() && !this.state.ad!.active, { alpha: DISABLED_ALPHA });
-    add('icon_ad', () => this.btnIcon(this.rects.ad, true), U_FACE + ICON_THICK, adOn);
-    add('ui_button_accent_156', () => this.rects.primary, U_FACE, () => gameOn() && this.state.primaryActive, { scale: pulse });
-    add('ui_button_surface_156', () => this.rects.primary, U_FACE, () => gameOn() && !this.state.primaryActive, { alpha: DISABLED_ALPHA });
+    const M = style.geometry.layouts.buttons.models;
+    for (const which of ['hint', 'reshake'] as const) {
+      const rect = (): LRect => (which === 'hint' ? this.rects.adHint : this.rects.adReshake);
+      const btn = (): RewardBtn | null => this.state.rewards[which];
+      add(M.reward, rect, U_FACE, () => gameOn() && !!btn() && btn()!.active);
+      add(M.reward, rect, U_FACE, () => gameOn() && !!btn() && !btn()!.active, { alpha: DISABLED_ALPHA });
+      add('icon_ad', () => this.rewardIcon(which), U_FACE + ICON_THICK, () => gameOn() && !!btn() && btn()!.active);
+      add('icon_ad', () => this.rewardIcon(which), U_FACE + ICON_THICK, () => gameOn() && !!btn() && !btn()!.active, { alpha: DISABLED_ALPHA });
+    }
+    const solo = (): boolean => !this.state.rewards.hint && !this.state.rewards.reshake;
+    add(M.primary_on, () => this.rects.primary, U_FACE, () => gameOn() && !solo() && this.state.primaryActive, { scale: pulse });
+    add(M.primary_off, () => this.rects.primary, U_FACE, () => gameOn() && !solo() && !this.state.primaryActive, { alpha: DISABLED_ALPHA });
+    add(M.solo_on, () => this.rects.primarySolo, U_FACE, () => gameOn() && solo() && this.state.primaryActive, { scale: pulse });
+    add(M.solo_off, () => this.rects.primarySolo, U_FACE, () => gameOn() && solo() && !this.state.primaryActive, { alpha: DISABLED_ALPHA });
 
     // результат
     const resOn = (): boolean => !!this.state.result;
@@ -187,9 +205,15 @@ export class Hud {
     const s = 20 * this.layout.zoneScale;
     return [r[0] + 6 * this.layout.zoneScale, r[1] + (r[3] - s) / 2, s, s];
   }
-  private btnIcon(r: Rect, left: boolean): Rect {
-    const s = 16 * this.layout.zoneScale;
-    return [left ? r[0] + 12 * this.layout.zoneScale : r[0] + r[2] - 12 * this.layout.zoneScale - s, r[1] + (r[3] - s) / 2, s, s];
+  /** Значок рекламы 12 px: строка 1 (значок, промежуток, слово) стоит вместе по центру кнопки (geometry.layouts.buttons.label). */
+  private rewardIcon(which: 'hint' | 'reshake'): Rect {
+    const r = which === 'hint' ? this.rects.adHint : this.rects.adReshake;
+    const zs = this.layout.zoneScale;
+    const L = BTN_LABEL;
+    const total = L.icon_px + L.gap_px + this.wordW[which];
+    const x = r[0] + r[2] / 2 - (total * zs) / 2;
+    const sz = L.icon_px * zs;
+    return [x, r[1] + L.line_y[0]! * zs - sz / 2, sz, sz];
   }
   private starPop(i: number): number {
     const r = this.state.result!;
@@ -199,15 +223,18 @@ export class Hud {
   }
 
   /** Прямоугольники нарисованных элементов (логические px) — для ввода. */
-  hitRects(): { pause: Rect; sound: Rect; ad: Rect; primary: Rect; next: Rect; again: Rect } {
-    return { pause: this.rects.pause, sound: this.rects.sound, ad: this.rects.ad, primary: this.rects.primary, next: this.res.next, again: this.res.again };
+  hitRects(): { pause: Rect; sound: Rect; adHint: Rect; adReshake: Rect; primary: Rect; next: Rect; again: Rect } {
+    const solo = !this.state.rewards.hint && !this.state.rewards.reshake;
+    return { pause: this.rects.pause, sound: this.rects.sound, adHint: this.rects.adHint, adReshake: this.rects.adReshake, primary: solo ? this.rects.primarySolo : this.rects.primary, next: this.res.next, again: this.res.again };
   }
 
   update(layout: GameLayout, state: HudState, dtMs: number): void {
     this.layout = layout;
     this.state = state;
     this.timeMs += dtMs;
-    this.rects = gameRects(layout, Math.max(1, state.goals.length));
+    this.rects = gameRects(this.data, layout, Math.max(1, state.goals.length));
+    this.measureCtx.font = `${BTN_LABEL.weights[0]} ${BTN_LABEL.font.line1}px Rubik, sans-serif`;
+    for (const w of ['hint', 'reshake'] as const) this.wordW[w] = state.rewards[w] ? this.measureCtx.measureText(state.rewards[w]!.lines[0]).width : 0;
     this.res = resultRects(this.data, layout, Math.max(1, state.result?.goals.length ?? 1));
     const zs = layout.zoneScale;
     for (const p of this.pieces) {
@@ -303,26 +330,35 @@ export class Hud {
     const s = this.state;
     const l = this.layout;
     const pulseStep = s.primaryPulse ? Math.round((1 + Math.sin(this.timeMs / 220)) * 3) : 0;
-    const key = JSON.stringify([l.window, l.k, l.zoneScale, this.stage.dpr, s.goals.map((g) => [g.id, Math.round(g.score * 100), g.highlight]), s.primary, s.primaryActive, s.labels, s.ad, s.banner, !!s.result, pulseStep]);
+    const key = JSON.stringify([l.window, l.k, l.zoneScale, this.stage.dpr, s.goals.map((g) => [g.id, Math.round(g.score * 100), g.highlight]), s.primary, s.primaryActive, s.labels, s.rewards, s.banner, !!s.result, pulseStep]);
     if (key === this.lastKey) return;
     this.lastKey = key;
     const ctx = this.fit(this.textCanvas, this.textTex, l);
     const zs = l.zoneScale;
     if (!s.result) {
       s.goals.forEach((g, i) => this.chipContent(ctx, this.rects.chips[i]!, g, zs, false));
-      const pr = this.rects.primary;
+      const pr = !s.rewards.hint && !s.rewards.reshake ? this.rects.primarySolo : this.rects.primary;
       const pulse = s.primaryPulse ? 1 + 0.03 * (1 + Math.sin(this.timeMs / 220)) : 1;
       ctx.textAlign = 'center';
       ctx.font = `700 ${15 * zs * pulse}px Rubik, sans-serif`;
       ctx.fillStyle = s.primaryActive ? (style.ui.on_accent as string) : INK;
       ctx.fillText(s.primary === 'shake' ? s.labels.shake : s.labels.done, pr[0] + pr[2] / 2, pr[1] + pr[3] / 2);
-      if (s.ad) {
-        const a = this.rects.ad;
-        ctx.font = `700 ${12 * zs}px Rubik, sans-serif`;
-        ctx.globalAlpha = s.ad.active ? 1 : DISABLED_ALPHA;
+      // кнопки наград: две строки — значок и слово («Реклама») вместе по центру, ниже действие
+      for (const which of ['hint', 'reshake'] as const) {
+        const b = s.rewards[which];
+        if (!b) continue;
+        const a = which === 'hint' ? this.rects.adHint : this.rects.adReshake;
+        const L = BTN_LABEL;
+        const cx = a[0] + a[2] / 2;
+        const total = L.icon_px + L.gap_px + this.wordW[which];
+        ctx.globalAlpha = b.active ? 1 : DISABLED_ALPHA;
         ctx.fillStyle = INK;
         ctx.textAlign = 'left';
-        ctx.fillText(s.ad.label, a[0] + 34 * zs, a[1] + a[3] / 2);
+        ctx.font = `${L.weights[0]} ${L.font.line1 * zs}px Rubik, sans-serif`;
+        ctx.fillText(b.lines[0], cx - (total * zs) / 2 + (L.icon_px + L.gap_px) * zs, a[1] + L.line_y[0]! * zs);
+        ctx.textAlign = 'center';
+        ctx.font = `${L.weights[1]} ${L.font.line2 * zs}px Rubik, sans-serif`;
+        ctx.fillText(b.lines[1], cx, a[1] + L.line_y[1]! * zs);
         ctx.globalAlpha = 1;
       }
       if (s.banner) {

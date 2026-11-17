@@ -9,6 +9,8 @@ export interface GameZones {
   tray: Rect;
   buttons: Rect;
   lamp_pivot_x: number;
+  /** R-17: слоты трёх кнопок внутри зоны buttons, от её левого верхнего угла */
+  slots: { ad_hint: Rect; ad_reshake: Rect; primary: Rect; primary_solo: Rect };
 }
 export interface LayoutOrient {
   ref: [number, number];
@@ -32,6 +34,10 @@ export interface Geometry {
     safe: { min_margin_px: number };
     lamp: { gap_to_shelf_px: number; cord_min_px: number; cord_max_px: number };
     transition_ms: number;
+    buttons: {
+      models: { reward: string; primary_on: string; primary_off: string; solo_on: string; solo_off: string };
+      label: { icon_px: number; gap_px: number; font: { line1: number; line2: number }; weights: [number, number]; line_y: [number, number]; text: Record<string, Record<string, [string, string]>> };
+    };
     portrait: LayoutOrient;
     landscape: LayoutOrient & { extra_w: { gap_max: number } & Record<string, number> };
   };
