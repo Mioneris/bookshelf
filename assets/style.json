@@ -1,6 +1,6 @@
 {
-  "version": 9,
-  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material. v8 (16.11.2026, R-14): плоские SVG интерфейса (14) и редких (13) перенесены в assets/archive/ui/ и assets/archive/rare/ (игра их не читает, pack не берёт); в render3d.budgets записано принятое исключение по треугольникам редких: rare_tris 402, rare_silhouette_tris 218. v9 (16.11.2026, R-16): render3d.shadow — type PCFShadowMap и radius 1,5 (под three 0.187, демо Ильяса принималось на 0.180.0); render3d.budgets.item_tris_exceptions {item_headphones: 760}; в models/catalog.json у деталей стеллажа shelf_* — size_u и bounds_u (замер GLB).",
+  "version": 10,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material. v8 (16.11.2026, R-14): плоские SVG интерфейса (14) и редких (13) перенесены в assets/archive/ui/ и assets/archive/rare/ (игра их не читает, pack не берёт); в render3d.budgets записано принятое исключение по треугольникам редких: rare_tris 402, rare_silhouette_tris 218. v9 (16.11.2026, R-16): render3d.shadow — type PCFShadowMap и radius 1,5 (под three 0.187, демо Ильяса принималось на 0.180.0); render3d.budgets.item_tris_exceptions {item_headphones: 760}; в models/catalog.json у деталей стеллажа shelf_* — size_u и bounds_u (замер GLB). v10 (17.11.2026, R-17): две кнопки награды на экране игры («Реклама: подсказка», «Реклама: ещё встряска») — три кнопки в ряд в обеих раскладках; геометрия — geometry.layouts.<ориентация>.game.slots, подпись — geometry.layouts.buttons; три новые модели в ui.glb (ui_button_surface_104, ui_button_surface_112, ui_button_accent_112; ui.glb 53 модели).",
   "geometry": {
     "ref_screen": {
       "portrait": [
@@ -103,7 +103,34 @@
             336,
             44
           ],
-          "lamp_pivot_x": 179.5
+          "lamp_pivot_x": 179.5,
+          "slots": {
+            "note": "прямоугольники [x, y, w, h] внутри зоны buttons, от её левого верхнего угла, px опорного экрана; зона buttons не менялась",
+            "ad_hint": [
+              0,
+              0,
+              104,
+              44
+            ],
+            "ad_reshake": [
+              112,
+              0,
+              104,
+              44
+            ],
+            "primary": [
+              224,
+              0,
+              112,
+              44
+            ],
+            "primary_solo": [
+              90,
+              0,
+              156,
+              44
+            ]
+          }
         },
         "menu": {
           "grid": {
@@ -310,7 +337,34 @@
             336,
             44
           ],
-          "lamp_pivot_x": 181.5
+          "lamp_pivot_x": 181.5,
+          "slots": {
+            "note": "прямоугольники [x, y, w, h] внутри зоны buttons, от её левого верхнего угла, px опорного экрана; зона buttons не менялась",
+            "ad_hint": [
+              0,
+              0,
+              104,
+              44
+            ],
+            "ad_reshake": [
+              112,
+              0,
+              104,
+              44
+            ],
+            "primary": [
+              224,
+              0,
+              112,
+              44
+            ],
+            "primary_solo": [
+              90,
+              0,
+              156,
+              44
+            ]
+          }
         },
         "menu": {
           "grid": {
@@ -481,7 +535,54 @@
         "h": 34
       },
       "buttons": {
-        "note": "одинаково в обеих раскладках: слева «Реклама: …», справа «Встряхнуть» / «Готово», обе 156×44"
+        "note": "R-17 (v10), одинаково в обеих раскладках: слева две кнопки награды 104×44 — «Реклама: подсказка» и «Реклама: ещё встряска», справа «Встряхнуть» / «Готово» 112×44; промежуток 8. Слоты — geometry.layouts.<ориентация>.game.slots. Места слотов фиксированы: взятая награда исчезает, соседи не двигаются. Подсказка активна после встряски, пока книги нет в руке и подсказка не взята; «ещё встряска» — после встряски до «Готово», раз за попытку; неактивная — модель surface с прозрачностью ui.disabled_alpha, подпись с той же прозрачностью. Если награды недоступны (платформа не поддерживает или обе взяты), «Встряхнуть» / «Готово» стоит по центру в слоте primary_solo, 156×44.",
+        "models": {
+          "reward": "ui_button_surface_104",
+          "primary_on": "ui_button_accent_112",
+          "primary_off": "ui_button_surface_112",
+          "solo_on": "ui_button_accent_156",
+          "solo_off": "ui_button_surface_156"
+        },
+        "label": {
+          "style": "two_line",
+          "note": "подпись награды — две строки: слева значок ad 12 px, рядом слово «Реклама» / «Ad» (строка 1), под ним центром «подсказка» / «ещё встряска» / «hint» / «reshake» (строка 2); значок и слово строки 1 стоят вместе по центру кнопки; line_y — середина строки от верха кнопки",
+          "icon_px": 12,
+          "gap_px": 3,
+          "font": {
+            "line1": 11,
+            "line2": 12
+          },
+          "weights": [
+            600,
+            700
+          ],
+          "line_y": [
+            14.5,
+            29.5
+          ],
+          "text": {
+            "ru": {
+              "ad_hint": [
+                "Реклама",
+                "подсказка"
+              ],
+              "ad_reshake": [
+                "Реклама",
+                "ещё встряска"
+              ]
+            },
+            "en": {
+              "ad_hint": [
+                "Ad",
+                "hint"
+              ],
+              "ad_reshake": [
+                "Ad",
+                "reshake"
+              ]
+            }
+          }
+        }
       },
       "tutorial": {
         "note": "рука — модель icon_hand (hand_px), линия «куда встанет книга» — модель ui_insert_line у фасада яруса; считаются по текущей раскладке: от тела книги в лотке к месту на ярусе; в ландшафте путь идёт справа налево. Пунктир пути, если нужен, рисует игра.",
@@ -928,7 +1029,8 @@
           "188": "ui_button_accent_188",
           "264": "ui_button_accent_264",
           "196": "ui_button_accent_196",
-          "156x36": "ui_button_accent_156x36"
+          "156x36": "ui_button_accent_156x36",
+          "112": "ui_button_accent_112"
         },
         "dim": {
           "188": "ui_button_dim_188",
@@ -937,10 +1039,12 @@
         },
         "surface": {
           "156": "ui_button_surface_156",
-          "126": "ui_button_surface_126"
+          "126": "ui_button_surface_126",
+          "104": "ui_button_surface_104",
+          "112": "ui_button_surface_112"
         }
       },
-      "button_note": "accent — главная; dim — вторичная на панели (ui.surface_dim); surface — на стене (ui.surface). Неактивная — модель surface с клоном материала: transparent, opacity = ui.disabled_alpha.",
+      "button_note": "accent — главная; dim — вторичная на панели (ui.surface_dim); surface — на стене (ui.surface). Неактивная — модель surface с клоном материала: transparent, opacity = ui.disabled_alpha. R-17 (v10): ширины 104 (награда, surface) и 112 (главная на экране игры: accent, неактивная — surface) — новые модели.",
       "panel": {
         "pause": "ui_panel_pause",
         "consent": "ui_panel_pause",

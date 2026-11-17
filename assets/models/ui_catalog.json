@@ -1,5 +1,5 @@
 {
- "note": "Модели assets/models/ui.glb (R-13; генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: ui13.py). Размеры в u; tris — треугольники. Интерфейс и иконки: начало — центр лицевой грани, тело уходит назад на thick_u; иконки — в рамке 20 px (w_u × h_u), игра масштабирует.",
+ "note": "Модели assets/models/ui.glb (R-13; генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: ui13.py). Размеры в u; tris — треугольники. Интерфейс и иконки: начало — центр лицевой грани, тело уходит назад на thick_u; иконки — в рамке 20 px (w_u × h_u), игра масштабирует. R-17 (17.11.2026): добавлены ui_button_surface_104, ui_button_surface_112, ui_button_accent_112 (генератор — ad_buttons.py); всего 53.",
  "models": {
   "rare_wood_1": {
    "tris": 402,
@@ -362,6 +362,27 @@
    "w_u": 22.86,
    "h_u": 22.86,
    "thick_u": 1.8
+  },
+  "ui_button_surface_104": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 118.86,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_surface_112": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 128.0,
+   "h_u": 50.29,
+   "thick_u": 14.0
+  },
+  "ui_button_accent_112": {
+   "tris": 188,
+   "kind": "ui",
+   "w_u": 128.0,
+   "h_u": 50.29,
+   "thick_u": 14.0
   }
  }
 }
