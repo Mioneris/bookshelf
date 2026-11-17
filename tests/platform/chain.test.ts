@@ -9,6 +9,7 @@ import { initPlaygama, safeServices } from '../../src/services/playgama/init';
 import { normalizeLanguage } from '../../src/services/playgama/adapter';
 import { FakeBridge } from './fakeBridge';
 import { boot } from './harness';
+import { interstitialFor, type Cmd, type FlowState } from '../../src/domain/flow';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -401,5 +402,67 @@ describe('AdFlow на фейковых портах', () => {
     p.gameReady();
     p.gameReady();
     expect(p.messages).toEqual(['game_ready']);
+  });
+});
+
+describe('цепочка «реклама → пауза → звук → сейв» на экранах', () => {
+  const prog = { stars: (l: number) => (l === 1 ? 2 : 0), levelCount: 15, passStar: 1 };
+  const result = { screen: 'result', overlay: 'none', level: 1, zoom: null } as const;
+  const show = async (h: ReturnType<typeof boot>, cmd: Cmd, state: FlowState): Promise<string> => {
+    const place = interstitialFor(state, cmd, prog);
+    if (!place) return 'none';
+    const p = h.ads.showInterstitial(place);
+    await flush();
+    if (h.bridge.shown.length === 0) return await p; // пропущен (первый результат сессии)
+    h.bridge.openAd('interstitial');
+    expect(h.pause.paused).toBe(true);
+    expect(h.volume.silent).toBe(true);
+    h.bridge.closeAd('interstitial');
+    return await p;
+  };
+
+  it('первый результат сессии без рекламы, второй — ad_result; «Дальше», «Ещё раз» и «В меню» считаются одинаково', async () => {
+    const h = boot(new FakeBridge(), { skipFirst: true });
+    expect(await show(h, { t: 'next' }, result)).toBe('skipped');
+    expect(h.bridge.shown).toEqual([]);
+    expect(await show(h, { t: 'again' }, result)).toBe('closed');
+    expect(await show(h, { t: 'toMenu' }, result)).toBe('closed');
+    expect(h.bridge.shown).toEqual(['interstitial:ad_result', 'interstitial:ad_result']);
+  });
+
+  it('выход из паузы в меню — ad_pause_menu, даже на первом показе сессии', async () => {
+    const h = boot(new FakeBridge(), { skipFirst: true });
+    const pause: FlowState = { screen: 'game', overlay: 'confirm_menu', level: 3, zoom: null };
+    expect(await show(h, { t: 'confirm' }, pause)).toBe('closed');
+    expect(h.bridge.shown).toEqual(['interstitial:ad_pause_menu']);
+  });
+
+  it('после interstitial: сейв до показа и один после закрытия, паузы и тишины нет, тапы гасятся 300 мс', async () => {
+    const h = boot();
+    h.saves.update(recordResult(newSave(), 1, 2));
+    expect(await show(h, { t: 'next' }, result)).toBe('closed');
+    await flush();
+    expect(h.bridge.storageSets).toHaveLength(1);
+    expect(h.pause.paused).toBe(false);
+    expect(h.volume.silent).toBe(false);
+    expect(h.guard.blocked(Date.now())).toBe(true);
+    await vi.advanceTimersByTimeAsync(310);
+    expect(h.guard.blocked(Date.now())).toBe(false);
+  });
+
+  it('rewarded на экране игры: пауза и тишина на показе, награда только в rewarded, самобудка после позднего показа', async () => {
+    const h = boot();
+    const p = h.ads.showRewarded('reshake');
+    await flush();
+    h.bridge.openAd('rewarded');
+    expect(h.pause.paused && h.volume.silent).toBe(true);
+    h.bridge.closeAd('rewarded');
+    await vi.advanceTimersByTimeAsync(1000);
+    h.bridge.rewarded('rewarded');
+    h.bridge.pause(true);
+    h.bridge.audio(false);
+    expect(await p).toMatchObject({ outcome: 'watched', late: true, placement: 'reshake' });
+    await flush();
+    expect(h.pause.paused || h.volume.silent).toBe(false);
   });
 });
