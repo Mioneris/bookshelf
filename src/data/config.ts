@@ -1,5 +1,7 @@
 import configJson from '../../config.json';
 import type { ReleaseRule } from '../physics/tray';
+import type { HeapAudioConfig } from '../audio/heapVoices';
+import type { AudioConfig } from '../audio/engine';
 
 export interface KindCfg {
   cover_ratio: number;
@@ -58,6 +60,7 @@ export interface Config {
   ads: { lateRewardMs: number; skipFirstResultOfSession: boolean };
   save: { autosaveSec: number };
   analytics: { maxEventsPerMin: number };
+  audio: AudioConfig & HeapAudioConfig;
 }
 
 /** Типизированная читалка `config.json`. Числа живут в файле, не в коде. */

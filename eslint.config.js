@@ -59,6 +59,13 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: [noBridge] }],
     },
   },
+  // звук: ни движка рендера и физики, ни Bridge; DOM (Web Audio, <audio>) — здесь можно
+  {
+    files: ['src/audio/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [noEngine, noBridge] }],
+    },
+  },
   {
     files: ['src/services/playgama/**/*.ts'],
     rules: {

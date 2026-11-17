@@ -35,6 +35,8 @@ export interface PlayEvents {
   finished(level: number, stars: number): void;
   /** конец обучения (ур. 1 пройден) */
   tutorialEnd(): void;
+  /** звуковой эффект по событию партии (имя из config.json → audio.sfx) */
+  cue(name: string): void;
 }
 
 export interface PlayDeps {
@@ -208,6 +210,7 @@ export class Play {
   shake(): void {
     const m = this.match;
     if (this.blocked || !m.shake()) return;
+    this.deps.events.cue('shelf_shake');
     this.game.shake(m.orderSeed);
     this.fx.lite = this.game.stage.profileName !== 'full';
     this.fx.shakeBurst(this.game.layout);
@@ -280,6 +283,7 @@ export class Play {
         const lv = config.levels.find((l) => l.id === this.match.level)!;
         const specs = buildSpecs(this.game.lib, this.match.allItems());
         this.game.setItems(specs, neatSlots(this.match.set, lv.tiers, config));
+        this.deps.events.cue('shelf_shake');
         this.game.shake(this.match.orderSeed);
         this.fx.shakeBurst(this.game.layout);
       }
@@ -399,7 +403,10 @@ export class Play {
       this.finaleMs += dt;
       if (this.finaleMs >= F.stars_from_ms) {
         const shown = Math.min(m.stars, Math.floor((this.finaleMs - F.stars_from_ms) / F.stars_step_ms) + 1);
-        if (shown !== this.resultShown) this.lastStarAt = this.finaleMs;
+        if (shown !== this.resultShown) {
+          this.lastStarAt = this.finaleMs;
+          if (shown > this.resultShown) this.deps.events.cue(`star_${Math.min(3, shown)}`);
+        }
         this.resultShown = shown;
       }
     }
@@ -517,6 +524,7 @@ export class Play {
 
   private press(b: Btn): void {
     const m = this.match;
+    if (b !== 'sound') this.deps.events.cue('ui_click');
     if (b === 'primary') {
       if (m.phase === 'ready') {
         void this.motion.requestFromGesture();
@@ -571,6 +579,7 @@ export class Play {
       if (id !== null && m.trayIds.indexOf(id) < 0) id = null;
     }
     if (id === null || !m.grab(id)) return;
+    this.deps.events.cue('book_grab');
     if (this.firstGrabAt === null) this.firstGrabAt = this.deps.now();
     this.clearHints();
     if (!fromShelf) this.game.hideFromTray(id);
@@ -620,6 +629,7 @@ export class Play {
     const res = m.drop(p.tier, p.xu);
     const items = this.game.items!;
     if (res.kind === 'placed') {
+      this.deps.events.cue('book_snap');
       this.moves++;
       items.setFree(id, null);
       const s = m.slots().get(id)!;
@@ -630,6 +640,7 @@ export class Play {
       if (row[res.index - 1]) items.jiggle(row[res.index - 1]!.id, -1);
       if (row[res.index + 1]) items.jiggle(row[res.index + 1]!.id, 1);
     } else if (res.kind === 'rejected') {
+      this.deps.events.cue('book_return');
       // не помещается: возвращается откуда взят за input.reject_ms, ярус мягко подпрыгивает
       if (origin?.kind === 'shelf') {
         items.setFree(id, null);
@@ -640,6 +651,7 @@ export class Play {
         (m.shelf[p.tier ?? s.tier] ?? []).forEach((it, i) => items.jiggle(it.id, i % 2 ? 1 : -1));
       } else this.game.returnToTray(id, this.trayXu(xCss));
     } else {
+      this.deps.events.cue('book_return');
       this.game.returnToTray(id, this.trayXu(xCss));
       this.relayoutShelf();
     }
@@ -650,6 +662,7 @@ export class Play {
     const id = m.hand!;
     const origin = m.handOrigin;
     m.cancel();
+    this.deps.events.cue('book_return');
     const items = this.game.items!;
     if (origin?.kind === 'shelf') {
       items.setFree(id, null);

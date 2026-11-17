@@ -58,6 +58,12 @@ export interface Pose {
   p: [number, number, number];
   q: [number, number, number, number];
 }
+/** Начало контакта тела с телом или стенкой: относительная скорость по нормали контакта, м/с. */
+export interface ContactEvent {
+  /** id тела (у пары тело–тело — первого) */
+  body: number;
+  speedMps: number;
+}
 export interface Stats {
   insuranceCount: number;
   freezeCount: number;
@@ -112,6 +118,12 @@ export class TrayWorld {
   /** тела, созданные в этом шаге: в запросах сцены (BVH) они появятся только после world.step() */
   private spawnedThisStep: { p: [number, number, number]; box: [number, number, number] }[] = [];
   readonly stepSamples: number[] = [];
+  /** Приёмник событий контакта (звук кучи): без него очередь событий не создаётся и шаг ничего не считает. */
+  private contactSink: ((e: ContactEvent) => void) | null = null;
+  private events: RAPIER.EventQueue | null = null;
+  private readonly colliderBody = new Map<number, number>();
+  /** скорости тел до шага: после шага решатель уже погасил скорость удара */
+  private readonly preVel = new Map<number, [number, number, number]>();
 
   constructor(private readonly ph: PhysicsParams, private readonly tr: TrayParams, private readonly surf: Surfaces) {
     this.m = ph.m_per_u;
@@ -175,8 +187,9 @@ export class TrayWorld {
       .setCcdEnabled(this.ph.ccd)
       .setSleeping(sleeping);
     const body = this.world.createRigidBody(desc);
-    this.world.createCollider(
+    const collider = this.world.createCollider(
       RAPIER.ColliderDesc.cuboid((spec.box[0] / 2) * m, (spec.box[1] / 2) * m, (spec.box[2] / 2) * m)
+        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS)
         .setDensity(1)
         .setFriction(this.surf.falling.friction)
         .setRestitution(spec.isItem ? this.surf.falling.restitution_item : this.surf.falling.restitution)
@@ -185,6 +198,7 @@ export class TrayWorld {
         .setCollisionGroups(maskBody),
       body,
     );
+    this.colliderBody.set(collider.handle, spec.id);
     this.bodies.set(spec.id, { body, spec });
     return body;
   }
@@ -293,12 +307,56 @@ export class TrayWorld {
     if (this.active) this.clockMs += this.dt * 1000;
     this.spawnedThisStep.length = 0;
     this.processPending();
-    this.world.step();
+    const sink = this.contactSink;
+    if (sink) this.snapshotVelocities();
+    this.world.step(sink ? this.events! : undefined);
+    if (sink) this.drainContacts(sink);
     this.insurance();
     if (this.active) this.checkSettle();
     const ms = performance.now() - t0;
     this.stats.stepMs = ms;
     if (this.stepSamples.length < 20000) this.stepSamples.push(ms);
+  }
+
+  /** Включить (fn) или выключить (null) события контакта. Тела на динамику не влияют. */
+  setContactSink(fn: ((e: ContactEvent) => void) | null): void {
+    this.contactSink = fn;
+    if (fn && !this.events) this.events = new RAPIER.EventQueue(true);
+    if (!fn) this.preVel.clear();
+  }
+
+  private snapshotVelocities(): void {
+    for (const [id, e] of this.bodies) {
+      const v = e.body.linvel();
+      const a = this.preVel.get(id);
+      if (a) {
+        a[0] = v.x;
+        a[1] = v.y;
+        a[2] = v.z;
+      } else this.preVel.set(id, [v.x, v.y, v.z]);
+    }
+  }
+
+  private drainContacts(sink: (e: ContactEvent) => void): void {
+    this.events!.drainCollisionEvents((h1, h2, started) => {
+      if (!started) return;
+      const b1 = this.colliderBody.get(h1);
+      const b2 = this.colliderBody.get(h2);
+      if (b1 === undefined && b2 === undefined) return;
+      const v1 = (b1 !== undefined && this.preVel.get(b1)) || [0, 0, 0];
+      const v2 = (b2 !== undefined && this.preVel.get(b2)) || [0, 0, 0];
+      const rel = [v1[0]! - v2[0]!, v1[1]! - v2[1]!, v1[2]! - v2[2]!];
+      let speed = Math.hypot(rel[0]!, rel[1]!, rel[2]!);
+      const c1 = this.world.getCollider(h1);
+      const c2 = this.world.getCollider(h2);
+      if (c1 && c2) {
+        this.world.contactPair(c1, c2, (manifold) => {
+          const n = manifold.normal();
+          speed = Math.abs(rel[0]! * n.x + rel[1]! * n.y + rel[2]! * n.z);
+        });
+      }
+      sink({ body: (b1 ?? b2)!, speedMps: speed });
+    });
   }
 
   private processPending(): void {
@@ -399,11 +457,18 @@ export class TrayWorld {
     return null;
   }
 
+  private forget(body: RAPIER.RigidBody): void {
+    const c = body.numColliders() > 0 ? body.collider(0) : null;
+    if (c) this.colliderBody.delete(c.handle);
+  }
+
   remove(id: number): void {
     const e = this.bodies.get(id);
     if (!e) return;
+    this.forget(e.body);
     this.world.removeRigidBody(e.body);
     this.bodies.delete(id);
+    this.preVel.delete(id);
     // после снятия тела соседей будит Rapier; отсчёт сна — заново
     this.settledAtMs = null;
     this.frozen = false;
@@ -427,8 +492,12 @@ export class TrayWorld {
   }
 
   clear(): void {
-    for (const { body } of this.bodies.values()) this.world.removeRigidBody(body);
+    for (const { body } of this.bodies.values()) {
+      this.forget(body);
+      this.world.removeRigidBody(body);
+    }
     this.bodies.clear();
+    this.preVel.clear();
     this.pending = [];
     this.settledAtMs = null;
     this.frozen = false;

@@ -16,6 +16,9 @@ import { PauseGate } from '../platform/pauseGate';
 import { SaveScheduler } from '../platform/saveScheduler';
 import { wireRuntime } from '../platform/runtime';
 import { VolumeController } from '../platform/volume';
+import { AudioEngine } from '../audio/engine';
+import { HeapVoices } from '../audio/heapVoices';
+import { audioUrl } from '../data/assets';
 import { initPlaygama } from '../services/playgama/init';
 import type { BridgeLike } from '../services/playgama/bridgeTypes';
 
@@ -41,8 +44,10 @@ async function boot(): Promise<void> {
   if (__MEASURE__ && q.get('lang') === 'ru') setLang('ru');
 
   const pause = new PauseGate();
-  // звуковой системы в Ф2б нет (Ф2г): приёмник тишины подключится к ней; mute игрока придёт из сейва
-  const volume = new VolumeController(() => undefined);
+  // звук: файлы из config.json → audio; тишина складывается в VolumeController (mute игрока приходит из сейва)
+  const audio = new AudioEngine({ cfg: config.audio, url: audioUrl, onLoading: (a) => platform.inGameLoading(a) });
+  audio.attach(window);
+  const volume = new VolumeController((silent) => audio.setSilent(silent));
   const saves = new SaveScheduler({ storage: services.storage, autosaveSec: config.save.autosaveSec, log: (m) => console.log(m) });
   const guard = new InputGuard(300);
   const runtime = wireRuntime({ platform, pause, volume, saves, guard, now: () => performance.now(), lateRewardMs: config.ads.lateRewardMs });
@@ -63,14 +68,20 @@ async function boot(): Promise<void> {
   if (q2.get('fresh') === '1') save = newSave(); // dev: чистый сейв (перезапишется первым ключевым событием)
   const profile = new Profile(save, saves);
   volume.set('player', save.settings.muted);
+  if (__MEASURE__ && q.get('mute') === '1') volume.set('platform', true); // dev: платформа выключила звук
   saves.start();
 
   let devSide = 0;
   watchSize(container, (w, h) => game.setSize(w, h));
   await game.init();
   const events = {} as PlayEvents;
+  const heap = new HeapVoices(config.audio, Math.random, (slot) => audio.durationMs(slot));
+  game.tray.setContactSink((e) => {
+    const p = heap.handle({ body: e.body, speedMps: e.speedMps, t: performance.now() });
+    if (p) audio.play(p.slot, { gain: p.gain, rate: p.rate });
+  });
   const play = new Play(game, { analytics, platform, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now(), events, isMuted: () => profile.save.settings.muted });
-  const shell = new Shell({ game, play, profile, platform, analytics, volume, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now() });
+  const shell = new Shell({ game, play, profile, platform, analytics, volume, rewards: new AlwaysRewardGate(), sfx: audio, guard, pause, now: () => performance.now() });
   Object.assign(events, shell.events);
   shell.loadProgress = 0.5;
   game.setInsets(readSafeInsets(devSide));
@@ -111,7 +122,10 @@ async function boot(): Promise<void> {
     await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide))), q, play });
   }
   // game_ready — ровно один раз, на первом кадре после исчезновения экрана загрузки
-  game.afterNextFrame(() => platform.gameReady());
+  game.afterNextFrame(() => {
+    platform.gameReady();
+    void audio.loadAfterReady(); // музыка и эффекты — только после game_ready
+  });
   if (pause.paused) game.stop();
   if (__MEASURE__) {
     window.__game = game;

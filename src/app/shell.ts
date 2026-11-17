@@ -38,6 +38,8 @@ export interface ShellDeps {
   guard: InputGuard;
   pause: PauseGate;
   now: () => number;
+  /** звуковые эффекты */
+  sfx: { play(name: string): void };
 }
 
 type OfferPhase = 'none' | 'offer' | 'revealed';
@@ -77,6 +79,7 @@ export class Shell {
     again: (): void => this.send({ t: 'again' }),
     finished: (level: number, stars: number): void => this.onFinished(level, stars),
     tutorialEnd: (): void => undefined,
+    cue: (name: string): void => this.d.sfx.play(name),
   };
 
   isMuted = (): boolean => this.d.profile.save.settings.muted;
@@ -141,6 +144,7 @@ export class Shell {
     const next = !this.isMuted();
     this.d.volume.set('player', next);
     void this.d.profile.muted(next);
+    this.d.sfx.play('ui_click');
   }
 
   private onFinished(level: number, stars: number): void {
@@ -160,6 +164,7 @@ export class Shell {
     const r = rollRare(o.stars, o.family, FAMILIES, this.d.profile.save.collection, doubled, Math.random, config);
     void this.d.profile.roll(r.collection);
     this.offer = { ...o, phase: 'revealed', edition: r.edition };
+    if (r.edition) this.d.sfx.play('rare_drop');
     this.d.analytics.send('rare_roll', { level: this.flow.state.level, stars: o.stars, chance: Math.round(r.chance * 100), hit: r.edition ? 1 : 0, doubled: doubled ? 1 : 0 });
   }
 
@@ -202,6 +207,7 @@ export class Shell {
   private tap(id: string): void {
     const s = this.flow.state;
     if (id === 'sound') return this.toggleSound();
+    this.d.sfx.play('ui_click');
     if (s.overlay === 'pause') return void (id === 'resume' ? this.send({ t: 'resume' }) : id === 'restart' ? this.send({ t: 'restart' }) : id === 'menu' && this.send({ t: 'toMenuFromPause' }));
     if (s.overlay === 'confirm_restart' || s.overlay === 'confirm_menu') return this.send({ t: id === 'confirm' ? 'confirm' : 'back' });
     if (s.overlay === 'zoom') return this.send({ t: 'closeZoom' });
