@@ -68,7 +68,7 @@ export interface StageOptions {
 }
 
 /** Рендер: камера, свет, стена, стеллаж, ящик, лампа, луч, виньетка, пост. Предметы — в ItemField. */
-export type ScreenMode = 'game' | 'result' | 'menu' | 'collection' | 'loading';
+export type ScreenMode = 'game' | 'result' | 'pause' | 'menu' | 'collection' | 'loading';
 
 export class Stage {
   readonly renderer: WebGLRenderer;
@@ -306,9 +306,10 @@ export class Stage {
    */
   setScreen(mode: ScreenMode, lamp: { pivotX: number; cord: number } | null = null): void {
     const sc = (style.render3d.ui as unknown as { screens: unknown }).screens as Record<string, { light?: number; beam?: number; bloom?: number; lamp?: boolean }>;
-    const e = mode === 'menu' ? sc['menu'] : mode === 'result' ? sc['result'] : undefined;
+    // пауза и окна согласия — светлые панели под лампой: сила света и свечения как у результата, лампа остаётся (TODO(gate): в STYLE записи нет)
+    const e = mode === 'menu' ? sc['menu'] : mode === 'result' ? sc['result'] : mode === 'pause' ? { ...sc['result'], lamp: true } : undefined;
     this.screenMul = { light: e?.light ?? 1, beam: e?.beam ?? 1, bloom: e?.bloom ?? 1 };
-    const inGame = mode === 'game' || mode === 'result';
+    const inGame = mode === 'game' || mode === 'result' || mode === 'pause';
     if (this.shelfGroup) this.shelfGroup.visible = inGame;
     this.tray.visible = inGame;
     this.setLampVisible(e?.lamp !== false);
@@ -467,7 +468,7 @@ export class Stage {
         this.shelfGroup.traverse((o) => (o as Mesh).geometry?.dispose());
       }
       this.shelfGroup = buildShelf(this.lib, this.themeId, tiers, l.orientation === 'landscape');
-      this.shelfGroup.visible = this.screen === 'game' || this.screen === 'result';
+      this.shelfGroup.visible = this.screen === 'game' || this.screen === 'result' || this.screen === 'pause';
       this.root.add(this.shelfGroup);
       this.shelfKey = key;
     }

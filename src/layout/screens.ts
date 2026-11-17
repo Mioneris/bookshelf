@@ -141,8 +141,8 @@ function langPanel(b: B, data: LayoutData, l: GameLayout, st: MenuState, n: UiNu
   b.v.texts.push({ text: st.labels.language, cx: pcx, cy: pr[1] + 34 * f.zs, size: 15 * f.zs, weight: 700, color: n.colors.ink });
   const langs = Object.keys(st.labels.langNames);
   langs.forEach((code, i) => {
-    const rc: Rect = [panel[0] + (panel[2] - 156) / 2, panel[1] + 70 + i * 56, 156, 44];
-    b.button(`lang:${code}`, code === st.lang ? 'ui_button_accent_156' : 'ui_button_surface_156', rc, st.labels.langNames[code]!, pd + 14, code === st.lang);
+    const rc: Rect = [panel[0] + (panel[2] - 188) / 2, panel[1] + 70 + i * 56, 188, 44];
+    b.button(`lang:${code}`, code === st.lang ? 'ui_button_accent_188' : 'ui_button_dim_188', rc, st.labels.langNames[code]!, pd + 14, code === st.lang);
   });
   b.hit('lang_close', [0, 0, 0, 0]);
 }
@@ -161,10 +161,10 @@ export function pauseView(data: LayoutData, l: GameLayout, st: PauseState, n: Ui
   const pd = n.overlay.panel_depth_u + 8;
   const [pcx, pcy] = center(f.r(panel));
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
-  const x = panel[0] + (panel[2] - 156) / 2;
-  b.button('resume', 'ui_button_accent_156', [x, panel[1] + 24, 156, 44], st.labels.resume, pd + 14, true);
-  b.button('restart', 'ui_button_surface_156', [x, panel[1] + 76, 156, 44], st.labels.restart, pd + 14, false);
-  b.button('menu', 'ui_button_surface_156', [x, panel[1] + 128, 156, 44], st.labels.menu, pd + 14, false);
+  const x = panel[0] + (panel[2] - 188) / 2;
+  b.button('resume', 'ui_button_accent_188', [x, panel[1] + 24, 188, 44], st.labels.resume, pd + 14, true);
+  b.button('restart', 'ui_button_dim_188', [x, panel[1] + 76, 188, 44], st.labels.restart, pd + 14, false);
+  b.button('menu', 'ui_button_dim_188', [x, panel[1] + 128, 188, 44], st.labels.menu, pd + 14, false);
   b.round('sound', panel[0] + panel[2] / 2, panel[1] + 196, st.muted ? 'icon_mute' : 'icon_sound', pd + 14);
   return b.v;
 }
@@ -187,9 +187,9 @@ export function confirmView(data: LayoutData, l: GameLayout, st: ConfirmState, n
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
   b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + 36 * f.zs, size: 16 * f.zs, weight: 700, color: n.colors.ink });
   b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + 74 * f.zs, size: 13 * f.zs, weight: 400, color: n.colors.ink, maxW: 190 * f.zs });
-  const x = panel[0] + (panel[2] - 156) / 2;
-  b.button('confirm', 'ui_button_accent_156', [x, panel[1] + 108, 156, 44], st.yes, pd + 14, true);
-  b.button('back', 'ui_button_surface_156', [x, panel[1] + 164, 156, 44], st.back, pd + 14, false);
+  const x = panel[0] + (panel[2] - 188) / 2;
+  b.button('confirm', 'ui_button_accent_188', [x, panel[1] + 108, 188, 44], st.yes, pd + 14, true);
+  b.button('back', 'ui_button_dim_188', [x, panel[1] + 164, 188, 44], st.back, pd + 14, false);
   return b.v;
 }
 
@@ -211,7 +211,7 @@ export function allDoneView(data: LayoutData, l: GameLayout, st: AllDoneState, n
   b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + 52 * f.zs, size: 17 * f.zs, weight: 700, color: n.colors.ink });
   // строка не шире панели: переносится по словам в слое сцены (maxW), здесь — лимит ширины
   b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + 104 * f.zs, size: 13 * f.zs, weight: 400, color: n.colors.ink, align: 'center', maxW: 190 * f.zs });
-  b.button('to_menu', 'ui_button_accent_156', [panel[0] + (panel[2] - 156) / 2, panel[1] + 148, 156, 44], st.button, pd + 14, true);
+  b.button('to_menu', 'ui_button_accent_188', [panel[0] + (panel[2] - 188) / 2, panel[1] + 148, 188, 44], st.button, pd + 14, true);
   return b.v;
 }
 

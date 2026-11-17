@@ -181,6 +181,20 @@ export class Play {
     this.setHand(false);
   }
 
+  /** dev (панель замеров): расставить книги по эталону и нажать «Готово» — для проверки экранов. */
+  devSolve(): void {
+    if (!__MEASURE__) return;
+    const m = this.match;
+    if (m.phase !== 'sorting') return;
+    for (const sl of m.tutorialHints(999)) {
+      if (!m.grab(sl.itemId)) continue;
+      this.game.hideFromTray(sl.itemId);
+      m.drop(sl.tier, Infinity);
+    }
+    this.relayoutShelf();
+    this.finish();
+  }
+
   // ---------- команды ----------
   shake(): void {
     const m = this.match;

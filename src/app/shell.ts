@@ -92,8 +92,8 @@ export class Shell {
       await this.runEffects(this.flow.send({ t: 'loaded' }));
     }
     this.loadProgress = 1;
-    this.sync();
     this.ready = true;
+    this.sync();
   }
 
   // ---------- команды ----------
@@ -104,7 +104,6 @@ export class Shell {
     const after = this.flow.state;
     if (before.overlay !== 'pause' && after.overlay === 'pause') this.d.platform.levelPaused(after.level);
     if (before.overlay === 'pause' && after.overlay === 'none') this.d.platform.levelResumed(after.level);
-    if (before.overlay !== 'none' && before.screen === 'game' && after.overlay === 'none') this.d.game.stage.setScreen('game');
     void this.runEffects(fx);
   }
 
@@ -251,7 +250,7 @@ export class Shell {
   }
 
   private lampFor(mode: ScreenMode, l: GameLayout): { pivotX: number; cord: number } | null {
-    if (mode === 'game' || mode === 'result') return null;
+    if (mode === 'game' || mode === 'result' || mode === 'pause') return null;
     const key = mode === 'collection' ? 'collection' : mode === 'loading' ? 'loading' : 'menu';
     const o = style.geometry.layouts[l.orientation] as unknown as Record<string, { lamp_pivot_x: number; lamp_cord_px: number }>;
     const f = frameOf({ ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as never, l);
@@ -266,7 +265,7 @@ export class Shell {
     const n = uiNumbers;
     const loading = !this.ready || s.screen === 'loading' || s.screen === 'boot';
     const inGame = !loading && (s.screen === 'game' || s.screen === 'result');
-    const mode: ScreenMode = loading ? 'loading' : s.screen === 'result' && this.d.play.resultOpen ? 'result' : inGame ? 'game' : s.screen === 'collection' ? 'collection' : 'menu';
+    const mode: ScreenMode = loading ? 'loading' : inGame && s.overlay !== 'none' ? 'pause' : s.screen === 'result' && this.d.play.resultOpen ? 'result' : inGame ? 'game' : s.screen === 'collection' ? 'collection' : 'menu';
     const lamp = this.lampFor(mode, l);
     const key = `${mode}|${lamp?.pivotX.toFixed(1)}|${lamp?.cord.toFixed(1)}`;
     if (key !== this.stageKey) {
