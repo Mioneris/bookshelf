@@ -69,7 +69,16 @@ export class Play {
   /** dev-панель замеров подписывается */
   onStat?: (level: number, s: LevelStat) => void;
   /** оболочка выключает ввод и интерфейс партии вне игры */
-  enabled = true;
+  private on = true;
+  get enabled(): boolean {
+    return this.on;
+  }
+  set enabled(v: boolean) {
+    this.on = v;
+    this.hintLines.visible = v;
+    if (this.fx) this.fx.group.visible = v;
+    if (this.hud) this.hud.group.visible = v;
+  }
   /** пауза: цикл и ввод стоят, интерфейс виден */
   frozen = false;
   /** обучение ур. 1: рука и подсветка по порядку */

@@ -240,6 +240,8 @@ export interface ShelfFamily {
   editions: { id: string; owned: boolean }[];
   /** модель мелочи-украшения */
   trinket: string;
+  /** ширина мелочи, px */
+  trinketW: number;
 }
 
 export interface CollectionState {
@@ -320,9 +322,11 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
     }
     const [kx, ky] = f.p(cxMid, floorY + SHELF_BOARD_PX);
     b.model({ model: 'shelf_back', cx: kx, cy: ky, depth: front - 60, merge: true, tint: fam.back, sy: (tierH + SHELF_BOARD_PX) / GAME_BACK_PX });
-    // издания
+    // издания: first_slot_x и item_x — левый край (как в плоском макете v4), начало модели — середина корешка
+    const rw = n.rare.w * c.rare_scale;
     fam.editions.forEach((e, k) => {
-      const [ex, ey] = f.p(x0 + c.first_slot_x + k * c.slot_step_px, floorY);
+      const exL = x0 + c.first_slot_x + k * c.slot_step_px;
+      const [ex, ey] = f.p(exL + rw / 2, floorY);
       b.model({
         model: e.owned ? `rare_${e.id}` : 'rare_silhouette',
         cx: ex,
@@ -332,10 +336,10 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
         sz: Math.min(1, n.rare.tier_depth_u / (n.rare.depth_u * c.rare_scale)),
         tint: e.owned ? undefined : fam.back,
       });
-      if (e.owned) b.hit(`edition:${e.id}`, f.r([x0 + c.first_slot_x + k * c.slot_step_px - (n.rare.w * c.rare_scale) / 2, floorY - n.rare.h * c.rare_scale, n.rare.w * c.rare_scale, n.rare.h * c.rare_scale]));
+      if (e.owned) b.hit(`edition:${e.id}`, f.r([exL, floorY - n.rare.h * c.rare_scale, rw, n.rare.h * c.rare_scale]));
     });
     // мелочь-украшение справа
-    const [tx, ty] = f.p(x0 + c.item_x, floorY);
+    const [tx, ty] = f.p(x0 + c.item_x + (fam.trinketW * c.item_scale) / 2, floorY);
     b.model({ model: fam.trinket, cx: tx, cy: ty, depth: spine, scale: c.item_scale });
     // плашка «тема · n/4»
     const owned = fam.editions.filter((e) => e.owned).length;
@@ -343,7 +347,7 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
     const plx = rows ? x0 + (c.plaque_x_px ?? 14) + pw / 2 : cxMid;
     const ply = rows ? y0 + ph / 2 + 2 : y0 + sh + (c.plaque_below_px ?? 8) + ph / 2;
     const [px, py] = f.p(plx, ply);
-    b.model({ model: 'ui_plaque', cx: px, cy: py, depth: face + 20, merge: true });
+    b.model({ model: 'ui_plaque', cx: px, cy: py, depth: n.depth.shelf_front + 8, merge: true });
     b.v.texts.push({ text: `${fam.name} · ${owned}/${fam.editions.length}`, cx: px, cy: py, size: 12 * f.zs, weight: 700, color: n.colors.ink });
   });
   // нижняя доска ряда
@@ -378,8 +382,8 @@ export function zoomView(data: LayoutData, l: GameLayout, id: string, name: stri
   const k = Math.min(c.zoom_scale * n.zoom.fit, (rh * 0.8) / n.rare.h);
   const [cx, cy] = f.p(rw / 2, rh / 2 + (n.rare.h * k) / 2 - 8);
   b.model({ model: `rare_${id}`, cx, cy, depth: n.overlay.zoom_depth_u, scale: k, ry: n.zoom.yaw_rad });
-  const [tx, ty] = f.p(rw / 2, rh - 24);
-  b.v.texts.push({ text: name, cx: tx, cy: ty, size: 16 * f.zs, weight: 700, color: '#FFF8EC' });
+  const [tx, ty] = f.p(rw / 2, rh / 2 + (n.rare.h * k) / 2 + 22);
+  b.v.texts.push({ text: name, cx: tx, cy: ty, size: 16 * f.zs, weight: 700, color: '#FFF8EC', maxW: (rw - 40) * f.zs });
   b.hit('zoom_close', [0, 0, 0, 0]);
   return b.v;
 }
@@ -420,12 +424,12 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
     b.button('rare_open', `ui_button_accent_${w}`, r.rare_buttons[0]!, st.labels.open, d, true);
     if (st.adAvailable) b.button('rare_ad', `ui_button_dim_${w}`, r.rare_buttons[1]!, st.labels.ad, d, false);
   } else if (st.phase === 'revealed') {
-    const zone: Rect = land ? [r.rare_buttons[0]![0], 50, r.rare_buttons[0]![2], 260] : [48, 256, 264, 168];
-    const k = land ? 0.95 : 0.66;
+    const zone: Rect = land ? [r.rare_buttons[0]![0], 50, r.rare_buttons[0]![2], 260] : [48, 252, 264, 150];
+    const k = land ? 0.95 : 0.5;
     const [mx, my] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - (land ? 40 : 30));
     if (st.edition) {
       b.model({ model: `rare_${st.edition.id}`, cx: mx, cy: my, depth: d + 20, scale: k, ry: n.zoom.yaw_rad });
-      const [nx, ny] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - (land ? 14 : 10));
+      const [nx, ny] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - (land ? 14 : 12));
       b.v.texts.push({ text: st.edition.name, cx: nx, cy: ny, size: 14 * f.zs, weight: 700, color: n.colors.ink, maxW: zone[2] * f.zs });
       const [hx, hy] = f.p(zone[0] + zone[2] / 2, zone[1] + 10);
       b.v.texts.push({ text: st.labels.fresh, cx: hx, cy: hy, size: 13 * f.zs, weight: 700, color: n.colors.ink });

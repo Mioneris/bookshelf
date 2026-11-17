@@ -246,6 +246,7 @@ export class Shell {
       name: t(`theme.${f}`),
       editions: editionIds(f, config).map((id) => ({ id, owned: owned.includes(id) })),
       trinket: `item_${items[(i * 3) % items.length]!.id}`,
+      trinketW: (style.items.list[(i * 3) % items.length] as unknown as { w: number }).w,
     }));
   }
 
@@ -308,7 +309,8 @@ export class Shell {
       view = collectionView(data, l, { families: this.families(), title: t('my_shelf'), playLabel: t('ui.play'), zoom }, n);
       if (zoom) {
         const z = zoomView(data, l, zoom.id, zoom.name, n);
-        view = { ...view, models: [...view.models, ...z.models], texts: [...view.texts, ...z.texts], hits: [...view.hits.filter(() => false), ...z.hits], dim: z.dim };
+        // под затемнением остаются модели «Моей полки»; подписи и зоны — только у крупного издания
+        view = { models: [...view.models, ...z.models], texts: z.texts, hits: z.hits, dim: z.dim };
       }
     } else if (s.screen === 'allDone') {
       view = allDoneView(data, l, { title: t('ui.all_done.title'), body: t('ui.all_done.body'), button: t('ui.to_menu') }, n);

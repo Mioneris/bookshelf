@@ -306,8 +306,8 @@ export class Stage {
    */
   setScreen(mode: ScreenMode, lamp: { pivotX: number; cord: number } | null = null): void {
     const sc = (style.render3d.ui as unknown as { screens: unknown }).screens as Record<string, { light?: number; beam?: number; bloom?: number; lamp?: boolean }>;
-    // пауза и окна согласия — светлые панели под лампой: сила света и свечения как у результата, лампа остаётся (TODO(gate): в STYLE записи нет)
-    const e = mode === 'menu' ? sc['menu'] : mode === 'result' ? sc['result'] : mode === 'pause' ? { ...sc['result'], lamp: true } : undefined;
+    // пауза и окна согласия — светлые панели под лампой: свет как у результата, свечение выключено (белая панель на затемнении даёт ореол), лампа остаётся (TODO(gate): в STYLE записи нет)
+    const e = mode === 'menu' ? sc['menu'] : mode === 'result' ? sc['result'] : mode === 'pause' ? { ...sc['result'], bloom: 0, lamp: true } : undefined;
     this.screenMul = { light: e?.light ?? 1, beam: e?.beam ?? 1, bloom: e?.bloom ?? 1 };
     const inGame = mode === 'game' || mode === 'result' || mode === 'pause';
     if (this.shelfGroup) this.shelfGroup.visible = inGame;
