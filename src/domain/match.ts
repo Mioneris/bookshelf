@@ -231,6 +231,13 @@ export class Match {
     return slots;
   }
 
+  /** Обучение ур. 1: следующие слоты по порядку эталона, бесплатно, без расхода подсказки. */
+  tutorialHints(count: number): HintSlot[] {
+    if (this.phase !== 'sorting') return [];
+    const ref = referenceShelf(this.cfg, this.set.books, this.data.domain, this.setSeed);
+    return hintSlots(ref, new Set(this.trayIds), count);
+  }
+
   reshake(newSetSeed: number): boolean {
     if (this.phase !== 'sorting' || this.reshakeUsed) return false;
     this.reshakeUsed = true;
@@ -260,7 +267,9 @@ export class Match {
 
   next(setSeed: number, orderSeed: number): boolean {
     if (!this.canNext()) return false;
-    const n = this.data.levels.some((l) => l.id === this.level + 1) ? this.level + 1 : this.data.levels[0]!.id; // TODO(gate): после последнего уровня — продуктовое решение
+    // после последнего уровня «Дальше» нет: экран «Все уровни пройдены» ведёт оболочка (flow.ts, допущение 33)
+    const n = this.level + 1;
+    if (!this.data.levels.some((l) => l.id === n)) return false;
     this.startLevel(n, setSeed, orderSeed);
     return true;
   }

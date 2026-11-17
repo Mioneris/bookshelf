@@ -1,0 +1,334 @@
+import { config } from '../data/config';
+import { style } from '../data/style';
+import { Flow, isOpen, playLevel, type Cmd, type Effect, type FlowProgress } from '../domain/flow';
+import { collectionComplete, editionIds, rareChance, rollRare } from '../domain/rare';
+import { bannerFor } from '../domain/tutorial';
+import { getLang, setLang, t, type Lang } from '../i18n/strings';
+import { hitRectCss, separate } from '../layout/hud';
+import type { GameLayout, Rect } from '../layout/layout';
+import { allDoneView, collectionView, confirmView, frameOf, loadingView, menuView, pauseView, resultExtrasView, zoomView, type ShelfFamily } from '../layout/screens';
+import { emptyView, type View } from '../layout/view';
+import type { AnalyticsPort, PlatformPort } from '../platform/ports';
+import type { InputGuard } from '../platform/inputGuard';
+import type { PauseGate } from '../platform/pauseGate';
+import type { Profile } from '../platform/profile';
+import type { RewardGate } from '../platform/rewardGate';
+import type { VolumeController } from '../platform/volume';
+import { UiKit } from '../scene/ui';
+import { DEPTH } from '../scene/coords';
+import type { Game } from './game';
+import { inRect } from './inputMath';
+import type { Play } from './play';
+import { uiNumbers } from './uiNumbers';
+import type { ScreenMode } from '../scene/stage';
+
+/** Длительность баннера цели, мс — spec «Обучение через игру» («на 2 с»); в config.json числа нет (таблица в отчёте). */
+export const BANNER_MS = 2000;
+const FAMILIES = (style as unknown as { collection: { shelves: string[] } }).collection.shelves;
+const LANGS: Lang[] = ['en', 'ru'];
+
+export interface ShellDeps {
+  game: Game;
+  play: Play;
+  profile: Profile;
+  platform: PlatformPort;
+  analytics: AnalyticsPort;
+  volume: VolumeController;
+  rewards: RewardGate;
+  guard: InputGuard;
+  pause: PauseGate;
+  now: () => number;
+}
+
+type OfferPhase = 'none' | 'offer' | 'revealed';
+
+/** Оболочка: поток экранов (domain/flow), сейв, розыгрыш редкого, виды экранов и их ввод. Партию ведёт Play. */
+export class Shell {
+  readonly flow: Flow;
+  readonly kit: UiKit;
+  /** экран загрузки, пока не готов первый играбельный кадр */
+  ready = false;
+  loadProgress = 0;
+  private langOpen = false;
+  private banner: { text: string; icon: string; until: number } | null = null;
+  private offer: { phase: OfferPhase; stars: number; family: string; chance: number; edition: string | null } = { phase: 'none', stars: 0, family: 'wood', chance: 0, edition: null };
+  private stageKey = '';
+  private pending: string | null = null;
+  private rewardBusy = false;
+  private readonly progress: FlowProgress;
+
+  constructor(private readonly d: ShellDeps) {
+    this.progress = { stars: d.profile.stars, levelCount: config.levels.length, passStar: config.progress.pass_star };
+    this.flow = new Flow(this.progress);
+    this.flow.startLoading();
+    this.kit = new UiKit(d.game.stage);
+    const c = d.game.canvas0;
+    c.addEventListener('pointerdown', (e) => this.onDown(e));
+    c.addEventListener('pointerup', (e) => this.onUp(e));
+    c.addEventListener('pointercancel', () => (this.pending = null));
+    d.game.onStep(() => this.frame());
+  }
+
+  /** События партии → поток экранов и сейв. */
+  readonly events = {
+    pause: (): void => this.send({ t: 'pause' }),
+    sound: (): void => this.toggleSound(),
+    next: (): void => this.send({ t: 'next' }),
+    again: (): void => this.send({ t: 'again' }),
+    finished: (level: number, stars: number): void => this.onFinished(level, stars),
+    tutorialEnd: (): void => undefined,
+  };
+
+  isMuted = (): boolean => this.d.profile.save.settings.muted;
+
+  /** Конец загрузки: первый запуск — сразу ур. 1; иначе меню. dev: старт с нужного уровня или экрана. */
+  async begin(dev?: { level?: number; screen?: string }): Promise<void> {
+    if (dev?.level) {
+      this.flow.state = { screen: 'game', overlay: 'none', level: dev.level, zoom: null };
+      await this.runEffects([{ k: 'startLevel', level: dev.level }]);
+    } else if (dev?.screen === 'menu' || dev?.screen === 'collection') {
+      this.flow.state = { screen: dev.screen, overlay: 'none', level: 1, zoom: null };
+    } else {
+      await this.runEffects(this.flow.send({ t: 'loaded' }));
+    }
+    this.loadProgress = 1;
+    this.sync();
+    this.ready = true;
+  }
+
+  // ---------- команды ----------
+  private send(cmd: Cmd): void {
+    const before = this.flow.state;
+    const fx = this.flow.send(cmd);
+    this.sync();
+    const after = this.flow.state;
+    if (before.overlay !== 'pause' && after.overlay === 'pause') this.d.platform.levelPaused(after.level);
+    if (before.overlay === 'pause' && after.overlay === 'none') this.d.platform.levelResumed(after.level);
+    if (before.overlay !== 'none' && before.screen === 'game' && after.overlay === 'none') this.d.game.stage.setScreen('game');
+    void this.runEffects(fx);
+  }
+
+  private async runEffects(fx: Effect[]): Promise<void> {
+    for (const e of fx) {
+      if (e.k === 'startLevel') {
+        this.offer = { ...this.offer, phase: 'none' };
+        await this.d.play.startLevel(e.level);
+        this.d.play.tutorial = e.level === 1 && !this.d.profile.save.progress.tutorialDone;
+        const b = bannerFor(e.level, this.d.profile.save.progress.seenGoals);
+        if (b) {
+          this.banner = { text: t(b.text), icon: b.icon, until: this.d.now() + BANNER_MS };
+          this.d.profile.goalSeen(b.key);
+        } else this.banner = null;
+      } else if (e.k === 'restartLevel') {
+        this.offer = { ...this.offer, phase: 'none' };
+        this.d.play.restart();
+      }
+    }
+    this.sync();
+  }
+
+  /** Ввод и заморозка партии по состоянию потока. */
+  private sync(): void {
+    const s = this.flow.state;
+    const inGame = s.screen === 'game' || s.screen === 'result';
+    this.d.play.enabled = this.ready && inGame;
+    this.d.play.frozen = s.overlay !== 'none';
+    this.d.game.frozen = s.overlay === 'pause' || s.overlay === 'confirm_restart' || s.overlay === 'confirm_menu';
+  }
+
+  private toggleSound(): void {
+    const next = !this.isMuted();
+    this.d.volume.set('player', next);
+    void this.d.profile.muted(next);
+  }
+
+  private onFinished(level: number, stars: number): void {
+    void this.d.profile.result(level, stars);
+    if (level === 1 && !this.d.profile.save.progress.tutorialDone) void this.d.profile.tutorialDone();
+    const family = config.levels.find((l) => l.id === level)?.theme ?? 'wood';
+    const coll = this.d.profile.save.collection;
+    const chance = collectionComplete(coll, FAMILIES, config) ? 0 : rareChance(stars, coll, false, config);
+    this.offer = { phase: chance > 0 ? 'offer' : 'none', stars, family, chance, edition: null };
+    this.send({ t: 'finished', level, stars });
+  }
+
+  /** «Открыть» и «Реклама: двойной шанс»: один розыгрыш на результат. */
+  private roll(doubled: boolean): void {
+    const o = this.offer;
+    if (o.phase !== 'offer') return;
+    const r = rollRare(o.stars, o.family, FAMILIES, this.d.profile.save.collection, doubled, Math.random, config);
+    void this.d.profile.roll(r.collection);
+    this.offer = { ...o, phase: 'revealed', edition: r.edition };
+    this.d.analytics.send('rare_roll', { level: this.flow.state.level, stars: o.stars, chance: Math.round(r.chance * 100), hit: r.edition ? 1 : 0, doubled: doubled ? 1 : 0 });
+  }
+
+  private async askDouble(): Promise<void> {
+    if (this.rewardBusy) return;
+    this.rewardBusy = true;
+    try {
+      // TODO(gate): Ф2д — здесь настоящий rewarded через AdFlow; сейчас RewardGate-фейк «всегда выдаёт»
+      if (await this.d.rewards.request('double_chance')) this.roll(true);
+    } finally {
+      this.rewardBusy = false;
+    }
+  }
+
+  // ---------- нажатия ----------
+  private hitTest(x: number, y: number): string | null {
+    const l = this.d.game.layout;
+    const all = this.kit.hits;
+    const real = all.filter((h) => h.rect[2] > 0);
+    const css = separate(real.map((h) => hitRectCss(h.rect, l.k, style.render3d.ui.min_hit_css_px)));
+    for (let i = 0; i < real.length; i++) if (inRect(css[i] as Rect, x, y)) return real[i]!.id;
+    return all.find((h) => h.rect[2] === 0)?.id ?? null;
+  }
+  private css(e: PointerEvent): [number, number] {
+    const r = this.d.game.canvas0.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+  private onDown(e: PointerEvent): void {
+    if (!this.ready || this.d.pause.paused || this.d.guard.blocked(this.d.now())) return;
+    this.pending = this.hitTest(...this.css(e));
+  }
+  private onUp(e: PointerEvent): void {
+    const id = this.pending;
+    this.pending = null;
+    if (!id || !this.ready || this.d.pause.paused) return;
+    if (this.hitTest(...this.css(e)) !== id) return;
+    this.tap(id);
+  }
+
+  private tap(id: string): void {
+    const s = this.flow.state;
+    if (id === 'sound') return this.toggleSound();
+    if (s.overlay === 'pause') return void (id === 'resume' ? this.send({ t: 'resume' }) : id === 'restart' ? this.send({ t: 'restart' }) : id === 'menu' && this.send({ t: 'toMenuFromPause' }));
+    if (s.overlay === 'confirm_restart' || s.overlay === 'confirm_menu') return this.send({ t: id === 'confirm' ? 'confirm' : 'back' });
+    if (s.overlay === 'zoom') return this.send({ t: 'closeZoom' });
+    switch (s.screen) {
+      case 'menu':
+        if (this.langOpen) {
+          this.langOpen = false;
+          if (id.startsWith('lang:')) setLang(id.slice(5) as Lang);
+          return;
+        }
+        if (id === 'play') return this.send({ t: 'play' });
+        if (id === 'collection') return this.send({ t: 'collection' });
+        if (id === 'lang') return void (this.langOpen = true);
+        if (id.startsWith('level:')) return this.send({ t: 'pick', level: Number(id.slice(6)) });
+        return;
+      case 'collection':
+        if (id === 'back') return this.send({ t: 'back' });
+        if (id === 'play') return this.send({ t: 'play' });
+        if (id.startsWith('edition:')) return this.send({ t: 'zoom', id: id.slice(8) });
+        return;
+      case 'allDone':
+        if (id === 'to_menu') this.send({ t: 'toMenu' });
+        return;
+      case 'result':
+        if (id === 'to_menu') return this.send({ t: 'toMenu' });
+        if (id === 'rare_open') return this.roll(false);
+        if (id === 'rare_ad') return void this.askDouble();
+        return;
+      default:
+    }
+  }
+
+  // ---------- кадр ----------
+  private owned(): string[] {
+    return this.d.profile.save.collection.owned;
+  }
+
+  private families(): ShelfFamily[] {
+    const owned = this.owned();
+    const items = config.items.list;
+    return FAMILIES.map((f, i) => ({
+      family: f,
+      back: (style.themes as Record<string, { back: string }>)[(style.theme_families as unknown as Record<string, string[]>)[f]![0]!]!.back,
+      name: t(`theme.${f}`),
+      editions: editionIds(f, config).map((id) => ({ id, owned: owned.includes(id) })),
+      trinket: `item_${items[(i * 3) % items.length]!.id}`,
+    }));
+  }
+
+  private lampFor(mode: ScreenMode, l: GameLayout): { pivotX: number; cord: number } | null {
+    if (mode === 'game' || mode === 'result') return null;
+    const key = mode === 'collection' ? 'collection' : mode === 'loading' ? 'loading' : 'menu';
+    const o = style.geometry.layouts[l.orientation] as unknown as Record<string, { lamp_pivot_x: number; lamp_cord_px: number }>;
+    const f = frameOf({ ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as never, l);
+    return { pivotX: f.p(o[key]!.lamp_pivot_x, 0)[0], cord: o[key]!.lamp_cord_px * f.zs };
+  }
+
+  private frame(): void {
+    const g = this.d.game;
+    const l = g.layout;
+    const s = this.flow.state;
+    const data = { ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as never;
+    const n = uiNumbers;
+    const loading = !this.ready || s.screen === 'loading' || s.screen === 'boot';
+    const inGame = !loading && (s.screen === 'game' || s.screen === 'result');
+    const mode: ScreenMode = loading ? 'loading' : s.screen === 'result' && this.d.play.resultOpen ? 'result' : inGame ? 'game' : s.screen === 'collection' ? 'collection' : 'menu';
+    const lamp = this.lampFor(mode, l);
+    const key = `${mode}|${lamp?.pivotX.toFixed(1)}|${lamp?.cord.toFixed(1)}`;
+    if (key !== this.stageKey) {
+      this.stageKey = key;
+      g.stage.setScreen(mode, lamp);
+    }
+    this.d.play.hud.group.visible = inGame;
+    if (g.items) g.items.group.visible = inGame;
+
+    let view: View | null = null;
+    const muted = this.isMuted();
+    if (loading) view = loadingView(data, l, this.loadProgress, n);
+    else if (inGame) {
+      if (s.overlay === 'pause') view = pauseView(data, l, { muted, labels: { resume: t('ui.continue'), restart: t('ui.restart'), menu: t('ui.menu') } }, n);
+      else if (s.overlay === 'confirm_restart' || s.overlay === 'confirm_menu') {
+        const r = s.overlay === 'confirm_restart';
+        view = confirmView(data, l, { title: t(r ? 'confirm.restart.title' : 'confirm.menu.title'), body: t('confirm.body'), yes: t(r ? 'confirm.restart.yes' : 'confirm.menu.yes'), back: t('confirm.back') }, n);
+      } else if (s.screen === 'result' && this.d.play.resultOpen) {
+        const o = this.offer;
+        const ed = o.edition ? { id: o.edition, name: t(`rare.${o.edition}`) } : null;
+        view = resultExtrasView(
+          data,
+          l,
+          {
+            chance: o.phase === 'none' ? null : o.chance,
+            phase: o.phase,
+            edition: ed,
+            adAvailable: __MEASURE__ || this.d.platform.isRewardedSupported,
+            labels: { chance: t('ui.chance').replace('{n}', String(Math.round(o.chance * 100))), open: t('ui.open'), ad: t('ui.ad_double'), toMenu: t('ui.menu'), miss: t('ui.rare_miss'), fresh: t('ui.new_edition') },
+          },
+          n,
+        );
+      } else if (this.banner && this.d.now() < this.banner.until && s.screen === 'game') view = this.bannerView(l);
+    } else if (s.screen === 'menu') {
+      const stars = config.levels.map((lv) => this.d.profile.stars(lv.id));
+      const open = config.levels.map((lv) => isOpen(lv.id, this.progress));
+      view = menuView(data, l, { stars, open, current: playLevel(this.progress), muted, lang: getLang(), langOpen: this.langOpen, labels: { play: t('ui.play'), language: t('ui.language'), langNames: Object.fromEntries(LANGS.map((c) => [c, t(`lang.${c}`)])) } }, n);
+    } else if (s.screen === 'collection') {
+      const zoom = s.overlay === 'zoom' && s.zoom ? { id: s.zoom, name: t(`rare.${s.zoom}`) } : null;
+      view = collectionView(data, l, { families: this.families(), title: t('my_shelf'), playLabel: t('ui.play'), zoom }, n);
+      if (zoom) {
+        const z = zoomView(data, l, zoom.id, zoom.name, n);
+        view = { ...view, models: [...view.models, ...z.models], texts: [...view.texts, ...z.texts], hits: [...view.hits.filter(() => false), ...z.hits], dim: z.dim };
+      }
+    } else if (s.screen === 'allDone') {
+      view = allDoneView(data, l, { title: t('ui.all_done.title'), body: t('ui.all_done.body'), button: t('ui.to_menu') }, n);
+    }
+    this.kit.show(view, l);
+  }
+
+  /** Разовый баннер цели на 2 с: плашка, иконка, текст. */
+  private bannerView(l: GameLayout): View {
+    const b = this.banner!;
+    const v = emptyView();
+    const zs = l.zoneScale;
+    const tb = l.zones.top_bar;
+    const cx = l.safe[0] + l.safe[2] / 2;
+    const cy = tb[1] + tb[3] + 34 * zs;
+    const d = DEPTH.ui_face + 40;
+    v.models.push({ model: 'ui_button_dim_264', cx, cy, depth: d, scale: zs });
+    v.models.push({ model: b.icon, cx: cx - 112 * zs, cy, depth: d + 1.8, scale: zs });
+    v.texts.push({ text: b.text, cx: cx + 10 * zs, cy, size: 14 * zs, weight: 700, color: uiNumbers.colors.ink, maxW: 200 * zs });
+    return v;
+  }
+}

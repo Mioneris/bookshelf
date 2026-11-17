@@ -25,6 +25,18 @@ const HAND_DEPTH = 100;
 /** Тёплое свечение финала по звёздам: доля warm_alpha. TODO(gate): значения 1 / 0,7 / 0,4 — на усмотрение штаба (STYLE «Отклик и финал»), Ильяс оценит на черновике. */
 export const GLOW_BY_STARS = [0, 0.4, 0.7, 1] as const;
 
+/** Намерения игрока, которые решает оболочка (поток экранов, сейв, розыгрыш). */
+export interface PlayEvents {
+  pause(): void;
+  sound(): void;
+  next(): void;
+  again(): void;
+  /** уровень пройден (stars ≥ 1): результат уже показан */
+  finished(level: number, stars: number): void;
+  /** конец обучения (ур. 1 пройден) */
+  tutorialEnd(): void;
+}
+
 export interface PlayDeps {
   analytics: AnalyticsPort;
   platform: PlatformPort;
@@ -32,6 +44,8 @@ export interface PlayDeps {
   guard: InputGuard;
   pause: PauseGate;
   now: () => number;
+  events: PlayEvents;
+  isMuted: () => boolean;
 }
 
 export interface LevelStat {
@@ -43,15 +57,24 @@ export interface LevelStat {
 
 type Btn = 'primary' | 'ad' | 'pause' | 'sound' | 'next' | 'again';
 
+/** Обучение ур. 1 (spec «Обучение через игру»). TODO(gate): длительность руки в данных нет — безопасное значение, таблица в отчёте. */
+export const TUTORIAL_HAND_MS = 1800;
+
 const newSeed = (): number => (Math.random() * 4294967296) >>> 0;
 
-/** Партия: домен (Match) + сцена + физика + ввод. Цепочка уровней в памяти, без меню и сейва (Ф2г). */
+/** Партия: домен (Match) + сцена + физика + ввод. Поток экранов, сейв и розыгрыш — в оболочке (shell.ts). */
 export class Play {
   readonly match = new Match({ domain: config, levels: config.levels });
   readonly stats: Record<number, LevelStat> = {};
   /** dev-панель замеров подписывается */
   onStat?: (level: number, s: LevelStat) => void;
-  private hud!: Hud;
+  /** оболочка выключает ввод и интерфейс партии вне игры */
+  enabled = true;
+  /** пауза: цикл и ввод стоят, интерфейс виден */
+  frozen = false;
+  /** обучение ур. 1: рука и подсветка по порядку */
+  tutorial = false;
+  hud!: Hud;
   private fx!: Fx;
   private glow!: Glow;
   private readonly motion: MotionShake;
@@ -71,6 +94,8 @@ export class Play {
   private lastOrient = '';
   private hints: { id: number; tier: number; x: number }[] = [];
   private lastStarAt = 0;
+  private handModel: Group | null = null;
+  private tutKey = '';
 
   constructor(private readonly game: Game, private readonly deps: PlayDeps) {
     this.motion = new MotionShake(config.shake, () => this.shake());
@@ -78,6 +103,19 @@ export class Play {
 
   get level(): number {
     return this.match.level;
+  }
+
+  get blocked(): boolean {
+    return this.deps.pause.paused || this.frozen || !this.enabled;
+  }
+
+  /** результат на экране (панель Hud) */
+  get resultOpen(): boolean {
+    return this.finaleMs >= style.motion.finale.stars_from_ms;
+  }
+
+  get stars(): number {
+    return this.match.stars;
   }
 
   async init(): Promise<void> {
@@ -139,33 +177,36 @@ export class Play {
     this.glow.stop();
     this.fx.clear();
     this.pointer = null;
+    this.tutKey = '';
+    this.setHand(false);
   }
 
   // ---------- команды ----------
   shake(): void {
     const m = this.match;
-    if (this.deps.pause.paused || !m.shake()) return;
+    if (this.blocked || !m.shake()) return;
     this.game.shake(m.orderSeed);
     this.fx.lite = this.game.stage.profileName !== 'full';
     this.fx.shakeBurst(this.game.layout);
   }
 
-  /** «Ещё раз» и «Заново»: тот же набор, куча из снимка, без встряски. */
+  /** «Ещё раз» и «Заново»: тот же набор, куча из снимка, без встряски. До встряски снимка нет — уровень начинается с тем же набором. */
   restart(): void {
     const m = this.match;
-    if (!this.game.snapshot) return;
+    if (!this.game.snapshot) {
+      m.startLevel(m.level, m.setSeed, m.orderSeed);
+      this.loadSet();
+      this.resetView();
+      this.deps.analytics.send('level_start', { level: m.level });
+      this.deps.platform.levelStarted(m.level);
+      return;
+    }
     m.again();
     this.game.restoreSnapshot();
     for (const [id, p] of m.slots()) this.game.items?.setShelf(id, { ...p, back: backOf(m.setSeed, id) });
     this.resetView();
     this.deps.analytics.send('level_start', { level: m.level });
     this.deps.platform.levelStarted(m.level);
-  }
-
-  private async next(): Promise<void> {
-    // TODO(gate): после уровня 15 «Дальше» ведёт на уровень 1 — продуктовое решение за Ильясом (вопрос в отчёте Ф2в)
-    if (!this.match.next(newSeed(), newSeed())) return;
-    await this.afterStart();
   }
 
   private finish(): void {
@@ -185,7 +226,10 @@ export class Play {
     st.lastMoves = this.moves;
     this.onStat?.(m.level, st);
     this.deps.analytics.send('level_end', { level: m.level, stars: r.stars });
-    if (r.passed) this.deps.platform.levelCompleted(m.level);
+    if (r.passed) {
+      this.deps.platform.levelCompleted(m.level);
+      this.deps.events.finished(m.level, r.stars);
+    }
     this.finaleMs = 0;
     this.resultShown = 0;
     this.glow.start(GLOW_BY_STARS[Math.min(3, r.stars)]!);
@@ -232,22 +276,71 @@ export class Play {
     }
   }
   private clearHints(): void {
+    this.tutKey = '';
     this.hints = [];
     for (const g of this.hintGroups) this.hintLines.remove(g);
     this.hintGroups = [];
   }
-  private placeHints(): void {
+  private hintPos(i: number): [number, number] {
     const st = this.game.stage;
-    const l = st.layout;
-    if (!l) return;
+    const l = st.layout!;
     const sh = l.zones.shelf;
     const zs = l.zoneScale;
+    const h = this.hints[i]!;
     const cx = sh[0] + sh[2] / 2 + st.shelfOffsetPx[0];
-    this.hints.forEach((h, i) => {
-      const y = sh[1] + (h.tier + 1) * style.geometry.tier_pitch_px * zs - 36 * zs;
-      this.hintGroups[i]!.matrix.copy(st.layerMatrix([cx + h.x * PXU * zs, y], DEPTH.shelf_front + 2, zs));
+    return [cx + h.x * PXU * zs, sh[1] + (h.tier + 1) * style.geometry.tier_pitch_px * zs - 36 * zs];
+  }
+  private placeHints(): void {
+    const st = this.game.stage;
+    if (!st.layout) return;
+    this.hints.forEach((_, i) => {
+      const [x, y] = this.hintPos(i);
+      this.hintGroups[i]!.matrix.copy(st.layerMatrix([x, y], DEPTH.shelf_front + 2, st.layout!.zoneScale));
       this.hintGroups[i]!.matrixWorldNeedsUpdate = true;
     });
+    this.placeHand();
+  }
+
+  // ---------- обучение ур. 1 ----------
+  private setHand(on: boolean): void {
+    if (on && !this.handModel) {
+      this.handModel = this.game.stage.lib.instance('icon_hand');
+      this.handModel.matrixAutoUpdate = false;
+      this.hintLines.add(this.handModel);
+    }
+    if (this.handModel) this.handModel.visible = on;
+  }
+  /** Призрачная рука тянет первую книгу из лотка в светящийся слот (в ландшафте путь идёт справа налево — лоток справа). */
+  private placeHand(): void {
+    const st = this.game.stage;
+    const l = st.layout;
+    const show = this.tutorial && this.hints.length > 0 && this.moves === 0 && this.match.hand === null && !this.frozen;
+    this.setHand(show);
+    if (!show || !l || !this.handModel) return;
+    const tr = l.zones.tray;
+    const from: [number, number] = [tr[0] + tr[2] / 2, tr[1] + tr[3] * 0.55];
+    const to = this.hintPos(0);
+    const k = (this.clockMs % TUTORIAL_HAND_MS) / TUTORIAL_HAND_MS;
+    const e = k < 0.15 ? 0 : k > 0.85 ? 1 : (k - 0.15) / 0.7;
+    const ease = e * e * (3 - 2 * e);
+    const x = from[0] + (to[0] - from[0]) * ease;
+    const y = from[1] + (to[1] - from[1]) * ease;
+    const hs = style.render3d.ui.min_hit_css_px; // 44 px: размер руки — use_px.hand (STYLE), 44
+    void hs;
+    this.handModel.matrix.copy(st.layerMatrix([x, y], HAND_DEPTH + 4, (l.zoneScale * 44) / 20));
+    this.handModel.matrixWorldNeedsUpdate = true;
+  }
+  /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. */
+  private updateTutorial(): void {
+    const m = this.match;
+    if (!this.tutorial || this.frozen) return;
+    if (m.phase !== 'sorting' || m.hand !== null) return;
+    const slot = m.tutorialHints(1)[0];
+    const key = slot ? `${slot.itemId}:${slot.tier}:${slot.index}` : '';
+    if (key === this.tutKey) return;
+    this.clearHints();
+    this.tutKey = key;
+    if (slot) this.showHints([slot]);
   }
 
   // ---------- кадр ----------
@@ -256,15 +349,20 @@ export class Play {
     const m = this.match;
     const dt = g.lastFrameMs;
     this.frameMs = dt;
+    if (this.frozen) {
+      this.hud.update(g.layout, this.hudState(), 0);
+      return;
+    }
     this.clockMs += dt;
     if (m.phase === 'shaking' && g.tray.bodies.size > 0) m.released();
     if (m.phase === 'falling' && g.phase === 'heap' && g.tray.clockMs >= config.shake.fall_ms) m.settled();
-    if (this.deps.pause.paused && m.hand !== null) this.cancelGesture();
+    if ((this.deps.pause.paused || !this.enabled) && m.hand !== null) this.cancelGesture();
     if (this.lastOrient && this.lastOrient !== g.layout.orientation && m.hand !== null) this.cancelGesture();
     this.lastOrient = g.layout.orientation;
     if (m.hand !== null && this.pointer) this.updateHand();
     this.fx.update(dt);
     this.glow.update(dt, g.layout);
+    this.updateTutorial();
     this.placeHints();
 
     // финал: после stars_from_ms появляется результат, звёзды по очереди
@@ -312,6 +410,7 @@ export class Play {
       primaryPulse: ready || (done && m.hand === null),
       ad,
       banner: this.clockMs < this.bannerUntil ? t('ui.almost') : null,
+      muted: this.deps.isMuted(),
       labels: { shake: t('ui.shake'), done: t('ui.done') },
       result: showResult ? { stars: m.stars, shown: this.resultShown, sinceLastMs: this.finaleMs - this.lastStarAt, goals: this.goalsView() } : null,
       resultLabels: { next: t('ui.next'), again: t('ui.again') },
@@ -352,7 +451,7 @@ export class Play {
   private onDown(e: PointerEvent): void {
     e.preventDefault();
     const now = this.deps.now();
-    if (this.deps.pause.paused || this.deps.guard.blocked(now) || this.pointer) return;
+    if (this.blocked || this.deps.guard.blocked(now) || this.pointer) return;
     const [x, y] = this.css(e);
     this.game.canvas0.setPointerCapture(e.pointerId);
     this.pointer = { x, y, id: e.pointerId };
@@ -397,9 +496,10 @@ export class Play {
       } else if (m.phase === 'sorting') this.finish();
     } else if (b === 'ad' && m.phase === 'sorting' && m.hand === null && this.hudState().ad?.active) {
       void this.askReward(m.hintUsed ? 'reshake' : 'hint');
-    } else if (b === 'next') void this.next();
-    else if (b === 'again') this.restart();
-    // pause и sound — заглушки до Ф2г
+    } else if (b === 'next') this.deps.events.next();
+    else if (b === 'again') this.deps.events.again();
+    else if (b === 'pause') this.deps.events.pause();
+    else if (b === 'sound') this.deps.events.sound();
   }
 
   /** Поворот, потеря касания, пауза: предмет возвращается туда, откуда взят. */

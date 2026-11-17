@@ -34,6 +34,8 @@ export interface HudState {
   /** кнопка «Реклама: …»: подпись или null — скрыта */
   ad: { label: string; active: boolean } | null;
   banner: string | null;
+  /** звук игрока выключен: на кнопке icon_mute */
+  muted: boolean;
   labels: { shake: string; done: string };
   result: ResultView | null;
   resultLabels: { next: string; again: string };
@@ -118,7 +120,8 @@ export class Hud {
     add('ui_round_surface', () => this.rects.pause, U_FACE, gameOn);
     add('icon_pause', () => this.rects.pause, U_FACE + ICON_THICK, gameOn);
     add('ui_round_surface', () => this.rects.sound, U_FACE, gameOn);
-    add('icon_sound', () => this.rects.sound, U_FACE + ICON_THICK, gameOn);
+    add('icon_sound', () => this.rects.sound, U_FACE + ICON_THICK, () => gameOn() && !this.state.muted);
+    add('icon_mute', () => this.rects.sound, U_FACE + ICON_THICK, () => gameOn() && this.state.muted);
     for (let i = 0; i < 2; i++) {
       const on = (): boolean => gameOn() && i < this.state.goals.length;
       add('ui_chip_plaque', () => this.rects.chips[i] ?? this.rects.chips[0]!, U_FACE, on, { chip: true });
@@ -230,7 +233,6 @@ export class Hud {
       this.dim.matrixWorldNeedsUpdate = true;
       this.drawResultText();
     }
-    this.stage.setLampVisible(!res);
   }
 
   private placePlane(mesh: Mesh, depth: number, l: GameLayout): void {

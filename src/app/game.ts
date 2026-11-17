@@ -40,6 +40,9 @@ export class Game {
   frameCount = 0;
   lastFrameMs = 16.7;
   running = false;
+  /** оверлей паузы: физика стоит, кадр рисуется */
+  frozen = false;
+  private afterFrame: (() => void)[] = [];
   contextLostCount = 0;
   /** лоток (Rapier); создаётся в init */
   tray!: TrayWorld;
@@ -95,6 +98,11 @@ export class Game {
         this.onContextRestored?.(false);
       }
     });
+  }
+
+  /** выполнить после ближайшего отрисованного кадра (game_ready — на первом играбельном) */
+  afterNextFrame(cb: () => void): void {
+    this.afterFrame.push(cb);
   }
 
   onContextLost?: () => void;
@@ -351,12 +359,13 @@ export class Game {
       }
       this.stage.setLayout(this.layout, this.tiers);
     }
-    this.physicsFrame(Math.min(ms, 100));
+    if (!this.frozen) this.physicsFrame(Math.min(ms, 100));
     this.hooks.onFrame?.(dt, ms);
     for (const f of this.postStep) f();
     this.stage.update(dt);
-    this.items?.update(ms);
+    this.items?.update(this.frozen ? 0 : ms);
     this.stage.render();
+    if (this.afterFrame.length) for (const cb of this.afterFrame.splice(0)) cb();
     if (this.frameCount === 0) this.onFirstFrame?.();
     this.frameCount++;
     const next = this.governor.frame(ms);

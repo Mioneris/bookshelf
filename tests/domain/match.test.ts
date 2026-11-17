@@ -243,14 +243,14 @@ describe('Match: результат, best, next', () => {
       expect(m.best[1]).toBe(3);
     }
   });
-  it('после последнего уровня — уровень 1', () => {
+  it('после последнего уровня «Дальше» нет (экран «Все уровни пройдены» ведёт оболочка)', () => {
     const last = levels[levels.length - 1]!.id;
     const m = sorting(last, 5);
     solve(m);
     expect(m.done().kind).toBe('finished');
-    expect(m.next(1, 2)).toBe(true);
-    expect(m.level).toBe(levels[0]!.id);
-    expect(m.phase).toBe('ready');
+    expect(m.next(1, 2)).toBe(false);
+    expect(m.level).toBe(last);
+    expect(m.phase).toBe('finished');
   });
 });
 

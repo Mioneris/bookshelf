@@ -1,5 +1,8 @@
 import { Game } from './game';
-import { Play } from './play';
+import { Play, type PlayEvents } from './play';
+import { Shell } from './shell';
+import { newSave } from '../domain/save';
+import { Profile } from '../platform/profile';
 import { AlwaysRewardGate } from '../platform/rewardGate';
 import { PerfSampler } from '../platform/perfSample';
 import { blockPageGestures, readSafeInsets, watchSize } from './page';
@@ -20,6 +23,7 @@ declare global {
   interface Window {
     __game?: Game;
     __play?: Play;
+    __shell?: Shell;
   }
 }
 
@@ -54,15 +58,27 @@ async function boot(): Promise<void> {
     afterShow: runtime.adFinished,
   });
   const analytics = new LimitedAnalytics({ transport: services.sendAnalytics, maxEventsPerMin: config.analytics.maxEventsPerMin, enabled: services.analyticsEnabled, now: () => Date.now() });
-  const save = await saves.load();
+  let save = await saves.load();
+  const q2 = __MEASURE__ ? q : new URLSearchParams();
+  if (q2.get('fresh') === '1') save = newSave(); // dev: чистый сейв (перезапишется первым ключевым событием)
+  const profile = new Profile(save, saves);
   volume.set('player', save.settings.muted);
   saves.start();
 
   let devSide = 0;
   watchSize(container, (w, h) => game.setSize(w, h));
   await game.init();
-  const play = new Play(game, { analytics, platform, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now() });
+  const events = {} as PlayEvents;
+  const play = new Play(game, { analytics, platform, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now(), events, isMuted: () => profile.save.settings.muted });
+  const shell = new Shell({ game, play, profile, platform, analytics, volume, rewards: new AlwaysRewardGate(), guard, pause, now: () => performance.now() });
+  Object.assign(events, shell.events);
+  shell.loadProgress = 0.5;
+  game.setInsets(readSafeInsets(devSide));
+  window.addEventListener('resize', () => game.setInsets(readSafeInsets(devSide)));
+  // экран загрузки рисуется, пока партия и тема готовятся (game_ready — после его исчезновения)
   await play.init();
+  game.start();
+  shell.loadProgress = 0.7;
   pause.onChange((paused) => {
     if (paused) {
       play.cancelGesture();
@@ -76,10 +92,8 @@ async function boot(): Promise<void> {
     const sample = sampler.take();
     if (sample) analytics.send('performance_sample', sample);
   }, 30000);
-  const level = __MEASURE__ ? Math.min(config.levels.length, Math.max(1, Number(q.get('level')) || 1)) : 1;
-  await play.startLevel(level);
-  game.setInsets(readSafeInsets(devSide));
-  window.addEventListener('resize', () => game.setInsets(readSafeInsets(devSide)));
+  const devLevel = __MEASURE__ ? Math.min(config.levels.length, Math.max(1, Number(q.get('level')) || 0)) : 0;
+  await shell.begin({ level: __MEASURE__ && q.get('level') ? devLevel : undefined, screen: __MEASURE__ ? (q.get('screen') ?? undefined) : undefined });
 
   const reload = document.getElementById('reload') as HTMLButtonElement;
   game.onContextLost = () => {
@@ -96,11 +110,13 @@ async function boot(): Promise<void> {
     const dev = await import('../dev/devMain');
     await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide))), q, play });
   }
-  game.onFirstFrame = () => platform.gameReady();
-  if (!pause.paused) game.start();
+  // game_ready — ровно один раз, на первом кадре после исчезновения экрана загрузки
+  game.afterNextFrame(() => platform.gameReady());
+  if (pause.paused) game.stop();
   if (__MEASURE__) {
     window.__game = game;
     window.__play = play;
+    window.__shell = shell;
   }
 }
 

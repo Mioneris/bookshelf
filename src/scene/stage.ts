@@ -68,6 +68,8 @@ export interface StageOptions {
 }
 
 /** Рендер: камера, свет, стена, стеллаж, ящик, лампа, луч, виньетка, пост. Предметы — в ItemField. */
+export type ScreenMode = 'game' | 'result' | 'menu' | 'collection' | 'loading';
+
 export class Stage {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
@@ -109,6 +111,10 @@ export class Stage {
   private lampVel = 0;
   private time = 0;
   private lampSide = 1;
+  private baseSpot = 1;
+  private screenMul = { light: 1, beam: 1, bloom: 1 };
+  private lampOverride: { pivotX: number; cord: number } | null = null;
+  screen: ScreenMode = 'game';
   private contextLost = false;
   /** подписчики: вызвать после смены темы */
   onTheme: (() => void)[] = [];
@@ -231,7 +237,8 @@ export class Stage {
     this.hemi.groundColor.setRGB(t.ambient[0] * R.light.hemisphere.ground_factor[0], t.ambient[1] * R.light.hemisphere.ground_factor[1], t.ambient[2] * R.light.hemisphere.ground_factor[2]);
     this.hemi.intensity = R.light.hemisphere.intensity;
     this.spot.color.setRGB(...t.light);
-    this.spot.intensity = R.light.spot.intensity * t.light_power;
+    this.baseSpot = R.light.spot.intensity * t.light_power;
+    this.applyScreenLight();
     this.beamMat.uniforms.uColor!.value.setRGB(...t.light);
     (this.cord.material as MeshBasicMaterial).color.set(t.cord ?? style.lamp.cord_color);
     this.trayMats.back.color.set(t.tray);
@@ -291,6 +298,31 @@ export class Stage {
   setLampVisible(v: boolean): void {
     this.lampPivot.visible = v;
     this.beam.visible = v;
+  }
+
+  /**
+   * Режим экрана (style.json → render3d.ui.screens): стеллаж и ящик есть только в игре и на результате;
+   * сила света, луча и свечения — множители экрана; лампа на своём подвесе (меню, «Моя полка», загрузка).
+   */
+  setScreen(mode: ScreenMode, lamp: { pivotX: number; cord: number } | null = null): void {
+    const sc = (style.render3d.ui as unknown as { screens: unknown }).screens as Record<string, { light?: number; beam?: number; bloom?: number; lamp?: boolean }>;
+    const e = mode === 'menu' ? sc['menu'] : mode === 'result' ? sc['result'] : undefined;
+    this.screenMul = { light: e?.light ?? 1, beam: e?.beam ?? 1, bloom: e?.bloom ?? 1 };
+    const inGame = mode === 'game' || mode === 'result';
+    if (this.shelfGroup) this.shelfGroup.visible = inGame;
+    this.tray.visible = inGame;
+    this.setLampVisible(e?.lamp !== false);
+    const changed = this.screen !== mode || JSON.stringify(lamp) !== JSON.stringify(this.lampOverride);
+    this.screen = mode;
+    this.lampOverride = lamp;
+    this.applyScreenLight();
+    if (changed && this.layout) this.setLayout(this.layout, this.tiers);
+  }
+
+  private applyScreenLight(): void {
+    this.spot.intensity = this.baseSpot * this.screenMul.light;
+    this.beamMat.uniforms.uStrength!.value = R.beam.strength * this.screenMul.beam;
+    if (this.bloom) this.bloom.strength = R.post.bloom.strength * this.screenMul.bloom;
   }
 
   /** Толчок лампе в сторону волны (motion.shake.lamp_kick_deg_s). */
@@ -355,7 +387,7 @@ export class Stage {
     c.addPass(new RenderPass(this.scene, this.camera));
     if (this.profile.bloom) {
       const b = R.post.bloom;
-      this.bloom = new UnrealBloomPass(new Vector2(4, 4), b.strength, b.radius, b.threshold);
+      this.bloom = new UnrealBloomPass(new Vector2(4, 4), b.strength * this.screenMul.bloom, b.radius, b.threshold);
       c.addPass(this.bloom);
     }
     c.addPass(new OutputPass());
@@ -435,6 +467,7 @@ export class Stage {
         this.shelfGroup.traverse((o) => (o as Mesh).geometry?.dispose());
       }
       this.shelfGroup = buildShelf(this.lib, this.themeId, tiers, l.orientation === 'landscape');
+      this.shelfGroup.visible = this.screen === 'game' || this.screen === 'result';
       this.root.add(this.shelfGroup);
       this.shelfKey = key;
     }
@@ -444,12 +477,13 @@ export class Stage {
 
     // лампа: ось — верх безопасной зоны; провод вниз до точки подвеса модели
     const f = depthFactor(DEPTH.lamp);
-    const px = l.lamp.pivotX * PX;
-    const py = -l.lamp.pivotY * PX;
+    const lampL = this.lampOverride ? { pivotX: this.lampOverride.pivotX, pivotY: l.lamp.pivotY, cord: this.lampOverride.cord } : l.lamp;
+    const px = lampL.pivotX * PX;
+    const py = -lampL.pivotY * PX;
     this.lampPivot.position.set(eyeX + (px - eyeX) * f, eyeY + (py - eyeY) * f, DEPTH.lamp * U);
     this.lampPivot.scale.setScalar(f * zs);
-    this.lampBody.position.set(0, -l.lamp.cord * PX / zs, 0);
-    const cordLen = (l.lamp.cord * PX) / zs;
+    this.lampBody.position.set(0, -lampL.cord * PX / zs, 0);
+    const cordLen = (lampL.cord * PX) / zs;
     this.cord.scale.set(0.012, cordLen, 0.012);
     this.cord.position.set(0, -cordLen / 2, 0);
   }
