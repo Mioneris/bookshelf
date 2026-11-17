@@ -61,6 +61,22 @@ describe('check:data — мутации', () => {
     expect(e.some((x) => x.includes('vy_u_s'))).toBe(true);
     expect(e.some((x) => x.includes('p_cap'))).toBe(true);
   });
+  // необязательные ключи света (Ф2е, R-19)
+  it('ключи света: отсутствие — не ошибка, число 0…2 принимается', () => {
+    const d = fresh();
+    d.style.render3d.ui.screens.menu.hemisphere = 0.6;
+    d.style.render3d.ui.screens.pause = { env: 0.5 };
+    d.style.themes.wood_light.exposure = 0.9;
+    expect(errs(d)).toEqual([]);
+  });
+  it('ключи света: вне 0…2 и не число — ошибка', () => {
+    const d = fresh();
+    d.style.render3d.ui.screens.result.env = 2.5;
+    d.style.themes.wood.exposure = '1';
+    const e = errs(d);
+    expect(e.some((x) => x.includes('screens.result.env'))).toBe(true);
+    expect(e.some((x) => x.includes('themes.wood.exposure'))).toBe(true);
+  });
   // общие ключи
   it('thickness_u расходится со style.json', () => {
     const d = fresh();

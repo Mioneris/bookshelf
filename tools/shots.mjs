@@ -1,0 +1,201 @@
+// npm run shots — стенд кадров света (Ф2е). Playwright + Chromium SwiftShader по сборке build:measure (dist-measure/).
+// Печатает таблицу: доля «выжженных» пикселей (все каналы ≥ BURN из 255) и контраст текста по сценам. PNG — в release/shots/ (не в git).
+// Режимы диагноза: --diag прогоняет сцены с отключёнными источниками света (bloom, полусфера, окружение, лампа, Glow).
+// Не телефон: SwiftShader считает тонмаппинг и bloom иначе, чем GPU телефона.
+import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { execSync } from 'node:child_process';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = join(root, 'release', 'shots');
+const args = process.argv.slice(2);
+const dist = resolve(args.includes('--dist') ? args[args.indexOf('--dist') + 1] : join(root, 'dist-measure'));
+const flag = (n) => args.includes(n);
+const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
+const tag = val('--tag', 'now');
+const HI = 235; // «светлые»: все каналы ≥ 235 — дымка и пересвет, которые порог 250 не ловит (Neutral-тонмаппинг не отдаёт 250+)
+const BURN = 250; // порог «выжжено»: все каналы ≥ BURN из 255 (допущение штаба 17.11.2026; в config.json его нет — вопрос штабу)
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+const THEMES = ['wood', 'wood_light', 'study_panels', 'study_graphite', 'kids_rainbows', 'kids_unicorns'];
+const WINDOWS = { portrait: [360, 640], landscape: [712, 360] };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+if (!flag('--no-build') && !flag('--dist')) execSync('npx vite build --mode measure --outDir dist-measure', { cwd: root, stdio: 'ignore' });
+if (!existsSync(join(dist, 'index.html'))) throw new Error('нет dist-measure/ — запусти без --no-build');
+mkdirSync(outDir, { recursive: true });
+
+function serve() {
+  return new Promise((res) => {
+    const srv = createServer((req, rsp) => {
+      const url = new URL(req.url ?? '/', 'http://x');
+      let p = normalize(join(dist, decodeURIComponent(url.pathname)));
+      if (!p.startsWith(dist)) return void rsp.writeHead(403).end();
+      if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+      if (!existsSync(p)) return void rsp.writeHead(404).end();
+      rsp.writeHead(200, { 'Content-Type': MIME[extname(p)] ?? 'application/octet-stream' });
+      createReadStream(p).pipe(rsp);
+    });
+    srv.listen(0, '127.0.0.1', () => res({ srv, origin: `http://127.0.0.1:${srv.address().port}` }));
+  });
+}
+
+// ---- анализ PNG в странице (канвас): прямоугольники → доля выжженных, средняя яркость, контраст текста
+const ANALYZE = `
+(async ({ b64, regions, texts }) => {
+  const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const L = (r, gg, b) => 0.2126 * lin(r) + 0.7152 * lin(gg) + 0.0722 * lin(b);
+  const clip = (r) => { const x = Math.max(0, Math.floor(r[0])), y = Math.max(0, Math.floor(r[1])); return [x, y, Math.min(img.width, Math.ceil(r[0] + r[2])) - x, Math.min(img.height, Math.ceil(r[1] + r[3])) - y]; };
+  const out = { regions: {}, texts: [] };
+  for (const [name, rects] of Object.entries(regions)) {
+    let n = 0, burn = 0, hi = 0, sum = 0, sq = 0;
+    for (const r0 of rects) {
+      const [x, y, w, h] = clip(r0); if (w <= 0 || h <= 0) continue;
+      const d = g.getImageData(x, y, w, h).data;
+      for (let i = 0; i < d.length; i += 4) { n++; if (d[i] >= ${BURN} && d[i + 1] >= ${BURN} && d[i + 2] >= ${BURN}) burn++; if (d[i] >= ${HI} && d[i + 1] >= ${HI} && d[i + 2] >= ${HI}) hi++; const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; sum += y; sq += y * y; }
+    }
+    out.regions[name] = n ? { burn: burn / n, hi: hi / n, mean: sum / n, sd: Math.sqrt(Math.max(0, sq / n - (sum / n) ** 2)), n } : null;
+  }
+  for (const t of texts) {
+    const [x, y, w, h] = clip(t.rect); if (w <= 0 || h <= 0) continue;
+    const d = g.getImageData(x, y, w, h).data;
+    const tc = t.color; const tl = L(tc[0], tc[1], tc[2]);
+    // фон под текстом: медиана яркости пикселей, далёких от цвета текста
+    const ys = [];
+    for (let i = 0; i < d.length; i += 4) { const dist = Math.abs(d[i] - tc[0]) + Math.abs(d[i + 1] - tc[1]) + Math.abs(d[i + 2] - tc[2]); if (dist > 90) ys.push(L(d[i], d[i + 1], d[i + 2])); }
+    if (ys.length < 8) continue;
+    ys.sort((a, b) => a - b);
+    const bg = ys[ys.length >> 1];
+    const hi = Math.max(tl, bg), lo = Math.min(tl, bg);
+    out.texts.push({ text: t.text, contrast: (hi + 0.05) / (lo + 0.05) });
+  }
+  return out;
+})`;
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+async function openScene(browser, origin, [w, h], query) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('   pageerror:', String(e)));
+  await page.goto(`${origin}/index.html?${query}`);
+  await page.waitForFunction(() => window.__shell?.ready === true, null, { timeout: 90000 });
+  await sleep(1200);
+  return { ctx, page };
+}
+
+const frames = (page, n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+async function setup(page, scene) {
+  await page.evaluate(async ({ scene }) => {
+    const sh = window.__shell, play = window.__play, game = window.__game;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    if (scene.theme) await game.setTheme(scene.theme);
+    if (scene.kind === 'menuProgress') {
+      for (let l = 1; l <= 8; l++) await sh.d.profile.result(l, l % 3 === 0 ? 3 : (l % 3) || 2);
+      sh.flow.state = { screen: 'menu', overlay: 'none', level: 1, zoom: null };
+    }
+    if (scene.kind === 'result') {
+      play.tutorial = false;
+      play.match.done = () => ({ kind: 'finished', stars: scene.stars, passed: true, newBest: true });
+      play.match.stars = scene.stars;
+      play.finish();
+      await wait(3600);
+    }
+    if (scene.kind === 'pause') sh.events.pause();
+    if (scene.kind === 'consent') { sh.flow.send({ t: 'pause' }); sh.flow.send({ t: 'restart' }); }
+    await wait(500);
+  }, { scene });
+}
+
+// режимы диагноза: что отключить (в странице; private-поля читаются напрямую)
+const KILL = {
+  base: () => {},
+  noBloom: (st) => { if (st.bloom) st.bloom.enabled = false; },
+  noHemi: (st) => { st.hemi.intensity = 0; },
+  noEnv: (st) => st.scene.traverse((o) => { const m = o.material; for (const x of Array.isArray(m) ? m : m ? [m] : []) if ('envMapIntensity' in x) x.envMapIntensity = 0; }),
+  noLamp: (st) => { st.spot.intensity = 0; st.beamMat.uniforms.uStrength.value = 0; },
+  noGlow: (_st, play) => { play.glow.mesh.visible = false; play.glow.update = () => {}; },
+};
+
+async function measure(page, shotsPage, name, win, mode) {
+  if (mode !== 'base') {
+    await page.evaluate(`(() => { const st = window.__game.stage, play = window.__play; (${KILL[mode].toString()})(st, play); })()`);
+  }
+  await frames(page, 4);
+  const png = await page.screenshot({ type: 'png' });
+  writeFileSync(join(outDir, `${tag}-${name}-${win}${mode === 'base' ? '' : '-' + mode}.png`), png);
+  const info = await page.evaluate(() => {
+    const g = window.__game, sh = window.__shell, kit = sh.kit, l = g.layout;
+    const v = kit.lastView;
+    return {
+      window: l.window, shelf: l.zones.shelf, tray: l.zones.tray ?? null,
+      hits: (kit.hits ?? []).map((h) => h.rect), texts: v ? v.texts.map((t) => ({ text: t.text, cx: t.cx, cy: t.cy, size: t.size, color: t.color, maxW: t.maxW ?? null, align: t.align ?? 'center' })) : [],
+      screen: sh.flow.state.screen + '/' + sh.flow.state.overlay,
+    };
+  });
+  const [W] = info.window;
+  const textRects = info.texts.map((t) => {
+    const w = Math.min(t.maxW ?? t.text.length * t.size * 0.6, t.text.length * t.size * 0.62), h = t.size * 1.2;
+    const x = t.align === 'left' ? t.cx : t.align === 'right' ? t.cx - w : t.cx - w / 2;
+    return { text: t.text, color: hex(t.color), rect: [x, t.cy - h / 2, w, h] };
+  });
+  const regions = { plaques: [...info.hits, ...textRects.map((t) => [t.rect[0] - 10, t.rect[1] - 8, t.rect[2] + 20, t.rect[3] + 16])] };
+  if (name.startsWith('game_')) {
+    const s = info.shelf;
+    regions.shelf = [s]; // доски и книги в зоне полки (раздельно не разделить без ID-прохода — см. отчёт)
+    regions.wall = [[0, 0, W, s[1]], [0, s[1], s[0], s[3]], [s[0] + s[2], s[1], W - s[0] - s[2], s[3]]];
+  }
+  const res = await shotsPage.evaluate(`${ANALYZE}(${JSON.stringify({ b64: png.toString('base64'), regions, texts: textRects.filter((t) => t.text.trim()) })})`);
+  return { ...res, screen: info.screen };
+}
+
+const pct = (v) => (v == null ? '   — ' : (v.burn * 100).toFixed(1).padStart(5) + '%');
+const SCENES = [
+  { name: 'menu_clean', q: 'fresh=1&screen=menu', kind: 'menu' },
+  { name: 'menu_progress', q: 'fresh=1&screen=menu', kind: 'menuProgress' },
+  ...THEMES.map((t) => ({ name: `game_${t}`, q: 'fresh=1&level=2', kind: 'game', theme: t })),
+  ...[1, 2, 3].map((s) => ({ name: `result_s${s}`, q: 'fresh=1&level=1', kind: 'result', stars: s })),
+  { name: 'pause', q: 'fresh=1&level=2', kind: 'pause' },
+  { name: 'consent', q: 'fresh=1&level=2', kind: 'consent' },
+];
+
+const only = val('--only', null);
+const onlyWin = val('--win', null);
+const modes = flag('--diag') ? Object.keys(KILL) : ['base'];
+const { srv, origin } = await serve();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const shotsPage = await (await browser.newContext()).newPage();
+await shotsPage.goto('about:blank');
+const rows = [];
+for (const sc of SCENES) {
+  if (only && !only.split(',').some((o) => sc.name.includes(o))) continue;
+  for (const [win, size] of Object.entries(WINDOWS)) {
+    if (onlyWin && win !== onlyWin) continue;
+    for (const mode of modes) {
+      const { ctx, page } = await openScene(browser, origin, size, sc.q);
+      try {
+        await setup(page, sc);
+        const r = await measure(page, shotsPage, sc.name, win, mode);
+        const worst = r.texts.length ? r.texts.reduce((a, b) => (b.contrast < a.contrast ? b : a)) : null;
+        const minC = worst ? worst.contrast : null;
+        rows.push({ scene: sc.name, win, mode, worst: worst?.text ?? '', plaques: r.regions.plaques, shelf: r.regions.shelf, wall: r.regions.wall, minC, mean: r.regions.shelf?.mean ?? null, wallMean: r.regions.wall?.mean ?? null });
+      } catch (e) {
+        console.log(`   ✗ ${sc.name} ${win} ${mode}: ${e.message.split('\n')[0]}`);
+      }
+      await ctx.close();
+    }
+  }
+}
+const p1 = (v) => (v == null ? '   — ' : (v.hi * 100).toFixed(1).padStart(5) + '%');
+console.log('\nсцена               окно       режим    выжж≥250 плашки/полка/стена   светл≥235 плашки/полка/стена   ярк. полка/стена  σ полка  мин.контраст (текст)');
+for (const r of rows) console.log(`${r.scene.padEnd(19)} ${r.win.padEnd(10)} ${r.mode.padEnd(8)} ${pct(r.plaques)} ${pct(r.shelf)} ${pct(r.wall)}     ${p1(r.plaques)} ${p1(r.shelf)} ${p1(r.wall)}     ${r.mean == null ? '—' : r.mean.toFixed(0)} / ${r.wallMean == null ? '—' : r.wallMean.toFixed(0)}   ${r.shelf ? r.shelf.sd.toFixed(0) : '—'}   ${r.minC == null ? '—' : r.minC.toFixed(2)} («${r.worst}»)`);
+writeFileSync(join(outDir, `${tag}.json`), JSON.stringify(rows, null, 1));
+console.log(`\nPNG и ${tag}.json — release/shots/ (burn ≥ ${BURN}/255 по всем каналам; SwiftShader, не телефон)`);
+await browser.close();
+srv.close();

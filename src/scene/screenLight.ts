@@ -1,0 +1,29 @@
+import type { ScreenMode } from './stage';
+
+/** Запись экрана в style.json → render3d.ui.screens; hemisphere и env — необязательные ключи R-19. */
+export interface ScreenLightEntry {
+  light?: number;
+  beam?: number;
+  bloom?: number;
+  lamp?: boolean;
+  hemisphere?: number;
+  env?: number;
+}
+
+export interface ScreenMul {
+  light: number;
+  beam: number;
+  bloom: number;
+  hemisphere: number;
+  env: number;
+  lamp: boolean;
+}
+
+/**
+ * Множители света экрана. Нет записи или ключа — 1 (рендер не меняется).
+ * Пауза и окна согласия без своей записи берут запись результата, bloom выключен, лампа остаётся (TODO(gate): в STYLE записи нет).
+ */
+export function resolveScreenLight(screens: Record<string, ScreenLightEntry>, mode: ScreenMode): ScreenMul {
+  const e: ScreenLightEntry | undefined = mode === 'menu' ? screens['menu'] : mode === 'result' ? screens['result'] : mode === 'pause' ? (screens['pause'] ?? { ...screens['result'], bloom: 0, lamp: true }) : undefined;
+  return { light: e?.light ?? 1, beam: e?.beam ?? 1, bloom: e?.bloom ?? 1, hemisphere: e?.hemisphere ?? 1, env: e?.env ?? 1, lamp: e?.lamp !== false };
+}

@@ -198,6 +198,7 @@ export class Hud {
     this.dim.frustumCulled = false;
     this.group.add(this.dim);
     stage.root.add(this.group);
+    stage.registerUi(this.group);
   }
 
   // иконка цели слева в чипе; иконка рекламы слева в кнопке

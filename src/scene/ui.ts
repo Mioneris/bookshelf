@@ -20,6 +20,8 @@ interface Slot {
 export class UiKit {
   readonly group = new Group();
   hits: HitEl[] = [];
+  /** последний показанный вид (стенд кадров `npm run shots` читает прямоугольники и тексты) */
+  lastView: View | null = null;
   private readonly pool = new Map<string, Slot[]>();
   private readonly mergedGroup = new Group();
   private mergedKey = '';
@@ -46,6 +48,7 @@ export class UiKit {
     this.mergedGroup.matrixAutoUpdate = false;
     this.group.add(this.mergedGroup, this.dim, this.textMesh);
     stage.root.add(this.group);
+    stage.registerUi(this.group);
   }
 
   /** Число экземпляров нажимаемых моделей и слитых мешей (для панели замеров и отчёта). */
@@ -100,6 +103,7 @@ export class UiKit {
   show(view: View | null, l: GameLayout): void {
     for (const list of this.pool.values()) for (const s of list) s.used = false;
     this.hits = view?.hits ?? [];
+    this.lastView = view;
     if (!view) {
       this.hideAll();
       return;

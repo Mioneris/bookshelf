@@ -35,6 +35,7 @@ import {
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { resolveScreenLight, type ScreenLightEntry } from './screenLight';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -54,6 +55,24 @@ const SHADOW_TYPES: Record<string, ShadowMapType> = { PCFShadowMap, BasicShadowM
 const G = style.geometry;
 
 /** Положение зон в мире: матрицы систем координат, в которых работают предметы и тела. */
+
+/** Слои рисования (Ф2е): сцена и свечение лампы (bloom действует только на сцену), свечение финала, интерфейс поверх. */
+export const LAYER = { scene: 0, ui: 1, glow: 2 } as const;
+
+/** Проход, который рисует только один слой камеры; остальные слои остаются нетронутыми. */
+class LayerPass extends RenderPass {
+  constructor(scene: Scene, camera: PerspectiveCamera, private readonly layer: number, clearFirst: boolean) {
+    super(scene, camera);
+    this.clear = clearFirst;
+  }
+  override render(...a: Parameters<RenderPass['render']>): void {
+    const mask = this.camera.layers.mask;
+    this.camera.layers.set(this.layer);
+    super.render(...a);
+    this.camera.layers.mask = mask;
+  }
+}
+
 export interface Frames {
   /** начало — центр верха блока стеллажа по X, верх по Y, фасад по Z; единицы мира */
   shelf: Matrix4;
@@ -74,6 +93,7 @@ export class Stage {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(30, 1, 0.5, 20);
+  // камера видит все слои; послойные проходы композера сужают её на время прохода (LayerPass)
   readonly lib: ModelLibrary;
   readonly root = new Group();
   readonly frames: Frames = { shelf: new Matrix4(), tray: new Matrix4(), eye: new Vector3() };
@@ -88,6 +108,7 @@ export class Stage {
   layout: GameLayout | null = null;
   cssSize: [number, number] = [1, 1];
 
+  private readonly uiRoots: Object3D[] = [];
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private readonly hemi = new HemisphereLight();
@@ -112,7 +133,8 @@ export class Stage {
   private time = 0;
   private lampSide = 1;
   private baseSpot = 1;
-  private screenMul = { light: 1, beam: 1, bloom: 1 };
+  private screenMul = { light: 1, beam: 1, bloom: 1, hemisphere: 1, env: 1 };
+  private envScale = 1;
   private lampOverride: { pivotX: number; cord: number } | null = null;
   screen: ScreenMode = 'game';
   private contextLost = false;
@@ -123,6 +145,7 @@ export class Stage {
     this.lib = o.lib;
     this.renderer = new WebGLRenderer({ canvas: o.canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
     const r = this.renderer;
+    this.camera.layers.enableAll();
     r.toneMapping = NeutralToneMapping;
     r.toneMappingExposure = R.light.exposure;
     r.shadowMap.enabled = true;
@@ -205,6 +228,7 @@ export class Stage {
       }),
     );
     this.vignette.renderOrder = 1000;
+    this.vignette.layers.set(LAYER.ui); // виньетка накрывает всё, в том числе интерфейс: рисуется последним проходом
     this.vignette.frustumCulled = false;
     this.scene.add(this.vignette);
 
@@ -222,20 +246,13 @@ export class Stage {
     const t = (this.theme = style.themes[id]);
     recolorModels(this.lib, t);
     // окружение: 0,55 × ambient[0] / 0,52; интенсивность материала — render3d.models.env_intensity
-    const envScale = (0.55 * t.ambient[0]) / 0.52;
-    for (const [name, m] of this.lib.materials) {
-      const sm = m as MeshStandardMaterial;
-      if (!('envMapIntensity' in sm)) continue;
-      sm.envMap = this.envTex;
-      sm.envMapIntensity = (R.models.env_intensity[name] ?? 1) * envScale;
-    }
-    for (const m of [this.wallMat, this.trayMats.back, this.trayMats.line]) {
-      m.envMap = this.envTex;
-      m.envMapIntensity = envScale;
-    }
+    this.envScale = (0.55 * t.ambient[0]) / 0.52;
+    for (const [, m] of this.lib.materials) if ('envMapIntensity' in m) (m as MeshStandardMaterial).envMap = this.envTex;
+    for (const m of [this.wallMat, this.trayMats.back, this.trayMats.line]) m.envMap = this.envTex;
+    // необязательный ключ темы themes.<id>.exposure (R-19): множитель к экспозиции тонмаппинга, по умолчанию 1
+    this.renderer.toneMappingExposure = R.light.exposure * ((t as { exposure?: number }).exposure ?? 1);
     this.hemi.color.setRGB(...t.ambient);
     this.hemi.groundColor.setRGB(t.ambient[0] * R.light.hemisphere.ground_factor[0], t.ambient[1] * R.light.hemisphere.ground_factor[1], t.ambient[2] * R.light.hemisphere.ground_factor[2]);
-    this.hemi.intensity = R.light.hemisphere.intensity;
     this.spot.color.setRGB(...t.light);
     this.baseSpot = R.light.spot.intensity * t.light_power;
     this.applyScreenLight();
@@ -305,14 +322,13 @@ export class Stage {
    * сила света, луча и свечения — множители экрана; лампа на своём подвесе (меню, «Моя полка», загрузка).
    */
   setScreen(mode: ScreenMode, lamp: { pivotX: number; cord: number } | null = null): void {
-    const sc = (style.render3d.ui as unknown as { screens: unknown }).screens as Record<string, { light?: number; beam?: number; bloom?: number; lamp?: boolean }>;
-    // пауза и окна согласия — светлые панели под лампой: свет как у результата, свечение выключено (белая панель на затемнении даёт ореол), лампа остаётся (TODO(gate): в STYLE записи нет)
-    const e = mode === 'menu' ? sc['menu'] : mode === 'result' ? sc['result'] : mode === 'pause' ? { ...sc['result'], bloom: 0, lamp: true } : undefined;
-    this.screenMul = { light: e?.light ?? 1, beam: e?.beam ?? 1, bloom: e?.bloom ?? 1 };
+    const sc = (style.render3d.ui as unknown as { screens: Record<string, ScreenLightEntry> }).screens;
+    const e = resolveScreenLight(sc, mode);
+    this.screenMul = { light: e.light, beam: e.beam, bloom: e.bloom, hemisphere: e.hemisphere, env: e.env };
     const inGame = mode === 'game' || mode === 'result' || mode === 'pause';
     if (this.shelfGroup) this.shelfGroup.visible = inGame;
     this.tray.visible = inGame;
-    this.setLampVisible(e?.lamp !== false);
+    this.setLampVisible(e.lamp);
     const changed = this.screen !== mode || JSON.stringify(lamp) !== JSON.stringify(this.lampOverride);
     this.screen = mode;
     this.lampOverride = lamp;
@@ -322,6 +338,10 @@ export class Stage {
 
   private applyScreenLight(): void {
     this.spot.intensity = this.baseSpot * this.screenMul.light;
+    this.hemi.intensity = R.light.hemisphere.intensity * this.screenMul.hemisphere;
+    const env = this.envScale * this.screenMul.env;
+    for (const [name, m] of this.lib.materials) if ('envMapIntensity' in m) (m as MeshStandardMaterial).envMapIntensity = (R.models.env_intensity[name] ?? 1) * env;
+    for (const m of [this.wallMat, this.trayMats.back, this.trayMats.line]) m.envMapIntensity = env;
     this.beamMat.uniforms.uStrength!.value = R.beam.strength * this.screenMul.beam;
     if (this.bloom) this.bloom.strength = R.post.bloom.strength * this.screenMul.bloom;
   }
@@ -385,12 +405,15 @@ export class Stage {
     if (!this.profile.bloom && this.profile.msaa === 0) return;
     const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: this.profile.msaa });
     const c = new EffectComposer(this.renderer, rt);
-    c.addPass(new RenderPass(this.scene, this.camera));
     if (this.profile.bloom) {
+      // сцена → bloom → свечение финала → интерфейс: bloom не действует на плашки, кнопки и текст, свечение лежит под ними
       const b = R.post.bloom;
+      c.addPass(new LayerPass(this.scene, this.camera, LAYER.scene, true));
       this.bloom = new UnrealBloomPass(new Vector2(4, 4), b.strength * this.screenMul.bloom, b.radius, b.threshold);
       c.addPass(this.bloom);
-    }
+      c.addPass(new LayerPass(this.scene, this.camera, LAYER.glow, false));
+      c.addPass(new LayerPass(this.scene, this.camera, LAYER.ui, false));
+    } else c.addPass(new RenderPass(this.scene, this.camera)); // без bloom слои не нужны: все видны одной камерой
     c.addPass(new OutputPass());
     this.composer = c;
   }
@@ -527,8 +550,18 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
+  /** Узел интерфейса: сам и все потомки (в том числе добавленные позже) рисуются проходом интерфейса, без bloom. */
+  registerUi(root: Object3D): void {
+    this.uiRoots.push(root);
+  }
+
+  private syncUiLayers(): void {
+    for (const r of this.uiRoots) r.traverse((o) => { if (o.layers.mask !== 1 << LAYER.ui) o.layers.set(LAYER.ui); });
+  }
+
   render(): void {
     if (this.contextLost) return;
+    this.syncUiLayers();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }

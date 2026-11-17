@@ -182,6 +182,26 @@ export function checkConfig(config, style) {
   return e;
 }
 
+/**
+ * Необязательные ключи света (R-19 «Стиля»): render3d.ui.screens.<menu|result|pause>.hemisphere / .env и themes.<id>.exposure.
+ * Отсутствие — не ошибка (по умолчанию 1); значение — число 0…2.
+ */
+export function checkLightKeys(style) {
+  const e = [];
+  const num = (where, v) => {
+    if (v === undefined) return;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 2) e.push(`style.json → ${where}: ${JSON.stringify(v)} — нужно число 0…2`);
+  };
+  const screens = style?.render3d?.ui?.screens ?? {};
+  for (const k of ['menu', 'result', 'pause']) {
+    if (screens[k] === undefined) continue;
+    num(`render3d.ui.screens.${k}.hemisphere`, screens[k].hemisphere);
+    num(`render3d.ui.screens.${k}.env`, screens[k].env);
+  }
+  for (const [id, t] of Object.entries(style?.themes ?? {})) if (id !== 'note' && t && typeof t === 'object') num(`themes.${id}.exposure`, t.exposure);
+  return e;
+}
+
 /** Общие ключи config.json и style.json согласованы (architecture.md «Данные»); норма — config.json. */
 export function checkShared(config, style) {
   const e = [];

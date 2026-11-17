@@ -2,7 +2,7 @@ import { AdditiveBlending, CanvasTexture, Color, DynamicDrawUsage, Group, Instan
 import { style } from '../data/style';
 import type { GameLayout } from '../layout/layout';
 import { PX } from './coords';
-import type { Stage } from './stage';
+import { LAYER, type Stage } from './stage';
 
 const FX = style.motion.fx;
 const MAX = 96;
@@ -147,6 +147,7 @@ export class Glow {
     this.mesh.renderOrder = 9;
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
+    this.mesh.layers.set(LAYER.glow); // свечение финала: поверх сцены и bloom, под интерфейсом
     stage.root.add(this.mesh);
   }
 
