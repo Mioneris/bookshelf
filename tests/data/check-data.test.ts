@@ -143,6 +143,41 @@ describe('check:data — мутации', () => {
     d.licenses = d.licenses.replace('`sfx/ui_click`', '`sfx/other`');
     expect(errs(d).some((e) => e.includes('sfx/ui_click') && e.includes('LICENSES'))).toBe(true);
   });
+  // Ф2з: переезд, стенд света, ландшафт, свечение
+  it('tray.slide и release.shots: плохие значения', () => {
+    const bad = (mut: (d: D) => void, part: string) => {
+      const d = fresh();
+      mut(d);
+      expect(errs(d).some((e) => e.includes(part)), part).toBe(true);
+    };
+    bad((d) => (d.config.tray.slide.trigger = 'now'), 'tray.slide.trigger');
+    bad((d) => (d.config.tray.slide.delay_ms = -1), 'tray.slide.delay_ms');
+    bad((d) => delete d.config.tray.slide, 'tray.slide');
+    bad((d) => (d.config.release.shots.burn_level = 0), 'burn_level');
+    bad((d) => (d.config.release.shots.burn_level = 300), 'burn_level');
+    bad((d) => (d.config.release.shots.burn_max = 2), 'burn_max');
+    bad((d) => (d.config.release.shots.contrast_min = 0.5), 'contrast_min');
+    bad((d) => delete d.config.release.shots, 'release.shots');
+  });
+  it('style: ландшафт, переезд, eye_x, свечение финала', () => {
+    const bad = (mut: (d: D) => void, part: string) => {
+      const d = fresh();
+      mut(d);
+      expect(errs(d).some((e) => e.includes(part)), part).toBe(true);
+    };
+    const L = (d: D) => d.style.geometry.layouts.landscape;
+    bad((d) => (L(d).slide.forward_ms = 0), 'slide.forward_ms');
+    bad((d) => (L(d).slide.reverse_ms = -5), 'slide.reverse_ms');
+    bad((d) => delete L(d).game_v12_work, 'game_v12_work');
+    bad((d) => delete L(d).extra_w_v12_work, 'extra_w_v12_work');
+    bad((d) => (L(d).game_v12.eye_x.rule = 'x'), 'game_v12.eye_x');
+    bad((d) => delete L(d).game_v12_work.eye_x, 'game_v12_work.eye_x');
+    bad((d) => (L(d).slide.progress.tray_x_span = 0.5), 'progress');
+    bad((d) => (d.style.motion.finale.glow_by_stars = [0, 0.7, 0.4, 1]), 'glow_by_stars');
+    bad((d) => (d.style.motion.finale.glow_by_stars = [0, 0.4, 1.5, 1]), 'glow_by_stars');
+    bad((d) => (d.style.motion.finale.glow_by_stars = [0, 0.4]), 'glow_by_stars');
+    bad((d) => delete d.style.motion.finale.warm_gain, 'warm_gain');
+  });
   // вспомогательное
   it('разбор t() и диапазонов лицензий', () => {
     expect([...codeKeyRefs("t('a.b') + t(\"c\") + set('x') + mt('no')")]).toEqual(['a.b', 'c']);

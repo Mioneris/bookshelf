@@ -115,6 +115,12 @@ export function checkConfig(config, style) {
         need(Array.isArray(v) && v.length === 2 && v.every(isNum) && v[0] <= v[1], `tray.release.${key}: [min, max]`);
       }
     }
+    // Ф2з: переезд ящика в ландшафте (приложение A v6)
+    const sl = tr.slide;
+    if (obj(sl, 'tray.slide')) {
+      need(sl.trigger === 'fall_ms' || sl.trigger === 'sleep', 'tray.slide.trigger: fall_ms или sleep');
+      num(sl, 'delay_ms', 'tray.slide', { min: 0 });
+    }
     if (rel?.queue !== undefined) need(typeof rel.queue === 'string', 'tray.release.queue: служебная строка');
   }
 
@@ -167,7 +173,16 @@ export function checkConfig(config, style) {
   }
 
   // платформенные числа
-  if (obj(config.release, 'release')) num(config.release, 'maxArchiveBytes', 'release', { int: true, gt: 0 });
+  if (obj(config.release, 'release')) {
+    num(config.release, 'maxArchiveBytes', 'release', { int: true, gt: 0 });
+    // Ф2з: пороги стенда света (R-19)
+    const sh = config.release.shots;
+    if (obj(sh, 'release.shots')) {
+      num(sh, 'burn_level', 'release.shots', { int: true, min: 1, max: 255 });
+      num(sh, 'burn_max', 'release.shots', { min: 0, max: 1 });
+      num(sh, 'contrast_min', 'release.shots', { min: 1 });
+    }
+  }
   if (obj(config.ads, 'ads')) {
     num(config.ads, 'lateRewardMs', 'ads', { gt: 0 });
     need(typeof config.ads.skipFirstResultOfSession === 'boolean', 'ads.skipFirstResultOfSession: boolean');
@@ -206,6 +221,46 @@ export function checkLightKeys(style) {
     num(`render3d.ui.screens.${k}.env`, screens[k].env);
   }
   for (const [id, t] of Object.entries(style?.themes ?? {})) if (id !== 'note' && t && typeof t === 'object') num(`themes.${id}.exposure`, t.exposure);
+  return e;
+}
+
+/**
+ * Ф2з: ландшафт style.json v15 — переезд ящика (landscape.slide), положение «работа», eye_x, свечение финала.
+ */
+export function checkLandscape(style) {
+  const e = [];
+  const err = (m) => e.push(`style.json → ${m}`);
+  const pos = (o, min, max) => isNum(o) && o >= min && o <= max;
+  const land = style?.geometry?.layouts?.landscape;
+  if (!land || typeof land !== 'object') return ['style.json → geometry.layouts.landscape: нет объекта'];
+  for (const k of ['game_v12', 'game_v12_work']) {
+    const p = land[k];
+    if (!p || typeof p !== 'object') {
+      err(`landscape.${k}: нет объекта`);
+      continue;
+    }
+    if (!(isNum(p.world_scale) && p.world_scale > 0)) err(`landscape.${k}.world_scale: нужно число > 0`);
+    if (!(isNum(p.eye_above_shelf_px) && p.eye_above_shelf_px > 0)) err(`landscape.${k}.eye_above_shelf_px: нужно число > 0`);
+    if (!['left_block_center', 'window_center'].includes(p.eye_x?.rule)) err(`landscape.${k}.eye_x.rule: left_block_center или window_center`);
+    for (const r of ['shelf', 'tray', 'top_bar', 'buttons']) if (!(Array.isArray(p[r]) && p[r].length === 4 && p[r].every(isNum))) err(`landscape.${k}.${r}: нужен [x, y, w, h]`);
+  }
+  for (const k of ['extra_w_v12', 'extra_w_v12_work']) {
+    const x = land[k];
+    if (!x || typeof x !== 'object') err(`landscape.${k}: нет объекта`);
+    else if (!(['left', 'gap', 'right'].every((q) => pos(x[q], 0, 1)) && isNum(x.gap_max) && x.gap_max >= 0)) err(`landscape.${k}: left, gap, right в 0…1 и gap_max ≥ 0`);
+  }
+  const sl = land.slide;
+  if (!sl || typeof sl !== 'object') err('landscape.slide: нет объекта');
+  else {
+    for (const q of ['forward_ms', 'reverse_ms']) if (!(isNum(sl[q]) && sl[q] > 0)) err(`landscape.slide.${q}: нужно число > 0`);
+    const pr = sl.progress;
+    if (!pr || !(pos(pr.tray_y_until, 0, 1) && pr.tray_y_until > 0 && pos(pr.tray_x_from, 0, 1) && isNum(pr.tray_x_span) && pr.tray_x_span > 0)) err('landscape.slide.progress: tray_y_until в (0, 1], tray_x_from в [0, 1], tray_x_span > 0');
+    else if (Math.abs(pr.tray_x_from + pr.tray_x_span - 1) > 1e-9) err('landscape.slide.progress: tray_x_from + tray_x_span должно быть 1');
+  }
+  const f = style?.motion?.finale;
+  const gl = f?.glow_by_stars;
+  if (!(Array.isArray(gl) && gl.length === 4 && gl.every((x) => pos(x, 0, 1)) && gl.every((x, i) => i === 0 || x >= gl[i - 1]))) err('motion.finale.glow_by_stars: четыре числа 0…1, не убывают');
+  if (!(isNum(f?.warm_gain) && f.warm_gain >= 0 && f.warm_gain <= 1)) err('motion.finale.warm_gain: число 0…1');
   return e;
 }
 
