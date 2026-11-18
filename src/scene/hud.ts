@@ -1,3 +1,4 @@
+import { trayScreenRect } from '../data/trayScreen';
 import { Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, type Material, type MeshStandardMaterial, CanvasTexture, LinearFilter, SRGBColorSpace } from 'three';
 import { style } from '../data/style';
 import type { GameLayout, LayoutData, Rect } from '../layout/layout';
@@ -363,7 +364,7 @@ export class Hud {
         ctx.globalAlpha = 1;
       }
       if (s.banner) {
-        const t = this.stage.layout!.zones.tray;
+        const t = trayScreenRect(this.stage.layout!);
         ctx.font = `700 ${16 * zs}px Rubik, sans-serif`;
         const w = ctx.measureText(s.banner).width + 28 * zs;
         ctx.fillStyle = 'rgba(255,248,236,0.94)';

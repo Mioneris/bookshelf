@@ -17,6 +17,7 @@ import { requestReward } from './rewards';
 import { DEPTH, U } from '../scene/coords';
 import { Fx, Glow } from '../scene/fx';
 import { Hud, type HudGoal, type HudState } from '../scene/hud';
+import { trayScreenRect } from '../data/trayScreen';
 import { Game, layoutData } from './game';
 import { inRect, pickOnTier, tierAtY, type PickItem } from './inputMath';
 import { MotionShake } from './shake';
@@ -360,7 +361,7 @@ export class Play {
     const show = this.tutorial && this.hints.length > 0 && this.moves === 0 && this.match.hand === null && !this.frozen;
     this.setHand(show);
     if (!show || !l || !this.handModel) return;
-    const tr = l.zones.tray;
+    const tr = trayScreenRect(l);
     const from: [number, number] = [tr[0] + tr[2] / 2, tr[1] + tr[3] * 0.55];
     const to = this.hintPos(0);
     const k = (this.clockMs % TUTORIAL_HAND_MS) / TUTORIAL_HAND_MS;

@@ -194,7 +194,7 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   const cord = Math.min(L.cord_max_px, Math.max(L.cord_min_px, zones.shelf[1] - L.gap_to_shelf_px - pivotY));
   const lamp = { pivotX: safe[0] + lampDx + o.game.lamp_pivot_x * zoneScale, pivotY, cord };
 
-  const eyeAbovePx = (v12.eye_above_shelf_px ?? data.layouts.eye_above_shelf_px ?? 30) * zoneScale;
+  const eyeAbovePx = v12.eye_above_shelf_px * zoneScale;
   const worldScale = zoneScale * (v12.world_scale);
   const anchor: [number, number] = [zones.shelf[0] + zones.shelf[2] / 2, zones.shelf[1]];
   let eyeX = winW / 2;
