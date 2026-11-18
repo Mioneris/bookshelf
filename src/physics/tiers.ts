@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { initRapier, type BodySpec, type PhysicsParams, type Pose, type Surfaces } from './tray';
 import { stuckOnShelf } from './shelfShake';
-import { TRAY_BELOW_SHELF_U } from '../data/trayDrop';
+import { style } from '../data/style';
 
 // Мир ярусов (Ф2ж): предметы на досках — тела Rapier, стеллаж — кинематическое тело (позиционное).
 // Система координат — та же, что у ящика: x от центра, y вверх от верха пола ящика, z от задней стенки ящика
@@ -54,7 +54,7 @@ export interface TierGeomInput {
 export function buildTierGeom(i: TierGeomInput): TierGeom {
   const pitch = i.tier_pitch_px / i.px_per_u;
   const board = i.board_px / i.px_per_u;
-  const bottom = TRAY_BELOW_SHELF_U;
+  const bottom = style.render3d.tray.below_shelf_u;
   const floorY: number[] = [];
   for (let t = 0; t < i.tiers; t++) floorY.push(bottom + board + (i.tiers - 1 - t) * pitch);
   // кромка доски = z_offset_u в стенной системе → 0 в системе ящика; доска простирается назад на её bounds_u

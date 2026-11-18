@@ -98,7 +98,7 @@ export interface Render3d {
     side_forward_u: number;
     landscape_board_scale_x: number;
   };
-  tray: { inner_w_u: number; rim_h_u: number; depth_u: number; wall_u: number };
+  tray: { inner_w_u: number; rim_h_u: number; wall_u: number; below_shelf_u: number };
   ui: {
     thick_u: number;
     standoff_u: number;

@@ -374,7 +374,7 @@ export class Stage {
     const w = t.inner_w_u * U;
     const wall = t.wall_u * U;
     const rim = t.rim_h_u * U;
-    const d = config.tray.depth_u * U; // Ф2ж: глубина ящика — из config.json (style.json → render3d.tray.depth_u устарел)
+    const d = config.tray.depth_u * U; // Ф2ж: глубина ящика — из config.json (в style.json ключа нет с v16)
     const backH = config.tray.back_h_u * U;
     // начало — центр пола ящика (верх), z = 0 — стена; дно и боковые — один меш (цвет tray_line), задняя — второй
     const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number): BoxGeometry => {

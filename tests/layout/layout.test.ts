@@ -63,7 +63,7 @@ describe('раскладка game', () => {
     const l = computeGameLayout(data, 712, 360);
     expect(l.k).toBe(1);
     // Ф2з: ландшафт по умолчанию — «работа» (game_v12_work): мир 0,84, ящик справа между панелью и кнопками
-    expect(l.zones.tray).toEqual([361.6, 89.8, 339.8, 206]);
+    expect(l.zones.tray).toEqual([362.6, 89.8, 338.8, 206]);
     expect(minMargin(l)).toBeGreaterThanOrEqual(data.layouts.safe.min_margin_px);
     expect(l.lamp.cord).toBe(55);
     expect(l.trayV12).toBe(true);
@@ -71,12 +71,12 @@ describe('раскладка game', () => {
     expect(l.position).toBe('work');
     expect(l.eyeX).toBeCloseTo(356, 9);
   });
-  it('ультраширокое окно: промежуток стеллаж—ящик не растёт (опорный 49,6 уже больше gap_max), растут поля', () => {
+  it('ультраширокое окно: промежуток стеллаж—ящик не растёт (опорный 50,6 уже больше gap_max), растут поля', () => {
     const ref = computeGameLayout(data, 712, 360);
     const refGap = ref.zones.tray[0] - (ref.zones.shelf[0] + ref.zones.shelf[2]);
     const l = computeGameLayout(data, 2560, 1080);
     const gap = l.zones.tray[0] - (l.zones.shelf[0] + l.zones.shelf[2]);
-    expect(refGap).toBeCloseTo(49.6, 1);
+    expect(refGap).toBeCloseTo(50.6, 1);
     expect(gap).toBeCloseTo(refGap, 6);
     expect(l.safe[0]).toBeGreaterThanOrEqual(0);
     // «встряска»: промежуток между левым блоком и колонкой растёт до gap_max (120)

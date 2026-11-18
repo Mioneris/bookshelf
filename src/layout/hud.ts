@@ -1,6 +1,6 @@
 // Раскладка интерфейса партии — чистые функции (размер окна → прямоугольники). Без DOM и движка.
 // Игра: сверху пауза, чипы целей, звук; снизу три кнопки в ряд (R-17): две награды слева, «Встряхнуть» / «Готово» справа
-// (слоты — style.json → geometry.layouts.<…>.game.slots; взятая награда исчезает, места не двигаются; без наград — primary_solo).
+// (слоты — style.json → geometry.layouts.<…>.game_v12[_work].slots; взятая награда исчезает, места не двигаются; без наград — primary_solo).
 // Результат: панель по geometry.layouts.<…>.result. Все прямоугольники — логические px окна [x, y, w, h].
 import type { GameLayout, LayoutData, Rect } from './layout';
 
@@ -35,9 +35,18 @@ export function splitRewardLabel(text: string): [string, string] {
   return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i + 2)];
 }
 
+/** Слоты кнопок — из положения раскладки: портрет game_v12; ландшафт game_v12 («встряска») или game_v12_work («работа»). */
+function gameSlots(data: LayoutData, l: GameLayout): Slots {
+  const o = data.layouts[l.orientation];
+  const v = l.orientation === 'landscape' && l.position === 'work' ? o.game_v12_work : o.game_v12;
+  const slots = (v as unknown as { slots?: Slots } | undefined)?.slots;
+  if (!slots) throw new Error(`layouts.${l.orientation}: нет slots в game_v12${l.position === 'work' ? '_work' : ''}`);
+  return slots;
+}
+
 /** Прямоугольники нарисованных элементов игры. goals — число чипов (1–2). */
 export function gameRects(data: LayoutData, l: GameLayout, goals: number): HudRects {
-  const slots = (data.layouts[l.orientation] as unknown as { game: { slots: Slots } }).game.slots;
+  const slots = gameSlots(data, l);
   const zs = l.zoneScale;
   const slot = (r: SlotRect): Rect => [bt0[0]! + r[0] * zs, bt0[1]! + r[1] * zs, r[2] * zs, r[3] * zs];
   const tb = l.zones.top_bar;

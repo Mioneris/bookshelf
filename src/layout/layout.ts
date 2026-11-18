@@ -111,17 +111,19 @@ export function pickOrientation(w: number, h: number): Orientation {
 export function computeGameLayout(data: LayoutData, w: number, h: number, insets: SafeInsets = NO_INSETS, position: LandscapePos = 'work', slideCtx?: SlideContext): GameLayout {
   const orientation = pickOrientation(w, h);
   const base = data.layouts[orientation];
-  // Ф2ж: портрет читает game_v12; Ф2з: ландшафт — game_v12 («встряска») или game_v12_work («работа»)
-  let v12: GameV12Data | undefined;
-  let o: OrientData = base;
+  // Портрет читает game_v12; ландшафт — game_v12 («встряска») или game_v12_work («работа»). Откат на `game` (v11) убран в Ф2и.
+  let v12: GameV12Data;
+  let o: OrientData;
   if (orientation === 'portrait') {
+    if (!base.game_v12) throw new Error('layouts.portrait: нет game_v12');
     v12 = base.game_v12;
-    if (v12) o = { ...base, game: v12 };
-  } else if (base.game_v12 && base.game_v12_work && base.extra_w_v12 && base.extra_w_v12_work) {
+    o = { ...base, game: v12 };
+  } else {
+    if (!base.game_v12 || !base.game_v12_work || !base.extra_w_v12 || !base.extra_w_v12_work) throw new Error('layouts.landscape: нет game_v12, game_v12_work или extra_w_v12[_work]');
     v12 = position === 'work' ? base.game_v12_work : base.game_v12;
     o = { ...base, game: v12, extra_w: position === 'work' ? base.extra_w_v12_work : base.extra_w_v12 };
   }
-  const land12 = orientation === 'landscape' && !!v12;
+  const land12 = orientation === 'landscape';
   const [rw, rh] = o.ref;
   const k = Math.min(w / rw, h / rh);
   const winW = w / k;
@@ -151,7 +153,7 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
     const fG = num(o.extra_w['gap']);
     const fR = num(o.extra_w['right']);
     // колонки положения (v12): слева — стеллаж (и ящик на «встряске»), справа — остальное; v11: стеллаж слева
-    const cols = v12?.columns ?? { left: ['shelf'] as ZoneName[], right: ['tray', 'top_bar', 'buttons'] as ZoneName[] };
+    const cols = v12.columns ?? { left: ['shelf'] as ZoneName[], right: ['tray', 'top_bar', 'buttons'] as ZoneName[] };
     const g = o.game;
     // gap_max — предел самого промежутка между колонками (а не прироста): опорный уже занимает часть
     const leftEdge = Math.max(...cols.left.map((z) => g[z][0] + g[z][2]));
@@ -192,12 +194,12 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   const cord = Math.min(L.cord_max_px, Math.max(L.cord_min_px, zones.shelf[1] - L.gap_to_shelf_px - pivotY));
   const lamp = { pivotX: safe[0] + lampDx + o.game.lamp_pivot_x * zoneScale, pivotY, cord };
 
-  const eyeAbovePx = (v12?.eye_above_shelf_px ?? data.layouts.eye_above_shelf_px ?? 30) * zoneScale;
-  const worldScale = zoneScale * (v12?.world_scale ?? 1);
+  const eyeAbovePx = (v12.eye_above_shelf_px ?? data.layouts.eye_above_shelf_px ?? 30) * zoneScale;
+  const worldScale = zoneScale * (v12.world_scale);
   const anchor: [number, number] = [zones.shelf[0] + zones.shelf[2] / 2, zones.shelf[1]];
   let eyeX = winW / 2;
   let trayWorld: TrayWorld | null = null;
-  if (land12 && v12) {
+  if (land12) {
     // глаз камеры — из данных (R-22): над серединой левого блока (стеллаж + ящик) или окна
     if (v12.eye_x?.rule === 'left_block_center') {
       const z = v12.columns?.left ?? ['shelf'];
@@ -217,7 +219,7 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   }
   return {
     orientation, k, window: [winW, winH], safe, zoneScale, extra: [extraW, extraH], zones, lamp, worldScale, eyeAbovePx,
-    trayV12: !!v12, eyeX, anchor, trayWorld, position: orientation === 'landscape' ? position : null,
+    trayV12: true, eyeX, anchor, trayWorld, position: orientation === 'landscape' ? position : null,
   };
 }
 

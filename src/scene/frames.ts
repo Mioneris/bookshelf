@@ -5,7 +5,7 @@ import { config } from '../data/config';
 import type { GameLayout } from '../layout/layout';
 import { CAMERA_DISTANCE_U, DEPTH, PX, U } from './coords';
 import { shelfMetrics } from './shelfBuilder';
-import { TRAY_BELOW_SHELF_U } from '../data/trayDrop';
+import { style } from '../data/style';
 
 export interface CameraSetup {
   eyeX: number;
@@ -50,7 +50,7 @@ export function applyCamera(cam: PerspectiveCamera, c: CameraSetup): void {
 
 /**
  * Ящик перед кромкой досок (R-18 п. 3): в системе стеллажа без своего масштаба; стена ящика на z = z_offset_u.
- * Портрет: верх пола — TRAY_BELOW_SHELF_U ниже нижнего края стеллажа. Ландшафт (Ф2з): ось и пол по переезду (trayWorld).
+ * Портрет: верх пола — render3d.tray.below_shelf_u ниже нижнего края стеллажа. Ландшафт (Ф2з): ось и пол по переезду (trayWorld).
  * Начало — центр пола по X, верх пола по Y, стена по Z. Узел один: стенки, стекло и тела едут вместе, мир Rapier не двигается.
  */
 export function trayFrameV12(l: GameLayout, tiers: number): Matrix4 {
@@ -61,7 +61,7 @@ export function trayFrameV12(l: GameLayout, tiers: number): Matrix4 {
   const tw = l.trayWorld;
   const local = new Matrix4().makeTranslation(
     tw ? tw.x * PX : 0,
-    tw ? -(shelfMetrics(tiers).heightPx + tw.belowShelf) * PX : -(shelfMetrics(tiers).heightPx * PX + TRAY_BELOW_SHELF_U * U),
+    tw ? -(shelfMetrics(tiers).heightPx + tw.belowShelf) * PX : -(shelfMetrics(tiers).heightPx * PX + style.render3d.tray.below_shelf_u * U),
     (config.tray.z_offset_u - DEPTH.shelf_front) * U,
   );
   return base.multiply(local);

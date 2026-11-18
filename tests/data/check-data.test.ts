@@ -12,6 +12,18 @@ describe('check:data — мутации', () => {
   it('чистые данные — без ошибок', () => {
     expect(errs(loadAll())).toEqual([]);
   });
+  it('below_shelf_u: не число или ≤ 0', () => {
+    for (const v of [0, -1, '222']) {
+      const d = fresh();
+      d.style.render3d.tray.below_shelf_u = v;
+      expect(errs(d).some((e) => e.includes('below_shelf_u'))).toBe(true);
+    }
+  });
+  it('render3d.tray.depth_u вернулся', () => {
+    const d = fresh();
+    d.style.render3d.tray.depth_u = 62;
+    expect(errs(d).some((e) => e.includes('depth_u'))).toBe(true);
+  });
   // config.json
   it('нет ключа верхнего уровня', () => {
     const d = fresh();

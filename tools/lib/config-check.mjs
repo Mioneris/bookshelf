@@ -275,6 +275,10 @@ export function checkShared(config, style) {
   if (g.hue_ranks !== style.books.hue.length) err(`hue_ranks ${g.hue_ranks} ≠ длина books.hue ${style.books.hue.length}`);
   if (Math.abs(g.tier_cap_u * sg.px_per_u - sg.shelf_inner_w_px) > 1e-6) err(`tier_cap_u × px_per_u = ${g.tier_cap_u * sg.px_per_u} ≠ shelf_inner_w_px ${sg.shelf_inner_w_px}`);
 
+  const tr = style.render3d?.tray;
+  if (!tr || !(typeof tr.below_shelf_u === 'number' && tr.below_shelf_u > 0)) err('render3d.tray.below_shelf_u: нужно число > 0');
+  if (tr && 'depth_u' in tr) err('render3d.tray.depth_u: ключ убран в v16 (глубина ящика — config.json → tray.depth_u)');
+
   const families = Object.keys(style.theme_families).filter((x) => x !== 'note');
   const used = new Set(config.levels.map((l) => l.theme));
   for (const f of used) if (!families.includes(f)) err(`levels[].theme ${f} нет в theme_families`);

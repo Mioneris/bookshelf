@@ -140,7 +140,7 @@ describe('концы пути и keyframes', () => {
         near(mid(1e-4, w, h, ins).zones.shelf, a.zones.shelf, 0.5, 'shelf≈a');
         near(mid(1 - 1e-4, w, h, ins).zones.shelf, b.zones.shelf, 0.5, 'shelf≈b');
         near(mid(1e-4, w, h, ins).zones.tray, a.zones.tray, 0.5, 'tray≈a');
-        near(mid(1 - 1e-4, w, h, ins).zones.tray, b.zones.tray, 1.5, 'tray≈b'); // в данных прямоугольник ящика «работы» шире собственной проекции на 1 px (339,8 против 338,8)
+        near(mid(1 - 1e-4, w, h, ins).zones.tray, b.zones.tray, 0.5, 'tray≈b');
       });
     }
   }
@@ -154,7 +154,7 @@ describe('концы пути и keyframes', () => {
       near(l.zones.top_bar, kf.top_bar as number[], 1.5, where + ' top_bar');
       near(l.zones.buttons, kf.buttons as number[], 1.5, where + ' buttons');
       expect(Math.abs(l.lamp.pivotX - (kf.lamp_pivot_x as number)), where + ' lamp').toBeLessThan(1.5);
-      near(l.zones.tray, kf.tray as number[], 1.5, where + ' tray');
+      near(l.zones.tray, kf.tray as number[], 0.5, where + ' tray');
     }
   });
   for (const ins of INSETS) {

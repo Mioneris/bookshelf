@@ -101,3 +101,25 @@ describe('три кнопки в ряд на экране игры (R-17)', () =
     }
   });
 });
+
+describe('слоты кнопок из положения раскладки', () => {
+  const LAND: [number, number][] = WINDOWS.filter(([w, h]) => w > h);
+  const exp = (slot: Rect, l: ReturnType<typeof computeGameLayout>): Rect => [l.zones.buttons[0] + slot[0] * l.zoneScale, l.zones.buttons[1] + slot[1] * l.zoneScale, slot[2] * l.zoneScale, slot[3] * l.zoneScale];
+  const check = (w: number, h: number, pos: 'shake' | 'work', key: 'game_v12' | 'game_v12_work', ori: 'portrait' | 'landscape'): void => {
+    const l = computeGameLayout(data, w, h, undefined, pos);
+    const s = (styleJson.geometry.layouts[ori] as unknown as Record<string, { slots: Record<string, Rect> }>)[key]!.slots;
+    const g = gameRects(data, l, 1);
+    expect(g.adHint).toEqual(exp(s.ad_hint!, l));
+    expect(g.adReshake).toEqual(exp(s.ad_reshake!, l));
+    expect(g.primary).toEqual(exp(s.primary!, l));
+    expect(g.primarySolo).toEqual(exp(s.primary_solo!, l));
+  };
+  for (const [w, h] of WINDOWS) {
+    if (w > h) continue;
+    it(`портрет ${w}×${h}: game_v12`, () => check(w, h, 'work', 'game_v12', 'portrait'));
+  }
+  for (const [w, h] of LAND) {
+    it(`ландшафт ${w}×${h}, встряска: game_v12`, () => check(w, h, 'shake', 'game_v12', 'landscape'));
+    it(`ландшафт ${w}×${h}, работа: game_v12_work`, () => check(w, h, 'work', 'game_v12_work', 'landscape'));
+  }
+});
