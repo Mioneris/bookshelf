@@ -21,7 +21,7 @@ export interface ScreenMul {
 
 /**
  * Множители света экрана. Нет записи или ключа — 1 (рендер не меняется).
- * Пауза и окна согласия без своей записи берут запись результата, bloom выключен, лампа остаётся (TODO(gate): в STYLE записи нет).
+ * Пауза и окна согласия без своей записи берут запись результата, bloom выключен, лампа остаётся (запасное поведение; запись pause есть в style.json с v11).
  */
 export function resolveScreenLight(screens: Record<string, ScreenLightEntry>, mode: ScreenMode): ScreenMul {
   const e: ScreenLightEntry | undefined = mode === 'menu' ? screens['menu'] : mode === 'result' ? screens['result'] : mode === 'pause' ? (screens['pause'] ?? { ...screens['result'], bloom: 0, lamp: true }) : undefined;
