@@ -121,6 +121,11 @@ export class SlideMachine {
     }
     return false;
   }
+  /** Встать в точку пути t ∈ [0, 1] без хода (стенд кадров и dev-панель). */
+  seek(t: number): void {
+    this.ms = Math.max(0, Math.min(1, t)) * this.data.forward_ms;
+    this.dir = null;
+  }
   /** Мгновенно в конец (поворот в середине переезда, новый уровень). */
   jump(t: 0 | 1): void {
     this.ms = t * this.data.forward_ms;

@@ -263,6 +263,12 @@ export class Game {
     this.syncLayout();
   }
 
+  /** Стенд кадров и dev-панель: встать в точку переезда t ∈ [0, 1] без хода. */
+  seekSlide(t: number): void {
+    this.flow.machine.seek(t);
+    this.syncLayout();
+  }
+
   private syncLayout(): void {
     if (!this.pair || this.from) return;
     this.layout = this.currentLayout(this.pair);

@@ -2,7 +2,7 @@
 // Два прогона: (1) с настоящим Bridge в локальном режиме (mock) — старт, консоль, запросы, размеры, поворот;
 // (2) с подменой playgama-bridge.js на управляемый двойник — события платформы, чужая реклама, сейв, звук.
 // Подмена только в браузере аудита: файл в dist/ не меняется (его побайтно проверяет pack).
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -532,10 +532,25 @@ async function frames2(page) {
   return (await raf(page)) - r0;
 }
 
+// ---------- Ф2з: пороги стенда света лежат в config.json и не дублируются константами в tools/shots.mjs ----------
+function checkShotsThresholds() {
+  console.log('\n— Пороги стенда света (config.json → release.shots)');
+  const sh = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')).release?.shots;
+  const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  check('config.json: release.shots.burn_level — число 1…255', num(sh?.burn_level, 1, 255), JSON.stringify(sh?.burn_level));
+  check('config.json: release.shots.burn_max — число 0…1', num(sh?.burn_max, 0, 1), JSON.stringify(sh?.burn_max));
+  check('config.json: release.shots.contrast_min — число ≥ 1', num(sh?.contrast_min, 1, Infinity), JSON.stringify(sh?.contrast_min));
+  const src = readFileSync(join(root, 'tools/shots.mjs'), 'utf8');
+  check('tools/shots.mjs читает release.shots из config.json', /release\.shots/.test(src) && /config\.json/.test(src));
+  const dup = [/\bBURN\s*=\s*\d/, /burn_max\s*[:=]\s*[\d.]/, /contrast_min\s*[:=]\s*[\d.]/, /burn_level\s*[:=]\s*\d/].filter((re) => re.test(src));
+  check('tools/shots.mjs: порогов константами нет', dup.length === 0, dup.map(String).join(' '));
+}
+
 const { srv, origin } = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   console.log(`audit:release — ${dist}`);
+  checkShotsThresholds();
   await runReal(browser, origin);
   await runDouble(browser, origin);
   await runSoundAndAds(browser, origin);

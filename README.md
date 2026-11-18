@@ -12,7 +12,7 @@ npm run check              # типы, линтер, тесты, проверк�
 npm run build              # сборка в dist/
 npm run pack               # проверки dist/ и ZIP в release/
 npm run audit:release      # Playwright по dist/ (нужен Chromium)
-npm run shots              # стенд кадров света: PNG в release/shots/ и таблица пересвета и контраста (нужен Chromium)
+npm run shots              # стенд кадров света: PNG в release/shots/, таблица пересвета и контраста; пороги — config.json → release.shots, превышение = код 1 (нужен Chromium)
 ```
 Все команды и как открыть с телефона — `docs/commands.md`.
 

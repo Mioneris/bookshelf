@@ -8,6 +8,7 @@ import { execSync } from 'node:child_process';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'release', 'shots');
@@ -16,8 +17,10 @@ const dist = resolve(args.includes('--dist') ? args[args.indexOf('--dist') + 1] 
 const flag = (n) => args.includes(n);
 const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const tag = val('--tag', 'now');
+// Пороги стенда — из config.json → release.shots (R-19, v6); в коде их нет
+const SHOTS = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')).release.shots;
 const HI = 235; // «светлые»: все каналы ≥ 235 — дымка и пересвет, которые порог 250 не ловит (Neutral-тонмаппинг не отдаёт 250+)
-const BURN = 250; // порог «выжжено»: все каналы ≥ BURN из 255 (допущение штаба 17.11.2026; в config.json его нет — вопрос штабу)
+const BURN = SHOTS.burn_level; // порог «выжжено»: все каналы ≥ BURN из 255 (config.json → release.shots.burn_level)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const THEMES = ['wood', 'wood_light', 'study_panels', 'study_graphite', 'kids_rainbows', 'kids_unicorns'];
 const WINDOWS = { portrait: [360, 640], landscape: [712, 360] };
@@ -97,6 +100,7 @@ async function setup(page, scene) {
     const sh = window.__shell, play = window.__play, game = window.__game;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if (scene.theme) await game.setTheme(scene.theme);
+    if (scene.slide !== undefined) game.seekSlide(scene.slide); // ландшафт: точка переезда ящика (0 — «встряска», 1 — «работа»)
     if (scene.kind === 'menuProgress') {
       for (let l = 1; l <= 8; l++) await sh.d.profile.result(l, l % 3 === 0 ? 3 : (l % 3) || 2);
       sh.flow.state = { screen: 'menu', overlay: 'none', level: 1, zoom: null };
@@ -147,7 +151,7 @@ async function measure(page, shotsPage, name, win, mode) {
     return { text: t.text, color: hex(t.color), rect: [x, t.cy - h / 2, w, h] };
   });
   const regions = { plaques: [...info.hits, ...textRects.map((t) => [t.rect[0] - 10, t.rect[1] - 8, t.rect[2] + 20, t.rect[3] + 16])] };
-  if (name.startsWith('game_')) {
+  if (name.startsWith('game_')) { // и game_<тема>@t…
     const s = info.shelf;
     regions.shelf = [s]; // доски и книги в зоне полки (раздельно не разделить без ID-прохода — см. отчёт)
     regions.wall = [[0, 0, W, s[1]], [0, s[1], s[0], s[3]], [s[0] + s[2], s[1], W - s[0] - s[2], s[3]]];
@@ -162,6 +166,9 @@ const SCENES = [
   { name: 'menu_progress', q: 'fresh=1&screen=menu', kind: 'menuProgress' },
   ...THEMES.map((t) => ({ name: `game_${t}`, q: 'fresh=1&level=2', kind: 'game', theme: t })),
   ...[1, 2, 3].map((s) => ({ name: `result_s${s}`, q: 'fresh=1&level=1', kind: 'result', stars: s })),
+  // Ф2з: ландшафт в положении «встряска» и в трёх точках переезда (только ландшафт)
+  ...THEMES.map((t) => ({ name: `game_${t}@t0`, q: 'fresh=1&level=2', kind: 'game', theme: t, slide: 0, only: 'landscape' })),
+  ...[0.25, 0.5, 0.75].map((s) => ({ name: `game_wood@t${s * 100}`, q: 'fresh=1&level=2', kind: 'game', theme: 'wood', slide: s, only: 'landscape' })),
   { name: 'pause', q: 'fresh=1&level=2', kind: 'pause' },
   { name: 'consent', q: 'fresh=1&level=2', kind: 'consent' },
 ];
@@ -179,6 +186,7 @@ for (const sc of SCENES) {
   if (only && !only.split(',').some((o) => sc.name.includes(o))) continue;
   for (const [win, size] of Object.entries(WINDOWS)) {
     if (onlyWin && win !== onlyWin) continue;
+    if (sc.only && sc.only !== win) continue;
     for (const mode of modes) {
       ctxLabel = `${sc.name} ${win} ${mode}`;
       const { ctx, page } = await openScene(browser, origin, size, sc.q);
@@ -200,6 +208,18 @@ const p1 = (v) => (v == null ? '   — ' : (v.hi * 100).toFixed(1).padStart(5) +
 console.log('\nсцена               окно       режим    выжж≥250 плашки/полка/стена   светл≥235 плашки/полка/стена   ярк. полка/стена  σ полка  мин.контраст (текст)');
 for (const r of rows) console.log(`${r.scene.padEnd(19)} ${r.win.padEnd(10)} ${r.mode.padEnd(8)} ${pct(r.plaques)} ${pct(r.shelf)} ${pct(r.wall)}     ${p1(r.plaques)} ${p1(r.shelf)} ${p1(r.wall)}     ${r.mean == null ? '—' : r.mean.toFixed(0)} / ${r.wallMean == null ? '—' : r.wallMean.toFixed(0)}   ${r.shelf ? r.shelf.sd.toFixed(0) : '—'}   ${r.minC == null ? '—' : r.minC.toFixed(2)} («${r.worst}»)`);
 writeFileSync(join(outDir, `${tag}.json`), JSON.stringify(rows, null, 1));
+// пороги из config.json → release.shots: доля выжженных пикселей в плашках, полке и стене и контраст текста
+const bad = [];
+for (const r of rows) {
+  for (const [reg, v] of [['плашки', r.plaques], ['полка', r.shelf], ['стена', r.wall]]) if (v && v.burn > SHOTS.burn_max) bad.push(`${r.scene} ${r.win} ${r.mode}: ${reg} выжжено ${(v.burn * 100).toFixed(2)}% > ${(SHOTS.burn_max * 100).toFixed(2)}%`);
+  if (r.minC != null && r.minC < SHOTS.contrast_min) bad.push(`${r.scene} ${r.win} ${r.mode}: контраст «${r.worst}» ${r.minC.toFixed(2)} < ${SHOTS.contrast_min}`);
+}
+console.log(`\nпороги config.json → release.shots: burn_level ${SHOTS.burn_level}, burn_max ${SHOTS.burn_max}, contrast_min ${SHOTS.contrast_min}`);
 console.log(`\nPNG и ${tag}.json — release/shots/ (burn ≥ ${BURN}/255 по всем каналам; SwiftShader, не телефон)`);
 await browser.close();
 srv.close();
+if (bad.length) {
+  console.log(`\n✗ порогов превышено: ${bad.length}`);
+  for (const b of bad) console.log('  ' + b);
+  process.exitCode = 1;
+} else console.log('\n✓ пороги выдержаны');
