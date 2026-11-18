@@ -151,7 +151,7 @@ export class Glow {
     stage.root.add(this.mesh);
   }
 
-  /** strength: доля warm_alpha (★★★ 1, ★★ 0,7, ★ 0,4). */
+  /** strength: доля warm_alpha (style.json → motion.finale.glow_by_stars). */
   start(strength: number): void {
     this.t = 0;
     this.strength = strength;
@@ -167,7 +167,7 @@ export class Glow {
     this.t += dtMs;
     const F = style.motion.finale;
     const k = Math.min(1, this.t / F.warm_ramp_ms);
-    (this.mesh.material as MeshBasicMaterial).opacity = F.warm_alpha * this.strength * k * 0.6;
+    (this.mesh.material as MeshBasicMaterial).opacity = F.warm_alpha * F.warm_gain * this.strength * k; // warm_gain — style.json (R-24), раньше 0,6 в коде
     this.mesh.visible = true;
     const [w, h] = l.window;
     const m = this.stage.layerMatrix([l.lamp.pivotX, l.lamp.pivotY + l.lamp.cord], 100, 1);

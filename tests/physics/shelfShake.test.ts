@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../../src/data/config';
 import { style } from '../../src/data/style';
-import { FallModeLatch, fallModeFor, shakeEnvelope, shelfZ, stuckOnShelf, type ShelfShakeParams } from '../../src/physics/shelfShake';
+import { shakeEnvelope, shelfZ, stuckOnShelf, type ShelfShakeParams } from '../../src/physics/shelfShake';
 
 const P: ShelfShakeParams = { ...style.motion.shake, ...config.shake, px_per_u: style.geometry.px_per_u };
 
@@ -35,21 +35,4 @@ describe('страховка B: предикат', () => {
   it('над полом — застрял', () => expect(stuckOnShelf(base)).toBe(true));
   it('ниже пола и далеко за кромкой — ушёл сам', () => expect(stuckOnShelf({ ...base, y: 10, z: 100 })).toBe(false));
   it('на кромке (центр у края) — застрял, даже если ниже пола', () => expect(stuckOnShelf({ ...base, y: 30, z: 60 })).toBe(true));
-});
-
-describe('режим падения и поворот', () => {
-  it('портрет — падение, ландшафт — B', () => {
-    expect(fallModeFor('portrait')).toBe('fall');
-    expect(fallModeFor('landscape')).toBe('rule_b');
-  });
-  it('начало → поворот → конец: режим не меняется до конца', () => {
-    const l = new FallModeLatch();
-    l.begin('portrait');
-    // поворот: слой приложения вызывает begin только при новой встряске, current не пересчитывается
-    expect(l.current).toBe('fall');
-    l.end();
-    expect(l.current).toBeNull();
-    l.begin('landscape');
-    expect(l.current).toBe('rule_b');
-  });
 });

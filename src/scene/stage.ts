@@ -43,13 +43,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wallUrl } from '../data/assets';
 import { style, type Profile, type Theme, type ThemeId } from '../data/style';
 import type { GameLayout } from '../layout/layout';
-import { CAMERA_DISTANCE_U, DEPTH, PX, U, depthFactor } from './coords';
+import { DEPTH, PX, U, depthFactor } from './coords';
 import type { ModelLibrary } from './models/library';
 import { buildShelf, shelfMetrics } from './shelfBuilder';
 import { config } from '../data/config';
-import { TRAY_BELOW_SHELF_U } from '../data/trayDrop';
 import type { ProfileName } from './quality';
 import { recolorModels } from './theme';
+import { applyCamera, cameraSetup, trayFrameV12 } from './frames';
 
 const R = style.render3d;
 /** render3d.shadow.type — имя константы three; запасной — PCFShadowMap. */
@@ -464,23 +464,11 @@ export class Stage {
     const zs = l.zoneScale;
     const ws = l.worldScale;
 
-    // камера смотрит прямо; глаз на eye_above_shelf_px выше верха стеллажа; кадр сдвинут (setViewOffset)
-    const eyeX = (ww * PX) / 2;
-    const eyeY = -(shelf[1] - l.eyeAbovePx) * PX;
-    const dist = CAMERA_DISTANCE_U * U;
-    const halfW = Math.max(eyeX, ww * PX - eyeX);
-    const halfH = Math.max(Math.abs(0 - eyeY), Math.abs(-wh * PX - eyeY));
-    const fullW = halfW * 2;
-    const fullH = halfH * 2;
-    const cam = this.camera;
-    cam.aspect = fullW / fullH;
-    cam.fov = (2 * Math.atan(fullH / 2 / dist) * 180) / Math.PI;
-    cam.position.set(eyeX, eyeY, dist + DEPTH.shelf_front * U);
-    cam.rotation.set(0, 0, 0);
-    const S = 1000; // «пиксели» полного кадра (любой масштаб, лишь бы согласованный)
-    cam.setViewOffset(fullW * S, fullH * S, (halfW - eyeX) * S, (eyeY + halfH) * S, ww * PX * S, wh * PX * S);
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
+    // камера смотрит прямо; глаз из раскладки (Ф2з); кадр сдвинут (setViewOffset) — frames.ts
+    const cs = cameraSetup(l);
+    const eyeX = cs.eyeX;
+    const eyeY = cs.eyeY;
+    applyCamera(this.camera, cs);
     this.frames.eye.set(eyeX, eyeY, 0);
 
     // стена на z = 0: зона на глубине 0 множится на depthFactor (стена дальше фасада → больше), с запасом 3%
@@ -500,11 +488,7 @@ export class Stage {
     const dz = su && l.trayV12 ? su[2] * U * ws : 0;
     this.frames.shelf.makeScale(ws, ws, ws).setPosition(sx + dx, sy + dy, DEPTH.shelf_front * U + dz);
     if (l.trayV12) {
-      // ящик перед кромкой досок (R-18 п. 3): в системе стеллажа без своего масштаба; стена ящика на z = z_offset_u,
-      // верх пола — TRAY_BELOW_SHELF_U ниже нижнего края стеллажа. Не качается вместе со стеллажом.
-      const base = new Matrix4().makeScale(ws, ws, ws).setPosition(sx, sy, DEPTH.shelf_front * U);
-      const local = new Matrix4().makeTranslation(0, -(shelfMetrics(tiers).heightPx * PX + TRAY_BELOW_SHELF_U * U), (config.tray.z_offset_u - DEPTH.shelf_front) * U);
-      this.frames.tray.copy(base).multiply(local);
+      this.frames.tray.copy(trayFrameV12(l, tiers));
     } else {
       // ящик: центр пола по X, верх пола по Y, стена по Z
       const tr = l.zones.tray;

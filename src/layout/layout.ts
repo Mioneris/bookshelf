@@ -24,6 +24,19 @@ export interface GameZonesData {
 export interface GameV12Data extends GameZonesData {
   world_scale: number;
   eye_above_shelf_px: number;
+  /** Ф2з (ландшафт): правило глаза камеры и колонки положения */
+  eye_x?: { rule: 'left_block_center' | 'window_center'; ref: number };
+  columns?: { left: ZoneName[]; right: ZoneName[] };
+  /** мир положения для переезда: ось ящика от оси стеллажа и верх пола от верха стеллажа, px мира при масштабе 1 */
+  world?: { world_scale: number; anchor: [number, number]; eye_x: number; tray_x_px: number; tray_floor_y_px: number };
+}
+export type ZoneName = 'shelf' | 'tray' | 'top_bar' | 'buttons';
+/** Положение ландшафта: «встряска» (ящик под стеллажом) или «работа» (ящик справа). */
+export type LandscapePos = 'shake' | 'work';
+export interface SlideData {
+  forward_ms: number;
+  reverse_ms: number;
+  progress: { tray_y_until: number; tray_x_from: number; tray_x_span: number };
 }
 export interface OrientData {
   ref: [number, number];
@@ -31,6 +44,11 @@ export interface OrientData {
   extra_h: Record<string, number | string>;
   game: GameZonesData;
   game_v12?: GameV12Data;
+  /** Ф2з: ландшафт — рабочее положение и запасы по ширине обоих положений */
+  game_v12_work?: GameV12Data;
+  extra_w_v12?: Record<string, number | string>;
+  extra_w_v12_work?: Record<string, number | string>;
+  slide?: SlideData;
 }
 export interface LayoutData {
   ref_screen: { portrait: [number, number]; landscape: [number, number] };
@@ -63,8 +81,20 @@ export interface GameLayout {
   worldScale: number;
   /** глаз камеры над верхом стеллажа, логические px (уже с zoneScale) */
   eyeAbovePx: number;
-  /** ящик перед кромкой досок (портрет, Ф2ж): ящик стоит в системе стеллажа */
+  /** ящик перед кромкой досок (Ф2ж, портрет; Ф2з, ландшафт): ящик стоит в системе стеллажа */
   trayV12: boolean;
+  /** глаз камеры по X, логические px (ландшафт v12: из данных, иначе середина окна) */
+  eyeX: number;
+  /** ось стеллажа (X) и верх стеллажа (Y) на плоскости фасада, логические px */
+  anchor: [number, number];
+  /** ящик в системе стеллажа (ландшафт v12): сдвиг оси и верх пола относительно низа стеллажа, px мира при масштабе 1; null — портрет и v11 */
+  trayWorld: TrayWorld | null;
+  /** положение ландшафта (портрет — null) */
+  position: LandscapePos | null;
+}
+export interface TrayWorld {
+  x: number;
+  belowShelf: number;
 }
 
 const num = (v: number | string | undefined): number => (typeof v === 'number' ? v : 0);
@@ -78,12 +108,20 @@ export function pickOrientation(w: number, h: number): Orientation {
  * @param h высота окна в css px
  * @param insets отступы безопасной зоны в css px
  */
-export function computeGameLayout(data: LayoutData, w: number, h: number, insets: SafeInsets = NO_INSETS): GameLayout {
+export function computeGameLayout(data: LayoutData, w: number, h: number, insets: SafeInsets = NO_INSETS, position: LandscapePos = 'work', slideCtx?: SlideContext): GameLayout {
   const orientation = pickOrientation(w, h);
   const base = data.layouts[orientation];
-  // Ф2ж: портрет читает game_v12 (ландшафт — Ф2з); зоны, лампа и глаз берутся оттуда
-  const v12 = orientation === 'portrait' ? base.game_v12 : undefined;
-  const o: OrientData = v12 ? { ...base, game: v12 } : base;
+  // Ф2ж: портрет читает game_v12; Ф2з: ландшафт — game_v12 («встряска») или game_v12_work («работа»)
+  let v12: GameV12Data | undefined;
+  let o: OrientData = base;
+  if (orientation === 'portrait') {
+    v12 = base.game_v12;
+    if (v12) o = { ...base, game: v12 };
+  } else if (base.game_v12 && base.game_v12_work && base.extra_w_v12 && base.extra_w_v12_work) {
+    v12 = position === 'work' ? base.game_v12_work : base.game_v12;
+    o = { ...base, game: v12, extra_w: position === 'work' ? base.extra_w_v12_work : base.extra_w_v12 };
+  }
+  const land12 = orientation === 'landscape' && !!v12;
   const [rw, rh] = o.ref;
   const k = Math.min(w / rw, h / rh);
   const winW = w / k;
@@ -112,8 +150,12 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
     const fL = num(o.extra_w['left']);
     const fG = num(o.extra_w['gap']);
     const fR = num(o.extra_w['right']);
-    // gap_max — предел самого промежутка стеллаж—колонка (а не прироста): опорный уже занимает часть
-    const refGap = o.game.tray[0] - (o.game.shelf[0] + o.game.shelf[2]);
+    // колонки положения (v12): слева — стеллаж (и ящик на «встряске»), справа — остальное; v11: стеллаж слева
+    const cols = v12?.columns ?? { left: ['shelf'] as ZoneName[], right: ['tray', 'top_bar', 'buttons'] as ZoneName[] };
+    const g = o.game;
+    // gap_max — предел самого промежутка между колонками (а не прироста): опорный уже занимает часть
+    const leftEdge = Math.max(...cols.left.map((z) => g[z][0] + g[z][2]));
+    const refGap = Math.min(...cols.right.map((z) => g[z][0])) - leftEdge;
     const gapMax = Math.max(0, num(o.extra_w['gap_max']) - refGap);
     const sum = fL + fG + fR || 1;
     let gapPart = (extraW * fG) / sum;
@@ -123,11 +165,12 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
       gapPart = gapMax;
       side = (extraW - gapMax) * (fL / ((fL + fR) || 1));
     }
-    dx.shelf = side;
-    for (const z of ['tray', 'top_bar', 'buttons'] as const) dx[z] = side + gapPart;
+    for (const z of cols.left) dx[z] = side;
+    for (const z of cols.right) dx[z] = side + gapPart;
     const top = extraH * num(o.extra_h['top']);
     for (const z of ['shelf', 'tray', 'top_bar', 'buttons'] as const) dy[z] = top;
-    lampDx = side;
+    // лампа висит между колонками на «встряске» (v12) и над стеллажом в «работе»
+    lampDx = land12 && position === 'shake' ? side + gapPart / 2 : side;
   }
 
   const place = (r: Rect, z: keyof GameLayout['zones']): Rect => [
@@ -150,7 +193,48 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   const lamp = { pivotX: safe[0] + lampDx + o.game.lamp_pivot_x * zoneScale, pivotY, cord };
 
   const eyeAbovePx = (v12?.eye_above_shelf_px ?? data.layouts.eye_above_shelf_px ?? 30) * zoneScale;
-  return { orientation, k, window: [winW, winH], safe, zoneScale, extra: [extraW, extraH], zones, lamp, worldScale: zoneScale * (v12?.world_scale ?? 1), eyeAbovePx, trayV12: !!v12 };
+  const worldScale = zoneScale * (v12?.world_scale ?? 1);
+  const anchor: [number, number] = [zones.shelf[0] + zones.shelf[2] / 2, zones.shelf[1]];
+  let eyeX = winW / 2;
+  let trayWorld: TrayWorld | null = null;
+  if (land12 && v12) {
+    // глаз камеры — из данных (R-22): над серединой левого блока (стеллаж + ящик) или окна
+    if (v12.eye_x?.rule === 'left_block_center') {
+      const z = v12.columns?.left ?? ['shelf'];
+      eyeX = (Math.min(...z.map((n) => zones[n][0])) + Math.max(...z.map((n) => zones[n][0] + zones[n][2]))) / 2;
+    }
+    const wd = v12.world;
+    const shelfH = v12.shelf[3] / v12.world_scale; // высота стеллажа, px мира при масштабе 1
+    const belowShelf = wd ? wd.tray_floor_y_px - shelfH : 0;
+    let tx = 0;
+    if (position === 'work' && slideCtx) {
+      // ось ящика: середина прямоугольника ящика из данных = проекция оси на плоскость переда
+      const gF = projFactor(slideCtx, slideCtx.trayBackU + slideCtx.trayDepthU);
+      const cx = zones.tray[0] + zones.tray[2] / 2;
+      tx = ((cx - eyeX) / gF + eyeX - anchor[0]) / worldScale;
+    }
+    trayWorld = { x: tx, belowShelf };
+  }
+  return {
+    orientation, k, window: [winW, winH], safe, zoneScale, extra: [extraW, extraH], zones, lamp, worldScale, eyeAbovePx,
+    trayV12: !!v12, eyeX, anchor, trayWorld, position: orientation === 'landscape' ? position : null,
+  };
+}
+
+/** Числа камеры и ящика для проекции (style.json → render3d, config.json → tray). */
+export interface SlideContext {
+  cameraDistanceU: number;
+  shelfFrontU: number;
+  trayBackU: number;
+  trayDepthU: number;
+  innerWU: number;
+  wallU: number;
+  backHU: number;
+  pxPerU: number;
+}
+/** Во сколько раз плоскость на глубине z (u) крупнее фасада на экране. */
+export function projFactor(c: SlideContext, z: number): number {
+  return c.cameraDistanceU / (c.cameraDistanceU + c.shelfFrontU - z);
 }
 
 /** Наименьшее поле между зонами игры и краями безопасной зоны (логические px). */
@@ -183,6 +267,8 @@ export function blendLayouts(a0: GameLayout, b: GameLayout, t: number): GameLayo
     zoneScale: a0.zoneScale * f,
     worldScale: a0.worldScale * f,
     eyeAbovePx: a0.eyeAbovePx * f,
+    eyeX: a0.eyeX * f,
+    anchor: [a0.anchor[0] * f, a0.anchor[1] * f],
     extra: [a0.extra[0] * f, a0.extra[1] * f],
     zones: {
       shelf: scaleRect(a0.zones.shelf, f),
@@ -201,6 +287,11 @@ export function blendLayouts(a0: GameLayout, b: GameLayout, t: number): GameLayo
     worldScale: lerp(a.worldScale, b.worldScale, t),
     eyeAbovePx: lerp(a.eyeAbovePx, b.eyeAbovePx, t),
     trayV12: b.trayV12,
+    // поворот окна: ящик и положение берутся у цели (при смене ориентации сцена доигрывает переезд в t = 0 / 1)
+    eyeX: lerp(a.eyeX, b.eyeX, t),
+    anchor: [lerp(a.anchor[0], b.anchor[0], t), lerp(a.anchor[1], b.anchor[1], t)],
+    trayWorld: b.trayWorld,
+    position: b.position,
     extra: [lerp(a.extra[0], b.extra[0], t), lerp(a.extra[1], b.extra[1], t)],
     zones: {
       shelf: lerpRect(a.zones.shelf, b.zones.shelf, t),

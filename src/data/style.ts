@@ -171,6 +171,10 @@ export interface Motion {
     hop_ms: number;
     warm_color: string;
     warm_alpha: number;
+    /** R-21/R-24: доля warm_alpha для ★0…★3 */
+    glow_by_stars: [number, number, number, number];
+    /** R-24: скрытый множитель свечения (раньше 0,6 в fx.ts) */
+    warm_gain: number;
     warm_ramp_ms: number;
     stars_from_ms: number;
     stars_step_ms: number;

@@ -62,24 +62,34 @@ describe('раскладка game', () => {
     expect(p.trayV12).toBe(true);
     const l = computeGameLayout(data, 712, 360);
     expect(l.k).toBe(1);
-    expect(l.zones.tray).toEqual([361, 104, 340, 192]);
+    // Ф2з: ландшафт по умолчанию — «работа» (game_v12_work): мир 0,84, ящик справа между панелью и кнопками
+    expect(l.zones.tray).toEqual([361.6, 89.8, 339.8, 206]);
     expect(minMargin(l)).toBeGreaterThanOrEqual(data.layouts.safe.min_margin_px);
     expect(l.lamp.cord).toBe(55);
-    expect(l.trayV12).toBe(false); // ландшафт — Ф2з: остаётся на game и правиле B
-    expect(l.worldScale).toBe(1);
+    expect(l.trayV12).toBe(true);
+    expect(l.worldScale).toBeCloseTo(0.84, 9);
+    expect(l.position).toBe('work');
+    expect(l.eyeX).toBeCloseTo(356, 9);
   });
-  it('ультраширокое окно: промежуток не больше gap_max, дальше растут поля', () => {
+  it('ультраширокое окно: промежуток стеллаж—ящик не растёт (опорный 49,6 уже больше gap_max), растут поля', () => {
+    const ref = computeGameLayout(data, 712, 360);
+    const refGap = ref.zones.tray[0] - (ref.zones.shelf[0] + ref.zones.shelf[2]);
     const l = computeGameLayout(data, 2560, 1080);
     const gap = l.zones.tray[0] - (l.zones.shelf[0] + l.zones.shelf[2]);
-    expect(gap).toBeLessThanOrEqual((data.layouts.landscape.extra_w as { gap_max: number }).gap_max + 1e-6);
-    expect(gap).toBeGreaterThan(14);
+    expect(refGap).toBeCloseTo(49.6, 1);
+    expect(gap).toBeCloseTo(refGap, 6);
+    expect(l.safe[0]).toBeGreaterThanOrEqual(0);
+    // «встряска»: промежуток между левым блоком и колонкой растёт до gap_max (120)
+    const sh = computeGameLayout(data, 2560, 1080, { top: 0, right: 0, bottom: 0, left: 0 }, 'shake');
+    const shGap = sh.zones.top_bar[0] - (sh.zones.tray[0] + sh.zones.tray[2]);
+    expect(shGap).toBeLessThanOrEqual((data.layouts.landscape.extra_w_v12 as { gap_max: number }).gap_max + 1e-6);
   });
   it('переезд: t = 0 и 1 дают концы', () => {
     const a = computeGameLayout(data, 360, 640);
     const b = computeGameLayout(data, 712, 360);
     const a0 = blendLayouts(a, b, 0).zones.shelf;
     a.zones.shelf.forEach((v, i) => expect(a0[i]! * b.k).toBeCloseTo(v * a.k, 6));
-    expect(blendLayouts(a, b, 1).zones.tray).toEqual(b.zones.tray);
+    blendLayouts(a, b, 1).zones.tray.forEach((v, i) => expect(v).toBeCloseTo(b.zones.tray[i]!, 9));
     const mid = blendLayouts(a, b, 0.5).zones.shelf;
     expect(mid[0]).toBeCloseTo((a.zones.shelf[0] * (a.k / b.k) + b.zones.shelf[0]) / 2, 9);
   });

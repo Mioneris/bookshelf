@@ -1,0 +1,86 @@
+// Камера и системы координат по раскладке (Ф2з): чистая математика над GameLayout, без WebGL.
+// Stage применяет результат; тесты проверяют проекцию и обратный луч на любой точке переезда.
+import { Matrix4, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
+import { config } from '../data/config';
+import type { GameLayout } from '../layout/layout';
+import { CAMERA_DISTANCE_U, DEPTH, PX, U } from './coords';
+import { shelfMetrics } from './shelfBuilder';
+import { TRAY_BELOW_SHELF_U } from '../data/trayDrop';
+
+export interface CameraSetup {
+  eyeX: number;
+  eyeY: number;
+  fov: number;
+  aspect: number;
+  /** setViewOffset: полный кадр, смещение, размер (в «пикселях» S) */
+  view: [number, number, number, number, number, number];
+  position: [number, number, number];
+}
+
+/** Камера смотрит прямо; глаз на eyeAbovePx выше верха стеллажа; кадр сдвинут (setViewOffset). */
+export function cameraSetup(l: GameLayout): CameraSetup {
+  const [ww, wh] = l.window;
+  const eyeX = l.eyeX * PX;
+  const eyeY = -(l.zones.shelf[1] - l.eyeAbovePx) * PX;
+  const dist = CAMERA_DISTANCE_U * U;
+  const halfW = Math.max(eyeX, ww * PX - eyeX);
+  const halfH = Math.max(Math.abs(0 - eyeY), Math.abs(-wh * PX - eyeY));
+  const fullW = halfW * 2;
+  const fullH = halfH * 2;
+  const S = 1000;
+  return {
+    eyeX,
+    eyeY,
+    fov: (2 * Math.atan(fullH / 2 / dist) * 180) / Math.PI,
+    aspect: fullW / fullH,
+    view: [fullW * S, fullH * S, (halfW - eyeX) * S, (eyeY + halfH) * S, ww * PX * S, wh * PX * S],
+    position: [eyeX, eyeY, dist + DEPTH.shelf_front * U],
+  };
+}
+
+export function applyCamera(cam: PerspectiveCamera, c: CameraSetup): void {
+  cam.aspect = c.aspect;
+  cam.fov = c.fov;
+  cam.position.set(...c.position);
+  cam.rotation.set(0, 0, 0);
+  cam.setViewOffset(...c.view);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+}
+
+/**
+ * Ящик перед кромкой досок (R-18 п. 3): в системе стеллажа без своего масштаба; стена ящика на z = z_offset_u.
+ * Портрет: верх пола — TRAY_BELOW_SHELF_U ниже нижнего края стеллажа. Ландшафт (Ф2з): ось и пол по переезду (trayWorld).
+ * Начало — центр пола по X, верх пола по Y, стена по Z. Узел один: стенки, стекло и тела едут вместе, мир Rapier не двигается.
+ */
+export function trayFrameV12(l: GameLayout, tiers: number): Matrix4 {
+  const ws = l.worldScale;
+  const sx = (l.zones.shelf[0] + l.zones.shelf[2] / 2) * PX;
+  const sy = -l.zones.shelf[1] * PX;
+  const base = new Matrix4().makeScale(ws, ws, ws).setPosition(sx, sy, DEPTH.shelf_front * U);
+  const tw = l.trayWorld;
+  const local = new Matrix4().makeTranslation(
+    tw ? tw.x * PX : 0,
+    tw ? -(shelfMetrics(tiers).heightPx + tw.belowShelf) * PX : -(shelfMetrics(tiers).heightPx * PX + TRAY_BELOW_SHELF_U * U),
+    (config.tray.z_offset_u - DEPTH.shelf_front) * U,
+  );
+  return base.multiply(local);
+}
+
+/** Луч камеры через точку экрана (css px холста) → начало и направление в системе ящика, u. */
+export function rayInTray(cam: PerspectiveCamera, trayMatrix: Matrix4, cssX: number, cssY: number, cssW: number, cssH: number): { o: Vector3; d: Vector3 } {
+  const ndc = new Vector2((cssX / cssW) * 2 - 1, -(cssY / cssH) * 2 + 1);
+  const rc = new Raycaster();
+  rc.setFromCamera(ndc, cam);
+  const inv = trayMatrix.clone().invert();
+  const o = rc.ray.origin.clone().applyMatrix4(inv).multiplyScalar(1 / U);
+  const d = rc.ray.direction.clone().transformDirection(inv).normalize();
+  return { o, d };
+}
+
+/** x в u от центра ящика под точкой экрана: луч × плоскость на середине глубины ящика. */
+export function trayXFromRay(o: Vector3, d: Vector3): number {
+  const zMid = config.tray.depth_u / 2;
+  const t = Math.abs(d.z) < 1e-6 ? 0 : (zMid - o.z) / d.z;
+  return o.x + d.x * t;
+}

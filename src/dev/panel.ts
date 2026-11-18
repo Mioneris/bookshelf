@@ -276,7 +276,7 @@ export class Panel {
       fall_self: g.fall?.stats.self ?? 0,
       fall_insured_b: g.fall?.stats.insured ?? 0,
       fall_max_dynamic: g.fall?.stats.maxDynamic ?? 0,
-      fall_mode: g.fallMode.current ?? '—',
+      slide_t: +g.flow.t.toFixed(3),
       profile: g.stage.profileName,
       dpr: g.stage.dpr,
       layout: g.layout.orientation,
@@ -292,7 +292,7 @@ export class Panel {
       `к/с ${s['fps_avg']} (p10 ${s['fps_p10']})  кадр p50 ${s['frame_ms_p50']} p95 ${s['frame_ms_p95']} p99 ${s['frame_ms_p99']} max ${s['frame_ms_max']} мс  >50: ${s['frames_over_50ms']}\n` +
       `вызовы ${s['info_calls']}  треуг. ${s['info_tris']}  геом ${s['info_geometries']}  текст ${s['info_textures']}\n` +
       `Rapier ${s['rapier_step_ms_avg']}/${s['rapier_step_ms_p95']} мс  тела ${s['bodies']} спят ${s['sleeping']}  страх ${s['insurance']} заморозка ${s['freeze']}\n` +
-      `падение: сами ${s['fall_self']} / страховкой B ${s['fall_insured_b']}  не спящих max ${s['fall_max_dynamic']}  режим ${s['fall_mode']}\n` +
+      `падение: сами ${s['fall_self']} / страховкой B ${s['fall_insured_b']}  не спящих max ${s['fall_max_dynamic']}  переезд t ${s['slide_t']}\n` +
       `профиль ${s['profile']}  DPR ${s['dpr']}  ${s['layout']}  окно ${s['window']}  ${this.frames.length ? '' : '(прогрев…)'}`;
     void this.glLast;
     void this.drawsPerFrame;

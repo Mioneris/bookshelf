@@ -54,9 +54,9 @@ export interface Config {
     ang_damping: number;
   };
   items: { list: { id: string; w_u: number }[] };
-  tray: { depth_u: number; wall_u: number; z_offset_u: number; back_h_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule };
+  tray: { depth_u: number; wall_u: number; z_offset_u: number; back_h_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule; slide: { trigger: 'fall_ms' | 'sleep'; delay_ms: number } };
   levels: LevelCfg[];
-  release: { maxArchiveBytes: number };
+  release: { maxArchiveBytes: number; shots: { burn_level: number; burn_max: number; contrast_min: number } };
   ads: { lateRewardMs: number; skipFirstResultOfSession: boolean };
   save: { autosaveSec: number };
   analytics: { maxEventsPerMin: number };

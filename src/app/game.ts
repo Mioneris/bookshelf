@@ -1,18 +1,22 @@
 import { style, type ThemeId } from '../data/style';
-import { blendLayouts, computeGameLayout, easeInOut, type GameLayout, type LayoutData, type SafeInsets, NO_INSETS } from '../layout/layout';
+import { blendLayouts, computeGameLayout, easeInOut, type GameLayout, type LayoutData, type SafeInsets, type SlideData, NO_INSETS } from '../layout/layout';
+import { slideLayout } from '../layout/slide';
+import { slideContext } from '../data/slideContext';
+import { SlideFlow } from './slideFlow';
 import { ItemField, type ItemSpec, type ShelfSlot } from '../scene/items';
 import { ModelLibrary } from '../scene/models/library';
 import { QualityGovernor, type ProfileName } from '../scene/quality';
 import { Stage } from '../scene/stage';
 import { loadFonts } from '../scene/text/fonts';
-import { Raycaster, Vector2, type Matrix4 } from 'three';
+import { rayInTray, trayXFromRay } from '../scene/frames';
 import { config } from '../data/config';
-import { makeTrayWorld, scheduleShake } from '../physics/sim';
+import { makeTrayWorld } from '../physics/sim';
 import { physicsFromData as physicsParams } from '../physics/params';
 import { FallSession, tierGeomFromData } from '../physics/fall';
-import { FallModeLatch } from '../physics/shelfShake';
 import type { BodySpec, Pose, TrayWorld } from '../physics/tray';
-import { U } from '../scene/coords';
+
+/** style.json → geometry.layouts.landscape.slide: длительности и прогрессы переезда ящика. */
+export const slideData = (style.geometry.layouts.landscape as unknown as { slide: SlideData }).slide;
 
 export const layoutData = { ref_screen: style.geometry.ref_screen, layouts: { ...style.geometry.layouts, eye_above_shelf_px: style.render3d.camera.eye_above_shelf_px } } as unknown as LayoutData;
 
@@ -56,17 +60,18 @@ export class Game {
   private specMap = new Map<number, BodySpec>();
   private shakeTiers = new Map<number, number>();
   private removed = new Set<number>();
-  private shelfShakeMs = -1;
   /** тела на ярусах (Ф2ж): создаётся при первой встряске и пересоздаётся при смене числа ярусов */
   fall: FallSession | null = null;
   private fallTiers = 0;
-  /** режим встряски: фиксируется в её начале, поворот до конца не меняет */
-  readonly fallMode = new FallModeLatch();
-  /** сколько тел вернула страховка за всё время */
+  /** переезд ящика в ландшафте (Ф2з): ход, старт, ввод, повороты */
+  readonly flow = new SlideFlow({ trigger: config.tray.slide.trigger, delay_ms: config.tray.slide.delay_ms, fall_ms: config.shake.fall_ms }, slideData);
+  /** встряска ждёт конца обратного переезда: порядок выпуска и действие в её начале */
+  private pendingShake: { seed: number; onBegin?: () => void } | null = null;
+  private pair: { work: GameLayout; shake: GameLayout | null } | null = null;
+  private laidT = 1;
   /** замер оседания соседей после «Взять тело»: мс, пока идёт — null */
   lastTakeSettleMs: number | null = null;
 
-  private target: GameLayout | null = null;
   private from: GameLayout | null = null;
   private transStart = 0;
   private cssW = 1;
@@ -130,22 +135,35 @@ export class Game {
     if (this.stage) this.relayout(false);
   }
 
+  /** Раскладка для текущего хода переезда: «встряска» (t = 0) … «работа» (t = 1). Портрет — одна раскладка. */
+  private currentLayout(pair: { work: GameLayout; shake: GameLayout | null }): GameLayout {
+    const t = this.flow.t;
+    return pair.shake && t < 1 ? slideLayout(pair.shake, pair.work, t, slideData.progress, slideContext) : pair.work;
+  }
+
   private relayout(first: boolean): void {
-    const next = computeGameLayout(layoutData, this.cssW, this.cssH, this.insets);
-    if (first || !this.layout) {
-      this.layout = next;
-      this.target = next;
+    const work = computeGameLayout(layoutData, this.cssW, this.cssH, this.insets, 'work', slideContext);
+    const shake = work.orientation === 'landscape' ? computeGameLayout(layoutData, this.cssW, this.cssH, this.insets, 'shake', slideContext) : null;
+    const old = this.pair;
+    const oldLayout = this.layout;
+    if (first || !oldLayout || !old) {
+      this.pair = { work, shake };
+      this.layout = this.currentLayout(this.pair);
       this.from = null;
-    } else if (next.orientation !== this.layout.orientation) {
-      // поворот: плавный переезд за geometry.layouts.transition_ms, сцена не пересоздаётся
-      this.from = this.layout;
-      this.target = next;
+    } else if (work.orientation !== oldLayout.orientation) {
+      // поворот: переезд в середине доигрывается мгновенно, затем плавная смена раскладки за geometry.layouts.transition_ms
+      const startNow = this.flow.rotate(work.orientation);
+      this.from = this.currentLayout(old);
+      this.pair = { work, shake };
+      this.layout = this.from;
       this.transStart = performance.now();
+      if (startNow) this.beginShake();
     } else {
-      this.target = next;
+      this.pair = { work, shake };
       this.from = null;
-      this.layout = next;
+      this.layout = this.currentLayout(this.pair);
     }
+    this.laidT = this.flow.t;
     this.stage.setLayout(this.layout, this.tiers);
   }
 
@@ -161,7 +179,9 @@ export class Game {
     this.slots = slots;
     this.specMap = new Map(specs.map((s) => [s.id, { id: s.id, box: s.box, isItem: s.kind === 'item' }]));
     this.shakeTiers = new Map(specs.map((s) => [s.id, slots.get(s.id)?.tier ?? 0]));
+    this.pendingShake = null;
     this.resetShelf();
+    this.resetSlide();
   }
 
   specOf(id: number): BodySpec | undefined {
@@ -192,10 +212,8 @@ export class Game {
     this.tray.clear();
     this.removed.clear();
     this.phase = 'shelf';
-    this.shelfShakeMs = -1;
     this.fall?.tiers.clear();
     if (this.fall) this.fall.active = false;
-    this.fallMode.end();
     this.stage.shelfOffsetU = null;
     for (const [id, slot] of this.slots) {
       this.items?.setShelf(id, slot);
@@ -203,32 +221,53 @@ export class Game {
     }
   }
 
-  /** «Встряхнуть»: выпуск по motion.shake, лампа получает толчок; ввод закрыт shake.fall_ms. */
-  shake(orderSeed: number): void {
+  /**
+   * «Встряхнуть»: в ландшафте сначала ящик едет обратно (reverse_ms), потом встряска; в портрете — сразу.
+   * Падение с ярусов — в любой ориентации. onBegin — в начале самой встряски (звук, брызги). Повторные вызовы игнорируются.
+   */
+  shake(orderSeed: number, onBegin?: () => void): void {
     if (this.phase === 'shaking') return;
+    const r = this.flow.requestShake(this.layout.orientation === 'landscape');
+    if (r === 'ignored') return;
+    this.pendingShake = { seed: orderSeed, onBegin };
+    if (r === 'now') this.beginShake();
+  }
+
+  private beginShake(): void {
+    const p = this.pendingShake;
+    if (!p) return;
+    this.pendingShake = null;
     this.resetShelf();
     this.snapshot = null; // новая встряска — новая куча, новый снимок
     const items = [...this.specMap.values()].map((b) => {
       const slot = this.slots.get(b.id)!;
       return { ...b, tier: slot.tier, x: slot.x };
     });
-    const mode = this.fallMode.begin(this.layout.orientation);
-    let side: -1 | 1 = Math.random() < 0.5 ? -1 : 1;
-    if (mode === 'fall') {
-      const fall = this.ensureFall();
-      this.tray.clear();
-      this.tray.seed(orderSeed);
-      this.tray.beginShake();
-      fall.place(items.map((i) => ({ id: i.id, box: i.box, isItem: i.isItem, tier: i.tier, x: i.x, back: this.slots.get(i.id)!.back })));
-      fall.begin();
-      this.stage.shelfOffsetU = [0, 0, 0];
-    } else {
-      side = scheduleShake(this.tray, items, orderSeed).side;
-      this.shelfShakeMs = 0;
-    }
+    const side: -1 | 1 = Math.random() < 0.5 ? -1 : 1;
+    const fall = this.ensureFall();
+    this.tray.clear();
+    this.tray.seed(p.seed);
+    this.tray.beginShake();
+    fall.place(items.map((i) => ({ id: i.id, box: i.box, isItem: i.isItem, tier: i.tier, x: i.x, back: this.slots.get(i.id)!.back })));
+    fall.begin();
+    this.stage.shelfOffsetU = [0, 0, 0];
     this.stage.kickLamp(side);
     this.resetImpacts();
     this.phase = 'shaking';
+    p.onBegin?.();
+  }
+
+  /** Уровень открыт, «Ещё раз», «Заново»: сразу «работа», переезда нет. */
+  private resetSlide(): void {
+    this.flow.reset();
+    this.syncLayout();
+  }
+
+  private syncLayout(): void {
+    if (!this.pair || this.from) return;
+    this.layout = this.currentLayout(this.pair);
+    this.laidT = this.flow.t;
+    this.stage.setLayout(this.layout, this.tiers);
   }
 
   private ensureFall(): FallSession {
@@ -242,22 +281,17 @@ export class Game {
     return this.fall;
   }
 
-  /** x в u от центра ящика под точкой экрана (луч камеры, плоскость на середине глубины ящика). */
+  /** x в u от центра ящика под точкой экрана (луч камеры через текущую матрицу узла ящика: не зависит от места на пути переезда). */
   trayXAt(cssX: number, cssY: number): number {
-    const ndc = new Vector2((cssX / this.cssW) * 2 - 1, -(cssY / this.cssH) * 2 + 1);
-    const rc = new Raycaster();
-    rc.setFromCamera(ndc, this.stage.camera);
-    const inv: Matrix4 = this.stage.frames.tray.clone().invert();
-    const o = rc.ray.origin.clone().applyMatrix4(inv).multiplyScalar(1 / U);
-    const d = rc.ray.direction.clone().transformDirection(inv).normalize();
-    const zMid = config.tray.depth_u / 2;
-    const t = Math.abs(d.z) < 1e-6 ? 0 : (zMid - o.z) / d.z;
-    return o.x + d.x * t;
+    const { o, d } = rayInTray(this.stage.camera, this.stage.frames.tray, cssX, cssY, this.cssW, this.cssH);
+    return trayXFromRay(o, d);
   }
 
-  /** Ввод закрыт, пока идёт окно shake.fall_ms. */
+  /** Ввод закрыт, пока идёт окно shake.fall_ms, а в ландшафте — пока ящик не доехал (max(fall_ms, старт переезда + forward_ms)). */
   get inputLocked(): boolean {
-    return this.phase === 'shaking' && this.tray.clockMs < config.shake.fall_ms;
+    if (this.flow.reversing) return true;
+    if (this.phase !== 'shaking') return !this.flow.inputOpen(this.layout.orientation === 'landscape');
+    return this.tray.clockMs < config.shake.fall_ms || !this.flow.inputOpen(this.layout.orientation === 'landscape');
   }
 
   takeSnapshot(): void {
@@ -269,6 +303,8 @@ export class Game {
     this.removed.clear();
     this.tray.restore(this.snapshot, this.specMap);
     this.phase = 'heap';
+    this.pendingShake = null;
+    this.resetSlide();
     for (const id of this.specMap.keys()) this.items?.setVisible(id, this.tray.bodies.has(id));
     this.syncBodies();
     return true;
@@ -276,12 +312,7 @@ export class Game {
 
   /** Луч камеры из точки экрана (css px, относительно холста) → первое тело лотка. */
   pickBody(cssX: number, cssY: number): number | null {
-    const ndc = new Vector2((cssX / this.cssW) * 2 - 1, -(cssY / this.cssH) * 2 + 1);
-    const rc = new Raycaster();
-    rc.setFromCamera(ndc, this.stage.camera);
-    const inv: Matrix4 = this.stage.frames.tray.clone().invert();
-    const o = rc.ray.origin.clone().applyMatrix4(inv).multiplyScalar(1 / U);
-    const d = rc.ray.direction.clone().transformDirection(inv).normalize();
+    const { o, d } = rayInTray(this.stage.camera, this.stage.frames.tray, cssX, cssY, this.cssW, this.cssH);
     return this.tray.pick([o.x, o.y, o.z], [d.x, d.y, d.z]);
   }
 
@@ -328,7 +359,7 @@ export class Game {
   private physicsFrame(ms: number): void {
     if (this.phase === 'shelf') return;
     const hadBodies = this.tray.bodies.size > 0;
-    const falling = this.fallMode.current === 'fall' && this.fall !== null && this.fall.active;
+    const falling = this.fall !== null && this.fall.active;
     if (falling) {
       this.fall!.advance(ms);
       this.stage.shelfOffsetU = [...this.fall!.tiers.offset];
@@ -336,34 +367,14 @@ export class Game {
     } else this.tray.advance(ms);
     this.detectImpacts();
     if (!hadBodies && this.tray.bodies.size > 0) this.hooks.onReleased?.();
-    if (this.phase === 'shaking' && this.tray.clockMs >= config.shake.fall_ms && this.tray.pendingCount > 0 && this.removed.size === 0 && this.fallMode.current !== 'fall') {
-      this.tray.flushPending(); // не выпущенное к fall_ms выпускается принудительно
-    }
     this.syncBodies();
     if (this.phase === 'shaking' && this.tray.settledAtMs !== null && this.tray.pendingCount === 0 && !falling) {
-      this.fallMode.end();
       this.stage.shelfOffsetU = null;
       this.stage.setLayout(this.layout, this.tiers);
       if (this.removed.size > 0) this.lastTakeSettleMs = this.tray.settledAtMs;
       this.phase = 'heap';
       if (!this.snapshot && this.removed.size === 0) this.takeSnapshot();
       this.hooks.onSettled?.();
-    }
-    // качание полки при встряске: motion.shake (амплитуда, период, огибающая)
-    if (this.shelfShakeMs >= 0) {
-      this.shelfShakeMs += ms;
-      const sh = style.motion.shake;
-      const k = this.shelfShakeMs / sh.duration_ms;
-      if (k >= 1) {
-        this.shelfShakeMs = -1;
-        this.stage.shelfOffsetPx = [0, 0];
-        this.stage.setLayout(this.layout, this.tiers);
-      } else {
-        const env = Math.pow(Math.sin(Math.PI * k), 0.7) * (1 - 0.35 * k);
-        const ph = (this.shelfShakeMs / sh.period_ms) * 2 * Math.PI;
-        this.stage.shelfOffsetPx = [sh.amp_x_px * env * Math.sin(ph), sh.amp_y_px * env * Math.abs(Math.sin(ph / 2))];
-      }
-      this.stage.setLayout(this.layout, this.tiers);
     }
   }
 
@@ -405,17 +416,26 @@ export class Game {
   }
 
   private frame(dt: number, ms: number): void {
-    // переезд между раскладками
-    if (this.from && this.target) {
+    // переезд между раскладками при повороте окна
+    if (this.from && this.pair) {
       const t = (performance.now() - this.transStart) / style.geometry.layouts.transition_ms;
+      const target = this.currentLayout(this.pair);
       if (t >= 1) {
-        this.layout = this.target;
+        this.layout = target;
         this.from = null;
       } else {
-        this.layout = blendLayouts(this.from, this.target, easeInOut(t));
+        this.layout = blendLayouts(this.from, target, easeInOut(t));
       }
+      this.laidT = this.flow.t;
       this.stage.setLayout(this.layout, this.tiers);
     }
+    // переезд ящика в ландшафте: шаг по кадру (на паузе стоит), раскладка по ходу
+    if (!this.frozen) {
+      const landscape = this.layout.orientation === 'landscape';
+      if (this.flow.tick(ms, landscape, this.tray.settledAtMs !== null)) this.beginShake();
+      if (this.phase === 'heap') this.flow.endShake(landscape);
+    }
+    if (!this.from && this.pair && (this.flow.moving || this.laidT !== this.flow.t)) this.syncLayout();
     if (!this.frozen) this.physicsFrame(Math.min(ms, 100));
     this.hooks.onFrame?.(dt, ms);
     for (const f of this.postStep) f();

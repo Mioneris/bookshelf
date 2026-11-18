@@ -6,7 +6,8 @@ import { releaseSchedule } from './shake';
 import { TrayWorld, initRapier, type BodySpec } from './tray';
 import { FallSession, makeFallSession } from './fall';
 import type { TierGeom } from './tiers';
-import type { FallMode } from './shelfShake';
+/** Режим быстрого замера: 'fall' — тела на ярусах (обе ориентации), 'rule_b' — выпуск по правилу B как в 0.1.0 (только для сравнения в замерах). */
+export type FallMode = 'fall' | 'rule_b';
 
 export interface SimItem extends BodySpec {
   tier: number;

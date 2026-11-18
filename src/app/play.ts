@@ -25,8 +25,6 @@ import type { ThemeId } from '../data/style';
 
 const PXU = style.geometry.px_per_u;
 const HAND_DEPTH = 100;
-/** Тёплое свечение финала по звёздам: доля warm_alpha. TODO(gate): значения 1 / 0,7 / 0,4 — на усмотрение штаба (STYLE «Отклик и финал»), Ильяс оценит на черновике. */
-export const GLOW_BY_STARS = [0, 0.4, 0.7, 1] as const;
 
 /** Намерения игрока, которые решает оболочка (поток экранов, сейв, розыгрыш). */
 export interface PlayEvents {
@@ -220,8 +218,12 @@ export class Play {
   shake(): void {
     const m = this.match;
     if (this.blocked || !m.shake()) return;
+    // в ландшафте сначала ящик едет обратно (450 мс): звук и брызги — в начале самой встряски
+    this.game.shake(m.orderSeed, () => this.onShakeBegin());
+  }
+
+  private onShakeBegin(): void {
     this.deps.events.cue('shelf_shake');
-    this.game.shake(m.orderSeed);
     this.fx.lite = this.game.stage.profileName !== 'full';
     this.fx.shakeBurst(this.game.layout);
   }
@@ -273,7 +275,7 @@ export class Play {
     }
     this.finaleMs = 0;
     this.resultShown = 0;
-    this.glow.start(GLOW_BY_STARS[Math.min(3, r.stars)]!);
+    this.glow.start(style.motion.finale.glow_by_stars[Math.min(3, r.stars)]!); // R-21: доля warm_alpha по звёздам — из данных
     // блик и подскок волной по книгам в порядке чтения цели
     const F = style.motion.finale;
     let i = 0;
@@ -293,9 +295,8 @@ export class Play {
         const lv = config.levels.find((l) => l.id === this.match.level)!;
         const specs = buildSpecs(this.game.lib, this.match.allItems());
         this.game.setItems(specs, neatSlots(this.match.set, lv.tiers, config));
-        this.deps.events.cue('shelf_shake');
-        this.game.shake(this.match.orderSeed);
-        this.fx.shakeBurst(this.game.layout);
+        // новый набор подменяется в начале обратного переезда (TODO(gate): безопасное значение, вопрос в отчёт)
+        this.game.shake(this.match.orderSeed, () => this.onShakeBegin());
       }
     } finally {
       this.adBusy = false;
@@ -397,7 +398,8 @@ export class Play {
     }
     this.clockMs += dt;
     if (m.phase === 'shaking' && g.tray.bodies.size > 0) m.released();
-    if (m.phase === 'falling' && g.phase === 'heap' && g.tray.clockMs >= config.shake.fall_ms) m.settled();
+    // ввод открывается в max(shake.fall_ms, старт переезда + forward_ms): в ландшафте — когда ящик доехал (spec «Завал в лотке»)
+    if (m.phase === 'falling' && g.phase === 'heap' && g.tray.clockMs >= config.shake.fall_ms && !g.inputLocked) m.settled();
     if ((this.deps.pause.paused || !this.enabled) && m.hand !== null) this.cancelGesture();
     if (this.lastOrient && this.lastOrient !== g.layout.orientation && m.hand !== null) this.cancelGesture();
     this.lastOrient = g.layout.orientation;

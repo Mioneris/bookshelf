@@ -32,26 +32,6 @@ export function shelfXY(tMs: number, p: ShelfShakeParams): [number, number] {
   return [(p.amp_x_px * env * Math.sin(ph)) / p.px_per_u, (p.amp_y_px * env * Math.abs(Math.sin(ph / 2))) / p.px_per_u];
 }
 
-/** Режим доигрывается до конца встряски: «падение» только в портрете, ландшафт — правило B (допущение 37). */
-export type FallMode = 'fall' | 'rule_b';
-export function fallModeFor(orientation: 'portrait' | 'landscape'): FallMode {
-  return orientation === 'portrait' ? 'fall' : 'rule_b';
-}
-
-/** Хранитель режима: фиксируется в начале встряски, поворот до её конца ничего не меняет. */
-export class FallModeLatch {
-  private mode: FallMode | null = null;
-  begin(orientation: 'portrait' | 'landscape'): FallMode {
-    return (this.mode = fallModeFor(orientation));
-  }
-  get current(): FallMode | null {
-    return this.mode;
-  }
-  end(): void {
-    this.mode = null;
-  }
-}
-
 export interface InsuranceBody {
   /** центр тела в системе стеллажа, u */
   y: number;
