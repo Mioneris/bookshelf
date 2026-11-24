@@ -15,6 +15,29 @@ export interface UiNumbers {
   /** толщины, u */
   icon_thick: number;
   star_thick: number;
+  /** кегли, px при масштабе зон 1 (style.json → ui.font.sizes) */
+  font: Record<'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name', number>;
+  /** иконки: рамка модели и размеры на плитке, круглая кнопка (style.json → ui.icons, ui.size) */
+  icon: { base: number; tile_star: number; tile_lock: number; round_button: number };
+  /** смещения содержимого панелей (geometry.layouts.panel_content) */
+  panel: PanelContent;
+  /** номер, звёзды и замок на плитке уровня (geometry.layouts.level_tile) */
+  levelTile: { number_y: number; stars_y: number; star_step_px: number; lock_y: number; locked_alpha: number };
+  /** стеллаж в игре (geometry): просвет, боковина, доска, ярус */
+  board: { inner_w_px: number; side_px: number; board_px: number; tier_inner_px: number };
+  /** показ издания крупно (geometry.layouts.collection_zoom) */
+  collectionZoom: { max_h: number; model_dy_px: number; name_dy_px: number; name_side_px: number };
+  /** цвет текста поверх затемнения (ui.on_dim) */
+  onDim: string;
+}
+
+export interface PanelContent {
+  button: [number, number];
+  pause: { buttons_y: number[]; sound_y: number };
+  consent: { title_y: number; body_y: number; buttons_y: number[] };
+  all_done: { title_y: number; body_y: number; button_y: number };
+  lang: { title_y: number; first_y: number; step_y: number };
+  body_max_w: number;
 }
 
 export interface Frame {
@@ -58,16 +81,17 @@ class B {
     const w = this.f.r(rc);
     const [cx, cy] = center(w);
     this.model({ model, cx, cy, depth, scale: 1 / this.f.zs, alpha });
-    this.v.texts.push({ text: label, cx, cy, size: 15 * this.f.zs, weight: 700, color: accent ? this.n.colors.on_accent : this.n.colors.ink, alpha });
+    this.v.texts.push({ text: label, cx, cy, size: this.n.font.button * this.f.zs, weight: 700, color: accent ? this.n.colors.on_accent : this.n.colors.ink, alpha });
     this.v.hits.push({ id, rect: w });
   }
-  /** круглая кнопка 32 px */
+  /** круглая кнопка (ui.size.round_button) */
   round(id: string, cxL: number, cyL: number, icon: string | null, depth: number, label?: string): void {
     const [cx, cy] = this.f.p(cxL, cyL);
     this.model({ model: 'ui_round_surface', cx, cy, depth });
     if (icon) this.model({ model: icon, cx, cy, depth: depth + this.n.icon_thick });
-    if (label) this.v.texts.push({ text: label, cx, cy, size: 12 * this.f.zs, weight: 700, color: this.n.colors.ink });
-    this.v.hits.push({ id, rect: [cx - 16 * this.f.zs, cy - 16 * this.f.zs, 32 * this.f.zs, 32 * this.f.zs] });
+    if (label) this.v.texts.push({ text: label, cx, cy, size: this.n.font.round_label * this.f.zs, weight: 700, color: this.n.colors.ink });
+    const rr = this.n.icon.round_button;
+    this.v.hits.push({ id, rect: [cx - (rr / 2) * this.f.zs, cy - (rr / 2) * this.f.zs, rr * this.f.zs, rr * this.f.zs] });
   }
 }
 
@@ -100,20 +124,20 @@ export function menuView(data: LayoutData, l: GameLayout, st: MenuState, n: UiNu
       const y = m.grid.origin[1] + row * (th + m.grid.gap[1]);
       const open = st.open[i] ?? false;
       const [cx, cy] = f.p(x + tw / 2, y + th / 2);
-      const alpha = open ? undefined : 0.5;
+      const alpha = open ? undefined : n.levelTile.locked_alpha;
       if (i + 1 === st.current && open) b.model({ model: 'ui_tile_rim', cx, cy, depth: face - 2, merge: true });
       b.model({ model: 'ui_tile_level', cx, cy, depth: face, alpha, merge: !open });
-      const [nx, ny] = f.p(x + tw / 2, y + 26);
-      b.v.texts.push({ text: String(i + 1), cx: nx, cy: ny, size: 24 * f.zs, weight: 700, color: n.colors.ink, alpha });
+      const [nx, ny] = f.p(x + tw / 2, y + n.levelTile.number_y);
+      b.v.texts.push({ text: String(i + 1), cx: nx, cy: ny, size: n.font.level * f.zs, weight: 700, color: n.colors.ink, alpha });
       if (open) {
         for (let k = 0; k < 3; k++) {
-          const [sx, sy] = f.p(x + tw / 2 + (k - 1) * 15, y + 56);
-          b.model({ model: k < stars ? 'icon_star' : 'icon_star_empty', cx: sx, cy: sy, depth: face + n.star_thick, scale: 13 / 20, merge: true });
+          const [sx, sy] = f.p(x + tw / 2 + (k - 1) * n.levelTile.star_step_px, y + n.levelTile.stars_y);
+          b.model({ model: k < stars ? 'icon_star' : 'icon_star_empty', cx: sx, cy: sy, depth: face + n.star_thick, scale: n.icon.tile_star / n.icon.base, merge: true });
         }
         b.hit(`level:${i + 1}`, f.r([x, y, tw, th]));
       } else {
-        const [lx, ly] = f.p(x + tw / 2, y + 54);
-        b.model({ model: 'icon_lock', cx: lx, cy: ly, depth: face + n.icon_thick, scale: 26 / 20, alpha, merge: true });
+        const [lx, ly] = f.p(x + tw / 2, y + n.levelTile.lock_y);
+        b.model({ model: 'icon_lock', cx: lx, cy: ly, depth: face + n.icon_thick, scale: n.icon.tile_lock / n.icon.base, alpha, merge: true });
       }
     });
     b.button('play', 'ui_button_accent_156', m.play, st.labels.play, face, true);
@@ -138,10 +162,11 @@ function langPanel(b: B, data: LayoutData, l: GameLayout, st: MenuState, n: UiNu
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
-  b.v.texts.push({ text: st.labels.language, cx: pcx, cy: pr[1] + 34 * f.zs, size: 15 * f.zs, weight: 700, color: n.colors.ink });
+  b.v.texts.push({ text: st.labels.language, cx: pcx, cy: pr[1] + n.panel.lang.title_y * f.zs, size: n.font.panel_title * f.zs, weight: 700, color: n.colors.ink });
   const langs = Object.keys(st.labels.langNames);
   langs.forEach((code, i) => {
-    const rc: Rect = [panel[0] + (panel[2] - 188) / 2, panel[1] + 70 + i * 56, 188, 44];
+    const [bw, bh] = n.panel.button;
+    const rc: Rect = [panel[0] + (panel[2] - bw) / 2, panel[1] + n.panel.lang.first_y + i * n.panel.lang.step_y, bw, bh];
     b.button(`lang:${code}`, code === st.lang ? 'ui_button_accent_188' : 'ui_button_dim_188', rc, st.labels.langNames[code]!, pd + 14, code === st.lang);
   });
   b.hit('lang_close', [0, 0, 0, 0]);
@@ -161,11 +186,13 @@ export function pauseView(data: LayoutData, l: GameLayout, st: PauseState, n: Ui
   const pd = n.overlay.panel_depth_u + 8;
   const [pcx, pcy] = center(f.r(panel));
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
-  const x = panel[0] + (panel[2] - 188) / 2;
-  b.button('resume', 'ui_button_accent_188', [x, panel[1] + 24, 188, 44], st.labels.resume, pd + 14, true);
-  b.button('restart', 'ui_button_dim_188', [x, panel[1] + 76, 188, 44], st.labels.restart, pd + 14, false);
-  b.button('menu', 'ui_button_dim_188', [x, panel[1] + 128, 188, 44], st.labels.menu, pd + 14, false);
-  b.round('sound', panel[0] + panel[2] / 2, panel[1] + 196, st.muted ? 'icon_mute' : 'icon_sound', pd + 14);
+  const [bw, bh] = n.panel.button;
+  const x = panel[0] + (panel[2] - bw) / 2;
+  const [y0, y1, y2] = n.panel.pause.buttons_y as [number, number, number];
+  b.button('resume', 'ui_button_accent_188', [x, panel[1] + y0, bw, bh], st.labels.resume, pd + 14, true);
+  b.button('restart', 'ui_button_dim_188', [x, panel[1] + y1, bw, bh], st.labels.restart, pd + 14, false);
+  b.button('menu', 'ui_button_dim_188', [x, panel[1] + y2, bw, bh], st.labels.menu, pd + 14, false);
+  b.round('sound', panel[0] + panel[2] / 2, panel[1] + n.panel.pause.sound_y, st.muted ? 'icon_mute' : 'icon_sound', pd + 14);
   return b.v;
 }
 
@@ -185,11 +212,13 @@ export function confirmView(data: LayoutData, l: GameLayout, st: ConfirmState, n
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
-  b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + 36 * f.zs, size: 16 * f.zs, weight: 700, color: n.colors.ink });
-  b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + 74 * f.zs, size: 13 * f.zs, weight: 400, color: n.colors.ink, maxW: 190 * f.zs });
-  const x = panel[0] + (panel[2] - 188) / 2;
-  b.button('confirm', 'ui_button_accent_188', [x, panel[1] + 108, 188, 44], st.yes, pd + 14, true);
-  b.button('back', 'ui_button_dim_188', [x, panel[1] + 164, 188, 44], st.back, pd + 14, false);
+  b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + n.panel.consent.title_y * f.zs, size: n.font.consent_title * f.zs, weight: 700, color: n.colors.ink });
+  b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + n.panel.consent.body_y * f.zs, size: n.font.body * f.zs, weight: 400, color: n.colors.ink, maxW: n.panel.body_max_w * f.zs });
+  const [bw, bh] = n.panel.button;
+  const x = panel[0] + (panel[2] - bw) / 2;
+  const [yc, yb] = n.panel.consent.buttons_y as [number, number];
+  b.button('confirm', 'ui_button_accent_188', [x, panel[1] + yc, bw, bh], st.yes, pd + 14, true);
+  b.button('back', 'ui_button_dim_188', [x, panel[1] + yb, bw, bh], st.back, pd + 14, false);
   return b.v;
 }
 
@@ -208,10 +237,10 @@ export function allDoneView(data: LayoutData, l: GameLayout, st: AllDoneState, n
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
-  b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + 52 * f.zs, size: 17 * f.zs, weight: 700, color: n.colors.ink });
+  b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + n.panel.all_done.title_y * f.zs, size: n.font.all_done_title * f.zs, weight: 700, color: n.colors.ink });
   // строка не шире панели: переносится по словам в слое сцены (maxW), здесь — лимит ширины
-  b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + 104 * f.zs, size: 13 * f.zs, weight: 400, color: n.colors.ink, align: 'center', maxW: 190 * f.zs });
-  b.button('to_menu', 'ui_button_accent_188', [panel[0] + (panel[2] - 188) / 2, panel[1] + 148, 188, 44], st.button, pd + 14, true);
+  b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + n.panel.all_done.body_y * f.zs, size: n.font.body * f.zs, weight: 400, color: n.colors.ink, align: 'center', maxW: n.panel.body_max_w * f.zs });
+  b.button('to_menu', 'ui_button_accent_188', [panel[0] + (panel[2] - n.panel.button[0]) / 2, panel[1] + n.panel.all_done.button_y, n.panel.button[0], n.panel.button[1]], st.button, pd + 14, true);
   return b.v;
 }
 
@@ -281,12 +310,6 @@ export interface CollectionResult {
   zoomAt: [number, number, number] | null;
 }
 
-const SHELF_BOARD_PX = 12;
-/** ширина доски в игре: просвет 315 + две боковины по 8 */
-const BOARD_W_PX = 331;
-const GAME_INNER_PX = 78;
-const GAME_BACK_PX = 90;
-
 export function collectionView(data: LayoutData, l: GameLayout, st: CollectionState, n: UiNumbers): View {
   const c = (orientData(data, l) as unknown as { collection: CollLayout }).collection;
   const f = frameOf(data, l);
@@ -299,7 +322,12 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
   const spine = n.depth.book_spine;
 
   // стеллаж: доски, боковины и задники растянуты по высоте яруса; задник — цвет темы яруса
-  const sideDx = 315 / 2 + 4;
+  // размеры стеллажа игры — из geometry: ширина доски = просвет + две боковины, задник = ярус + доска
+  const SHELF_BOARD_PX = n.board.board_px;
+  const BOARD_W_PX = n.board.inner_w_px + 2 * n.board.side_px;
+  const GAME_INNER_PX = n.board.tier_inner_px;
+  const GAME_BACK_PX = n.board.tier_inner_px + n.board.board_px;
+  const sideDx = n.board.inner_w_px / 2 + n.board.side_px / 2;
   const secW = rows ? sw : c.section_w_px!;
   const tierH = c.inner_px;
   const scaleY = tierH / GAME_INNER_PX;
@@ -317,7 +345,7 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
       b.model({ model: 'shelf_board', cx: dx, cy: dy, depth: front, merge: true, sx: secW / BOARD_W_PX });
     }
     for (const sgn of [-1, 1]) {
-      const [lx, ly] = f.p(cxMid + sgn * (rows ? sideDx : secW / 2 - 4), floorY);
+      const [lx, ly] = f.p(cxMid + sgn * (rows ? sideDx : secW / 2 - n.board.side_px / 2), floorY);
       b.model({ model: 'shelf_side', cx: lx, cy: ly, depth: front, merge: true, sy: scaleY });
     }
     const [kx, ky] = f.p(cxMid, floorY + SHELF_BOARD_PX);
@@ -349,7 +377,7 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
     const ply = rows ? y0 + ph / 2 + 2 : y0 + sh + (c.plaque_below_px ?? 8) + ph / 2;
     const [px, py] = f.p(plx, ply);
     b.model({ model: 'ui_plaque', cx: px, cy: py, depth: n.depth.shelf_front + 8, merge: true });
-    b.v.texts.push({ text: `${fam.name} · ${owned}/${fam.editions.length}`, cx: px, cy: py, size: 12 * f.zs, weight: 700, color: n.colors.ink });
+    b.v.texts.push({ text: `${fam.name} · ${owned}/${fam.editions.length}`, cx: px, cy: py, size: n.font.plaque * f.zs, weight: 700, color: n.colors.ink });
   });
   // нижняя доска ряда
   if (rows) {
@@ -362,12 +390,12 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
   b.model({ model: 'icon_back', cx: bkx, cy: bky, depth: face + n.icon_thick, merge: true });
   b.hit('back', f.r(c.back));
   const [ttx, tty] = f.p(c.title[0], c.title[1]);
-  b.v.texts.push({ text: st.title, cx: ttx, cy: tty, size: 18 * f.zs, weight: 700, color: n.colors.ink, align: 'left' });
+  b.v.texts.push({ text: st.title, cx: ttx, cy: tty, size: n.font.screen_title * f.zs, weight: 700, color: n.colors.ink, align: 'left' });
   const [cnx, cny] = f.p(c.counter[0] + c.counter[2] / 2, c.counter[1] + c.counter[3] / 2);
   b.model({ model: 'ui_counter', cx: cnx, cy: cny, depth: face, merge: true });
   const total = st.families.reduce((a, x) => a + x.editions.length, 0);
   const got = st.families.reduce((a, x) => a + x.editions.filter((e) => e.owned).length, 0);
-  b.v.texts.push({ text: `${got} / ${total}`, cx: cnx, cy: cny, size: 15 * f.zs, weight: 700, color: n.colors.ink });
+  b.v.texts.push({ text: `${got} / ${total}`, cx: cnx, cy: cny, size: n.font.counter * f.zs, weight: 700, color: n.colors.ink });
   b.button('play', 'ui_button_accent_156x36', c.play, st.playLabel, face, true);
   if (st.zoom) b.v.dim = dimOf(n, 'zoom');
   return b.v;
@@ -380,11 +408,12 @@ export function zoomView(data: LayoutData, l: GameLayout, id: string, name: stri
   const b = new B(f, n);
   b.v.dim = dimOf(n, 'zoom');
   const [rw, rh] = data.layouts[l.orientation].ref;
-  const k = Math.min(c.zoom_scale * n.zoom.fit, (rh * 0.8) / n.rare.h);
-  const [cx, cy] = f.p(rw / 2, rh / 2 + (n.rare.h * k) / 2 - 8);
+  const Z = n.collectionZoom;
+  const k = Math.min(c.zoom_scale * n.zoom.fit, (rh * Z.max_h) / n.rare.h);
+  const [cx, cy] = f.p(rw / 2, rh / 2 + (n.rare.h * k) / 2 + Z.model_dy_px);
   b.model({ model: `rare_${id}`, cx, cy, depth: n.overlay.zoom_depth_u, scale: k, ry: n.zoom.yaw_rad });
-  const [tx, ty] = f.p(rw / 2, rh / 2 + (n.rare.h * k) / 2 + 22);
-  b.v.texts.push({ text: name, cx: tx, cy: ty, size: 16 * f.zs, weight: 700, color: '#FFF8EC', maxW: (rw - 40) * f.zs });
+  const [tx, ty] = f.p(rw / 2, rh / 2 + (n.rare.h * k) / 2 + Z.name_dy_px);
+  b.v.texts.push({ text: name, cx: tx, cy: ty, size: n.font.zoom_name * f.zs, weight: 700, color: n.onDim, maxW: (rw - 2 * Z.name_side_px) * f.zs });
   b.hit('zoom_close', [0, 0, 0, 0]);
   return b.v;
 }
@@ -407,6 +436,8 @@ interface ResultLayout {
   chance: [number, number];
   rare_buttons: Rect[];
   to_menu: Rect;
+  /** блок показа выпавшего издания (R-33: rare_kept): зона, масштаб, привязки, подъём над кнопками */
+  rare_kept: { zone: Rect; scale: number; model_bottom_px: number; name_bottom_px: number; fresh_y_px: number; lift_u: number };
 }
 
 /** Блок редкого и «В меню» на панели результата; звёзды, чипы, «Дальше» и «Ещё раз» рисует Hud (Ф2в). */
@@ -420,24 +451,24 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
   b.button('to_menu', land ? 'ui_button_surface_156' : 'ui_button_surface_126', r.to_menu, st.labels.toMenu, d, false);
   if (st.phase === 'offer' && st.chance !== null) {
     const [tx, ty] = f.p(r.chance[0], r.chance[1]);
-    b.v.texts.push({ text: st.labels.chance, cx: tx, cy: ty, size: 15 * f.zs, weight: 700, color: n.colors.ink });
+    b.v.texts.push({ text: st.labels.chance, cx: tx, cy: ty, size: n.font.chance * f.zs, weight: 700, color: n.colors.ink });
     const w = land ? '196' : '264';
     b.button('rare_open', `ui_button_accent_${w}`, r.rare_buttons[0]!, st.labels.open, d, true);
     if (st.adAvailable) b.button('rare_ad', `ui_button_dim_${w}`, r.rare_buttons[1]!, st.labels.ad, d, false);
   } else if (st.phase === 'revealed') {
-    // TODO(gate): показ выпавшего издания в STYLE не описан: модель крупно в блоке редкого (масштаб — по месту, не collection.zoom_scale), название и подпись; макет — заявка «Стилю»
-    const zone: Rect = land ? [r.rare_buttons[0]![0], 50, r.rare_buttons[0]![2], 260] : [48, 252, 264, 150];
-    const k = land ? 0.95 : 0.5;
-    const [mx, my] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - (land ? 40 : 30));
+    // блок редкого после показа — geometry.layouts.<о>.result.rare_kept (R-33); «Крупно» — подфаза правок
+    const K = r.rare_kept;
+    const zone = K.zone;
+    const [mx, my] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - K.model_bottom_px);
     if (st.edition) {
-      b.model({ model: `rare_${st.edition.id}`, cx: mx, cy: my, depth: d + 20, scale: k, ry: n.zoom.yaw_rad });
-      const [nx, ny] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - (land ? 14 : 12));
-      b.v.texts.push({ text: st.edition.name, cx: nx, cy: ny, size: 14 * f.zs, weight: 700, color: n.colors.ink, maxW: zone[2] * f.zs });
-      const [hx, hy] = f.p(zone[0] + zone[2] / 2, zone[1] + 10);
-      b.v.texts.push({ text: st.labels.fresh, cx: hx, cy: hy, size: 13 * f.zs, weight: 700, color: n.colors.ink });
+      b.model({ model: `rare_${st.edition.id}`, cx: mx, cy: my, depth: d + K.lift_u, scale: K.scale, ry: n.zoom.yaw_rad });
+      const [nx, ny] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - K.name_bottom_px);
+      b.v.texts.push({ text: st.edition.name, cx: nx, cy: ny, size: n.font.rare_name * f.zs, weight: 700, color: n.colors.ink, maxW: zone[2] * f.zs });
+      const [hx, hy] = f.p(zone[0] + zone[2] / 2, zone[1] + K.fresh_y_px);
+      b.v.texts.push({ text: st.labels.fresh, cx: hx, cy: hy, size: n.font.rare_fresh * f.zs, weight: 700, color: n.colors.ink });
     } else {
       const [nx, ny] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] / 2);
-      b.v.texts.push({ text: st.labels.miss, cx: nx, cy: ny, size: 15 * f.zs, weight: 700, color: n.colors.ink });
+      b.v.texts.push({ text: st.labels.miss, cx: nx, cy: ny, size: n.font.rare_miss * f.zs, weight: 700, color: n.colors.ink });
     }
   }
   return b.v;

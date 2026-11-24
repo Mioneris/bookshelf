@@ -222,6 +222,7 @@ export interface Style {
     icons: { list: string[]; size_px: number; use_px: { round_button: number; chip: number; button: number; tile_star: number; tile_lock: number; result_stars: number[]; hand: number } };
     font: { sizes: Record<'chip' | 'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'near_banner' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name' | 'goal_banner' | 'reveal_fresh', number> };
     on_dim: string;
+    radius: { button: number; chip: number; tile: number };
     size: { button: [number, number]; chip: [number, number]; round_button: number; level_tile: [number, number] };
     surface: string;
     surface_dim: string;

@@ -3,6 +3,9 @@ import type { UiNumbers } from '../layout/screens';
 
 const rare = style.rare as unknown as { spine: [number, number]; view3d: { tier_depth_u: number; zoom: { yaw_rad: number; fit: number } }; models: { size_u: { depth: number } } };
 const ui = style.render3d.ui;
+const L = style.geometry.layouts;
+const G = style.geometry;
+const F = style.ui.font.sizes;
 
 /** Числа оформления экранов из style.json (виды в src/layout их сами не читают). */
 export const uiNumbers: UiNumbers = {
@@ -14,4 +17,14 @@ export const uiNumbers: UiNumbers = {
   zoom: rare.view3d.zoom,
   icon_thick: 1.8,
   star_thick: 2.6,
+  font: {
+    button: F.button, level: F.level, round_label: F.round_label, plaque: F.plaque, panel_title: F.panel_title, counter: F.counter, chance: F.chance, rare_miss: F.rare_miss,
+    consent_title: F.consent_title, zoom_name: F.zoom_name, all_done_title: F.all_done_title, screen_title: F.screen_title, body: F.body, rare_fresh: F.rare_fresh, rare_name: F.rare_name,
+  },
+  icon: { base: style.ui.icons.size_px, tile_star: style.ui.icons.use_px.tile_star, tile_lock: style.ui.icons.use_px.tile_lock, round_button: style.ui.size.round_button },
+  panel: L.panel_content,
+  levelTile: L.level_tile,
+  board: { inner_w_px: G.shelf_inner_w_px, side_px: G.side_px, board_px: G.board_px, tier_inner_px: G.tier_inner_px },
+  collectionZoom: L.collection_zoom,
+  onDim: style.ui.on_dim,
 };

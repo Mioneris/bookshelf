@@ -58,6 +58,18 @@ const STAR_EMPTY = style.ui.star_empty as string;
 const SURFACE_DIM = style.ui.surface_dim as string;
 const DISABLED_ALPHA = style.ui.disabled_alpha as number;
 const BTN_LABEL = style.geometry.layouts.buttons.label;
+const GC = style.geometry.layouts.goal_chip;
+const NB = style.geometry.layouts.near_banner;
+/** цвет плашки «Почти!»: near_banner.color с прозрачностью near_banner.alpha */
+const NB_FILL = (() => {
+  const n = parseInt(NB.color.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${NB.alpha})`;
+})();
+const MUI = style.motion.ui;
+const FONT = style.ui.font.sizes;
+const ICON = style.ui.icons.use_px;
+/** масштаб «Встряхнуть»: 1 + amp·(1 + sin(t / rad)) — до 1 + 2·amp */
+const pulseK = (timeMs: number): number => 1 + MUI.primary_pulse_amp * (1 + Math.sin(timeMs / MUI.primary_pulse_rad_ms));
 
 interface Piece {
   group: Group;
@@ -125,7 +137,7 @@ export class Hud {
       return p;
     };
     const gameOn = (): boolean => !this.state.result;
-    const pulse = (): number => (this.state.primaryPulse ? 1 + 0.03 * (1 + Math.sin(this.timeMs / 220)) : 1);
+    const pulse = (): number => (this.state.primaryPulse ? pulseK(this.timeMs) : 1);
 
     // игра: пауза и звук (заглушки до Ф2г), кнопка рекламы, главная кнопка
     add('ui_round_surface', () => this.rects.pause, U_FACE, gameOn);
@@ -204,8 +216,8 @@ export class Hud {
 
   // иконка цели слева в чипе; иконка рекламы слева в кнопке
   private iconRect(r: Rect): Rect {
-    const s = 20 * this.layout.zoneScale;
-    return [r[0] + 6 * this.layout.zoneScale, r[1] + (r[3] - s) / 2, s, s];
+    const s = ICON.chip * this.layout.zoneScale;
+    return [r[0] + GC.icon_x_px * this.layout.zoneScale, r[1] + (r[3] - s) / 2, s, s];
   }
   /** Значок рекламы 12 px: строка 1 (значок, промежуток, слово) стоит вместе по центру кнопки (geometry.layouts.buttons.label). */
   private rewardIcon(which: 'hint' | 'reshake'): Rect {
@@ -221,7 +233,7 @@ export class Hud {
     const r = this.state.result!;
     if (i !== r.shown - 1) return 1;
     const k = Math.min(1, r.sinceLastMs / style.motion.finale.star_pop_ms);
-    return k >= 1 ? 1 : 1 + 0.35 * Math.sin(Math.PI * k) * (1 - k * 0.3);
+    return k >= 1 ? 1 : 1 + MUI.star_pop_amp * Math.sin(Math.PI * k) * (1 - k * MUI.star_pop_settle);
   }
 
   /** Прямоугольники нарисованных элементов (логические px) — для ввода. */
@@ -295,16 +307,16 @@ export class Hud {
     const w = r[2];
     const h = r[3];
     ctx.textAlign = 'right';
-    ctx.font = `700 ${13 * zs}px Rubik, sans-serif`;
+    ctx.font = `700 ${FONT.chip * zs}px Rubik, sans-serif`;
     ctx.fillStyle = INK;
-    ctx.fillText(`${Math.round(g.score * 100)}%`, x0 + w - 10 * zs, y0 + h * 0.36);
+    ctx.fillText(`${Math.round(g.score * 100)}%`, x0 + w - GC.pct_right_px * zs, y0 + h * GC.pct_y);
     // шкала с тремя засечками-звёздами
-    const bx = x0 + 32 * zs;
-    const bw = w - 32 * zs - 10 * zs;
-    const by = y0 + h * 0.74;
-    const bh = 4 * zs;
+    const bx = x0 + GC.bar_x_px * zs;
+    const bw = w - GC.bar_x_px * zs - GC.bar_right_px * zs;
+    const by = y0 + h * GC.bar_y;
+    const bh = GC.bar_h_px * zs;
     ctx.fillStyle = onPanel ? STAR_EMPTY : SURFACE_DIM;
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = GC.track_alpha;
     ctx.beginPath();
     ctx.roundRect(bx, by - bh / 2, bw, bh, bh / 2);
     ctx.fill();
@@ -316,14 +328,14 @@ export class Hud {
     for (const n of g.notches) {
       ctx.fillStyle = g.score >= n ? STAR : STAR_EMPTY;
       ctx.beginPath();
-      ctx.arc(bx + bw * n, by, 3 * zs, 0, Math.PI * 2);
+      ctx.arc(bx + bw * n, by, GC.mark_r_px * zs, 0, Math.PI * 2);
       ctx.fill();
     }
     if (g.highlight) {
       ctx.strokeStyle = style.ui.cozy as string;
-      ctx.lineWidth = 2 * zs;
+      ctx.lineWidth = GC.highlight_line_px * zs;
       ctx.beginPath();
-      ctx.roundRect(x0, y0, w, h, 17 * zs);
+      ctx.roundRect(x0, y0, w, h, style.ui.radius.chip * zs);
       ctx.stroke();
     }
   }
@@ -331,7 +343,7 @@ export class Hud {
   private drawText(): void {
     const s = this.state;
     const l = this.layout;
-    const pulseStep = s.primaryPulse ? Math.round((1 + Math.sin(this.timeMs / 220)) * 3) : 0;
+    const pulseStep = s.primaryPulse ? Math.round((1 + Math.sin(this.timeMs / MUI.primary_pulse_rad_ms)) * 3) : 0;
     const key = JSON.stringify([l.window, l.k, l.zoneScale, this.stage.dpr, s.goals.map((g) => [g.id, Math.round(g.score * 100), g.highlight]), s.primary, s.primaryActive, s.labels, s.rewards, s.banner, !!s.result, pulseStep]);
     if (key === this.lastKey) return;
     this.lastKey = key;
@@ -340,9 +352,9 @@ export class Hud {
     if (!s.result) {
       s.goals.forEach((g, i) => this.chipContent(ctx, this.rects.chips[i]!, g, zs, false));
       const pr = !s.rewards.hint && !s.rewards.reshake ? this.rects.primarySolo : this.rects.primary;
-      const pulse = s.primaryPulse ? 1 + 0.03 * (1 + Math.sin(this.timeMs / 220)) : 1;
+      const pulse = s.primaryPulse ? pulseK(this.timeMs) : 1;
       ctx.textAlign = 'center';
-      ctx.font = `700 ${15 * zs * pulse}px Rubik, sans-serif`;
+      ctx.font = `700 ${FONT.button * zs * pulse}px Rubik, sans-serif`;
       ctx.fillStyle = s.primaryActive ? (style.ui.on_accent as string) : INK;
       ctx.fillText(s.primary === 'shake' ? s.labels.shake : s.labels.done, pr[0] + pr[2] / 2, pr[1] + pr[3] / 2);
       // кнопки наград: две строки — значок и слово («Реклама») вместе по центру, ниже действие
@@ -365,15 +377,15 @@ export class Hud {
       }
       if (s.banner) {
         const t = trayScreenRect(this.stage.layout!);
-        ctx.font = `700 ${16 * zs}px Rubik, sans-serif`;
-        const w = ctx.measureText(s.banner).width + 28 * zs;
-        ctx.fillStyle = 'rgba(255,248,236,0.94)';
+        ctx.font = `700 ${FONT.near_banner * zs}px Rubik, sans-serif`;
+        const w = ctx.measureText(s.banner).width + NB.pad_x_px * zs;
+        ctx.fillStyle = NB_FILL;
         ctx.beginPath();
-        ctx.roundRect(t[0] + t[2] / 2 - w / 2, t[1] - 4 * zs, w, 30 * zs, 15 * zs);
+        ctx.roundRect(t[0] + t[2] / 2 - w / 2, t[1] + NB.top_dy_px * zs, w, NB.h_px * zs, NB.radius_px * zs);
         ctx.fill();
         ctx.fillStyle = INK;
         ctx.textAlign = 'center';
-        ctx.fillText(s.banner, t[0] + t[2] / 2, t[1] + 11 * zs);
+        ctx.fillText(s.banner, t[0] + t[2] / 2, t[1] + NB.text_y_px * zs);
       }
     }
     this.textTex.needsUpdate = true;
@@ -390,7 +402,7 @@ export class Hud {
     const zs = l.zoneScale;
     r.goals.forEach((g, i) => this.chipContent(ctx, this.res.chips[i]!, g, zs, true));
     ctx.textAlign = 'center';
-    ctx.font = `700 ${15 * zs}px Rubik, sans-serif`;
+    ctx.font = `700 ${FONT.button * zs}px Rubik, sans-serif`;
     ctx.fillStyle = style.ui.on_accent as string;
     ctx.fillText(s.resultLabels.next, this.res.next[0] + this.res.next[2] / 2, this.res.next[1] + this.res.next[3] / 2);
     ctx.fillStyle = INK;

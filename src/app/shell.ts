@@ -342,18 +342,19 @@ export class Shell {
     this.kit.show(view, l);
   }
 
-  /** Разовый баннер цели на 2 с: плашка, иконка, текст. */
+  /** Разовый баннер цели (config.ui.banner_ms): плашка, иконка, текст; числа — style.json → geometry.layouts.goal_banner. */
   private bannerView(l: GameLayout): View {
     const b = this.banner!;
+    const G = style.geometry.layouts.goal_banner;
     const v = emptyView();
     const zs = l.zoneScale;
     const tb = l.zones.top_bar;
     const cx = l.safe[0] + l.safe[2] / 2;
-    const cy = tb[1] + tb[3] + 34 * zs;
-    const d = DEPTH.shelf_front + 30;
-    v.models.push({ model: 'ui_button_dim_264', cx, cy, depth: d, scale: zs });
-    v.models.push({ model: b.icon, cx: cx - 112 * zs, cy, depth: d + 1.8, scale: zs });
-    v.texts.push({ text: b.text, cx: cx + 10 * zs, cy, size: 14 * zs, weight: 700, color: uiNumbers.colors.ink, maxW: 200 * zs });
+    const cy = tb[1] + tb[3] + G.below_top_bar_px * zs;
+    const d = DEPTH.shelf_front + G.lift_u;
+    v.models.push({ model: G.model, cx, cy, depth: d, scale: zs });
+    v.models.push({ model: b.icon, cx: cx + G.icon_dx_px * zs, cy, depth: d + 1.8, scale: zs });
+    v.texts.push({ text: b.text, cx: cx + G.text_dx_px * zs, cy, size: style.ui.font.sizes.goal_banner * zs, weight: 700, color: uiNumbers.colors.ink, maxW: G.text_max_w_px * zs });
     return v;
   }
 }
