@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "geometry": {
     "thickness_u": [
       24,
@@ -639,7 +639,9 @@
   },
   "ads": {
     "lateRewardMs": 3000,
-    "skipFirstResultOfSession": true
+    "skipFirstResultOfSession": true,
+    "noEventMs": 2000,
+    "openMs": 30000
   },
   "save": {
     "autosaveSec": 20
