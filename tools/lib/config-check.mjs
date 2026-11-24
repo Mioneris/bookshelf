@@ -185,6 +185,8 @@ export function checkConfig(config, style) {
   }
   if (obj(config.ads, 'ads')) {
     num(config.ads, 'lateRewardMs', 'ads', { gt: 0 });
+    num(config.ads, 'noEventMs', 'ads', { gt: 0 }); // v8: ждать события показа, мс
+    num(config.ads, 'openMs', 'ads', { gt: 0 }); // v8: ждать конца открытого показа, мс
     need(typeof config.ads.skipFirstResultOfSession === 'boolean', 'ads.skipFirstResultOfSession: boolean');
   }
   if (obj(config.save, 'save')) num(config.save, 'autosaveSec', 'save', { min: 1 });
@@ -425,4 +427,45 @@ export function checkStyleNumbers(style) {
     if (at(style, `${L}.${o}.result.rare_reveal`) !== undefined) err(`${L}.${o}.result.rare_reveal: ключ переименован в rare_kept (v18)`);
   }
   return e;
+}
+
+/** R-34 (v19): ступени глубины, отступ чипов, подъём метки подсказки, плашка «Моей полки» */
+export function checkStepKeys(style) {
+  const e = [];
+  const err = (m) => e.push(`style.json: ${m}`);
+  const at = (o, path) => path.split('.').reduce((a, k) => (a === undefined || a === null ? undefined : a[k]), o);
+  const isN = (v) => typeof v === 'number' && Number.isFinite(v);
+  const S = 'render3d.ui.steps';
+  for (const k of ['icon_thick_u', 'star_thick_u', 'panel_lift_u', 'content_lift_u', 'text_lift_u', 'collection_plaque_lift_u']) {
+    const v = at(style, `${S}.${k}`);
+    if (!(isN(v) && v > 0)) err(`${S}.${k}: нужно число > 0`);
+  }
+  const back = at(style, `${S}.collection_back_u`);
+  if (!(isN(back) && back < 0)) err(`${S}.collection_back_u: нужно число < 0 (задник за передом полки)`);
+  for (const p of ['geometry.layouts.top_bar.chip_inset_px', 'geometry.layouts.slot_hint.lift_px']) {
+    const v = at(style, p);
+    if (!(isN(v) && v > 0)) err(`${p}: нужно число > 0`);
+  }
+  for (const o of ['portrait', 'landscape']) {
+    for (const k of ['plaque_x_px', 'plaque_below_px', 'plaque_row_dy_px']) {
+      const v = at(style, `geometry.layouts.${o}.collection.${k}`);
+      if (!(isN(v) && v >= 0)) err(`geometry.layouts.${o}.collection.${k}: нужно число ≥ 0 (ключ обязателен)`);
+    }
+  }
+  return e;
+}
+
+/** goal_banner.size_px = размер модели плашки в каталоге (w_u, h_u × px_per_u), допуск 0,5 px (решение Ильяса 24.11.2026) */
+export function checkGoalBannerSize(style, files) {
+  const gb = style?.geometry?.layouts?.goal_banner;
+  const k = style?.geometry?.px_per_u;
+  if (!gb || typeof gb.model !== 'string' || !(typeof k === 'number' && k > 0)) return [];
+  const m = files.map((f) => f.catalog?.models?.[gb.model]).find(Boolean);
+  if (!m) return [`style.json: goal_banner.model «${gb.model}»: нет в каталоге моделей`];
+  if (!Array.isArray(gb.size_px) || gb.size_px.length !== 2) return []; // тип проверяет checkStyleNumbers
+  const want = [m.w_u * k, m.h_u * k];
+  const tol = 0.5;
+  return gb.size_px.some((v, i) => !(Math.abs(v - want[i]) <= tol))
+    ? [`style.json: goal_banner.size_px [${gb.size_px}] ≠ размер модели ${gb.model} (${want.map((x) => x.toFixed(1))} px = w_u, h_u × px_per_u ${k}), допуск ${tol} px`]
+    : [];
 }

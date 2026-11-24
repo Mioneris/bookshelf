@@ -64,8 +64,11 @@ export class Fx {
     stage.root.add(this.group);
   }
 
+  /** частицы стоят (детерминированный режим стенда кадров): новые не рождаются */
+  still = false;
+
   private add(p: P): void {
-    if (this.parts.length >= MAX) return;
+    if (this.still || this.parts.length >= MAX) return;
     this.parts.push(p);
   }
 

@@ -15,6 +15,9 @@ import { physicsFromData as physicsParams } from '../physics/params';
 import { FallSession, tierGeomFromData } from '../physics/fall';
 import type { BodySpec, Pose, TrayWorld } from '../physics/tray';
 
+/** шаг кадра детерминированного режима стенда (мс): 60 к/с, не число игры */
+const DET_STEP_MS = 1000 / 60;
+
 /** style.json → geometry.layouts.landscape.slide: длительности и прогрессы переезда ящика. */
 export const slideData = (style.geometry.layouts.landscape as unknown as { slide: SlideData }).slide;
 
@@ -401,9 +404,21 @@ export class Game {
   }
 
   // ---------- цикл ----------
+  /**
+   * Детерминированный режим стенда кадров (?det=1, только dev и build:measure): цикл rAF не идёт,
+   * кадры гонит detAdvance фиксированным шагом, лампа и частицы стоят. Два прогона одной сборки дают одни и те же кадры.
+   */
+  detMode = false;
+
+  /** Пройти кадры фиксированным шагом (ровно ceil(ms / DET_STEP_MS) кадров); только в режиме detMode. */
+  detAdvance(ms: number): void {
+    for (let i = Math.ceil(ms / DET_STEP_MS); i > 0; i--) this.frame(DET_STEP_MS / 1000, DET_STEP_MS);
+  }
+
   start(): void {
     if (this.running) return;
     this.running = true;
+    if (this.detMode) return;
     this.last = performance.now();
     const loop = (now: number): void => {
       if (!this.running) return;
@@ -445,7 +460,7 @@ export class Game {
     if (!this.frozen) this.physicsFrame(Math.min(ms, 100));
     this.hooks.onFrame?.(dt, ms);
     for (const f of this.postStep) f();
-    this.stage.update(dt);
+    this.stage.update(this.detMode ? 0 : dt); // детерминированный режим: лампа стоит
     this.items?.update(this.frozen ? 0 : ms);
     this.stage.render();
     if (this.afterFrame.length) for (const cb of this.afterFrame.splice(0)) cb();

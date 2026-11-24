@@ -89,6 +89,52 @@ describe('check:data — мутации', () => {
       expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
     }
   });
+  it('ads.noEventMs и ads.openMs > 0 (config v8)', () => {
+    for (const k of ['noEventMs', 'openMs']) {
+      for (const v of [0, -1, '2000', undefined]) {
+        const d = fresh();
+        if (v === undefined) delete d.config.ads[k];
+        else d.config.ads[k] = v;
+        expect(errs(d).some((e) => e.includes(`ads.${k}`) || e.includes(`ads: ${k}`) || e.includes(k)), `${k}=${String(v)}`).toBe(true);
+      }
+    }
+  });
+  it('ключи R-34 (v19): тип и диапазон', () => {
+    type S = D['style'];
+    const bad: [string, (s: S) => void][] = [
+      ['steps.icon_thick_u', (s) => (s.render3d.ui.steps.icon_thick_u = 0)],
+      ['steps.star_thick_u', (s) => (s.render3d.ui.steps.star_thick_u = '2,6')],
+      ['steps.panel_lift_u', (s) => delete s.render3d.ui.steps.panel_lift_u],
+      ['steps.content_lift_u', (s) => (s.render3d.ui.steps.content_lift_u = -14)],
+      ['steps.text_lift_u', (s) => (s.render3d.ui.steps.text_lift_u = 0)],
+      ['steps.collection_back_u', (s) => (s.render3d.ui.steps.collection_back_u = 60)],
+      ['steps.collection_plaque_lift_u', (s) => (s.render3d.ui.steps.collection_plaque_lift_u = null)],
+      ['top_bar.chip_inset_px', (s) => (s.geometry.layouts.top_bar.chip_inset_px = 0)],
+      ['slot_hint.lift_px', (s) => delete s.geometry.layouts.slot_hint.lift_px],
+      ['portrait.collection.plaque_x_px', (s) => delete s.geometry.layouts.portrait.collection.plaque_x_px],
+      ['landscape.collection.plaque_below_px', (s) => (s.geometry.layouts.landscape.collection.plaque_below_px = -1)],
+      ['portrait.collection.plaque_row_dy_px', (s) => (s.geometry.layouts.portrait.collection.plaque_row_dy_px = 'x')],
+    ];
+    for (const [key, mut] of bad) {
+      const d = fresh();
+      mut(d.style);
+      expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
+    }
+  });
+  it('goal_banner.size_px = размер модели в каталоге (допуск 0,5 px)', () => {
+    for (const size of [[264, 45], [270, 44], [263.4, 44]]) {
+      const d = fresh();
+      d.style.geometry.layouts.goal_banner.size_px = size;
+      expect(errs(d).some((e) => e.includes('goal_banner.size_px')), String(size)).toBe(true);
+    }
+    const ok = fresh();
+    ok.style.geometry.layouts.goal_banner.size_px = [264.4, 43.6]; // в допуске
+    expect(errs(ok)).toEqual([]);
+    // размер модели в каталоге изменился — расхождение ловится
+    const d = fresh();
+    for (const f of d.files) if (f.catalog.models.ui_button_dim_264) f.catalog.models.ui_button_dim_264.w_u *= 1.1;
+    expect(errs(d).some((e) => e.includes('goal_banner.size_px'))).toBe(true);
+  });
   it('порог звезды убывает', () => {
     const d = fresh();
     d.config.levels[0].stars[2].color = 0.5;

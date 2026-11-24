@@ -2,7 +2,7 @@
 // Печатает таблицу: доля «выжженных» пикселей (все каналы ≥ BURN из 255) и контраст текста по сценам. PNG — в release/shots/ (не в git).
 // Режимы диагноза: --diag прогоняет сцены с отключёнными источниками света (bloom, полусфера, окружение, лампа, Glow).
 // Не телефон: SwiftShader считает тонмаппинг и bloom иначе, чем GPU телефона.
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { execSync } from 'node:child_process';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
@@ -17,6 +17,10 @@ const dist = resolve(args.includes('--dist') ? args[args.indexOf('--dist') + 1] 
 const flag = (n) => args.includes(n);
 const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const tag = val('--tag', 'now');
+// Детерминированный режим (по умолчанию): зерно, кадры фиксированным шагом, лампа и частицы стоят. --live — как раньше (живая сцена, шум)
+const DET = flag('--live') ? 0 : Number(val('--det', '1'));
+const COMPARE = val('--compare', null); // тег базы: попиксельное сравнение PNG с release/shots/<тег>-*.png
+const DIFF_LEVEL = Number(val('--level', '8')); // порог различия канала из 255 при сравнении кадров (как в Ф2к); новый ключ config — вопрос штабу
 // Пороги стенда — из config.json → release.shots (R-19, v6); в коде их нет
 const SHOTS = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')).release.shots;
 const HI = 235; // «светлые»: все каналы ≥ 235 — дымка и пересвет, которые порог 250 не ловит (Neutral-тонмаппинг не отдаёт 250+)
@@ -25,6 +29,40 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 const THEMES = ['wood', 'wood_light', 'study_panels', 'study_graphite', 'kids_rainbows', 'kids_unicorns'];
 const WINDOWS = { portrait: [360, 640], landscape: [712, 360] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---- сравнение кадров: PNG двух тегов попиксельно (канал отличается больше DIFF_LEVEL из 255)
+const DIFF = `
+(async ({ a, b, level }) => {
+  const load = async (x) => { const i = new Image(); i.src = 'data:image/png;base64,' + x; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
+  const A = await load(a), B = await load(b);
+  if (A.width !== B.width || A.height !== B.height) return { size: true };
+  let n = 0; const d1 = A.data, d2 = B.data;
+  for (let i = 0; i < d1.length; i += 4) if (Math.abs(d1[i] - d2[i]) > level || Math.abs(d1[i + 1] - d2[i + 1]) > level || Math.abs(d1[i + 2] - d2[i + 2]) > level) n++;
+  return { n, total: A.width * A.height };
+})`;
+async function diffTags(page, baseTag, newTag, allow) {
+  const files = readdirSync(outDir).filter((f) => f.startsWith(newTag + '-') && f.endsWith('.png'));
+  let bad = 0, same = 0;
+  for (const f of files) {
+    const bf = baseTag + f.slice(newTag.length);
+    if (!existsSync(join(outDir, bf))) { console.log(`  нет в базе: ${f}`); continue; }
+    const r = await page.evaluate(`${DIFF}(${JSON.stringify({ a: readFileSync(join(outDir, bf)).toString('base64'), b: readFileSync(join(outDir, f)).toString('base64'), level: DIFF_LEVEL })})`);
+    const name = f.slice(newTag.length + 1, -4);
+    if (r.size) { console.log(`  ✗ ${name}: размеры разные`); bad++; }
+    else if (r.n > 0) { const ok = allow.some((a) => name.includes(a)); console.log(`  ${ok ? '~ ожидаемо' : '✗'} ${name}: ${r.n} px (${((r.n / r.total) * 100).toFixed(2)} %)`); if (!ok) bad++; }
+    else same++;
+  }
+  console.log(`сравнение ${baseTag} → ${newTag}: кадров ${files.length}, без отличий ${same}, с отличиями вне списка ${bad} (порог канала ${DIFF_LEVEL}/255)`);
+  return bad;
+}
+const ALLOW = (val('--allow', '') || '').split(',').filter(Boolean); // кадры, где отличия ожидаемы (правки этой фазы)
+if (flag('--diff')) { // npm run shots -- --diff <база>,<новый>: только сравнение готовых PNG
+  const [a, b] = val('--diff', ',').split(',');
+  const br = await chromium.launch(); const pg = await (await br.newContext()).newPage(); await pg.goto('about:blank');
+  const bad = await diffTags(pg, a, b, ALLOW);
+  await br.close();
+  process.exit(bad ? 1 : 0);
+}
 
 if (!flag('--no-build') && !flag('--dist')) execSync('npx vite build --mode measure --outDir dist-measure', { cwd: root, stdio: 'ignore' });
 if (!existsSync(join(dist, 'index.html'))) throw new Error('нет dist-measure/ — запусти без --no-build');
@@ -87,18 +125,20 @@ async function openScene(browser, origin, [w, h], query) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`   pageerror [${ctxLabel}]:`, String(e)));
-  await page.goto(`${origin}/index.html?${query}`);
+  await page.goto(`${origin}/index.html?${query}${DET ? '&det=' + DET : ''}`);
   await page.waitForFunction(() => window.__shell?.ready === true, null, { timeout: 90000 });
-  await sleep(1200);
+  await adv(page, 1200);
   return { ctx, page };
 }
 
-const frames = (page, n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+// в det-режиме время идёт кадрами игры (detAdvance), а не часами браузера
+const adv = (page, ms) => (DET ? page.evaluate((m) => window.__game.detAdvance(m), ms) : sleep(ms));
+const frames = (page, n = 3) => DET ? page.evaluate((k) => window.__game.detAdvance(k * 1000 / 60), n) : page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 
 async function setup(page, scene) {
-  await page.evaluate(async ({ scene }) => {
+  await page.evaluate(async ({ scene, DET }) => {
     const sh = window.__shell, play = window.__play, game = window.__game;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const wait = (ms) => (DET ? Promise.resolve(game.detAdvance(ms)) : new Promise((r) => setTimeout(r, ms)));
     if (scene.theme) await game.setTheme(scene.theme);
     if (scene.slide !== undefined) game.seekSlide(scene.slide); // ландшафт: точка переезда ящика (0 — «встряска», 1 — «работа»)
     if (scene.kind === 'menuProgress') {
@@ -115,7 +155,7 @@ async function setup(page, scene) {
     if (scene.kind === 'pause') sh.events.pause();
     if (scene.kind === 'consent') { sh.flow.send({ t: 'pause' }); sh.flow.send({ t: 'restart' }); }
     await wait(500);
-  }, { scene });
+  }, { scene, DET });
 }
 
 // режимы диагноза: что отключить (в странице; private-поля читаются напрямую)
@@ -216,8 +256,11 @@ for (const r of rows) {
 }
 console.log(`\nпороги config.json → release.shots: burn_level ${SHOTS.burn_level}, burn_max ${SHOTS.burn_max}, contrast_min ${SHOTS.contrast_min}`);
 console.log(`\nPNG и ${tag}.json — release/shots/ (burn ≥ ${BURN}/255 по всем каналам; SwiftShader, не телефон)`);
+let diffBad = 0;
+if (COMPARE) { console.log(''); diffBad = await diffTags(shotsPage, COMPARE, tag, ALLOW); }
 await browser.close();
 srv.close();
+if (diffBad) process.exitCode = 1;
 if (bad.length) {
   console.log(`\n✗ порогов превышено: ${bad.length}`);
   for (const b of bad) console.log('  ' + b);

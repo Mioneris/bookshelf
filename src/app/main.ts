@@ -33,8 +33,10 @@ async function boot(): Promise<void> {
   const container = document.getElementById('app')!;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   blockPageGestures(canvas);
-  const game = new Game(canvas);
   const q = new URLSearchParams(location.search);
+  const det = __MEASURE__ && (await import('../dev/det')).installDet(q); // стенд кадров: зерно и фиксированный шаг
+  const game = new Game(canvas);
+  game.detMode = det;
 
   // порядок старта (PLATFORM §2.2): initialize → язык и звук → один storage.get → движок
   const services = await initPlaygama((globalThis as { bridge?: BridgeLike }).bridge, { gameVersion: __APP_VERSION__, timeoutMs: 8000 });

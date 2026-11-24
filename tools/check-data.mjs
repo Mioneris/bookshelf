@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAudio } from './lib/audio-check.mjs';
-import { checkConfig, checkLandscape, checkLightKeys, checkShared, checkStyleNumbers } from './lib/config-check.mjs';
+import { checkConfig, checkGoalBannerSize, checkLandscape, checkLightKeys, checkShared, checkStepKeys, checkStyleNumbers } from './lib/config-check.mjs';
 import { checkLocales } from './lib/locales-check.mjs';
 import { checkModels, parseGlbJson } from './lib/models-check.mjs';
 
@@ -50,6 +50,8 @@ export function runAll(d) {
     ...checkLightKeys(d.style),
     ...checkLandscape(d.style),
     ...checkStyleNumbers(d.style),
+    ...checkStepKeys(d.style),
+    ...checkGoalBannerSize(d.style, d.files),
     ...checkLocales({ en: d.en, ru: d.ru, style: d.style, codeSources: d.codeSources }),
     ...checkAudio({ config: d.config, files: d.audioFiles, licenses: d.licenses }),
     ...checkModels({ config: d.config, style: d.style, files: d.files, fileExists: (rel) => existsSync(join(root, rel)) }),

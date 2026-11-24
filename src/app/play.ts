@@ -135,6 +135,7 @@ export class Play {
     const g = this.game;
     this.hud = new Hud(g.stage, layoutData);
     this.fx = new Fx(g.stage);
+    this.fx.still = g.detMode;
     this.glow = new Glow(g.stage);
     g.stage.root.add(this.hintLines);
     g.hooks.onImpact = (xu, yu) => {
