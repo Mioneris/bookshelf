@@ -21,6 +21,7 @@ import { inRect } from './inputMath';
 import type { Play } from './play';
 import { uiNumbers } from './uiNumbers';
 import type { ScreenMode } from '../scene/stage';
+import { trayDrawn } from '../scene/screenLight';
 
 const FAMILIES = (style as unknown as { collection: { shelves: string[] } }).collection.shelves;
 const LANGS: Lang[] = ['en', 'ru'];
@@ -298,7 +299,10 @@ export class Shell {
       g.stage.setScreen(mode, lamp);
     }
     this.d.play.hud.group.visible = inGame;
-    if (g.items) g.items.group.visible = inGame;
+    if (g.items) {
+      g.items.group.visible = inGame;
+      g.items.hideHeap = !trayDrawn(mode); // R-32: на результате куча не рисуется
+    }
 
     let view: View | null = null;
     const muted = this.isMuted();

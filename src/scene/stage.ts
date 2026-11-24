@@ -49,6 +49,7 @@ import { buildShelf, shelfMetrics } from './shelfBuilder';
 import { config } from '../data/config';
 import type { ProfileName } from './quality';
 import { recolorModels } from './theme';
+import { trayDrawn } from './screenLight';
 import { applyCamera, cameraSetup, trayFrameV12 } from './frames';
 
 const R = style.render3d;
@@ -343,7 +344,7 @@ export class Stage {
     this.screenMul = { light: e.light, beam: e.beam, bloom: e.bloom, hemisphere: e.hemisphere, env: e.env };
     const inGame = mode === 'game' || mode === 'result' || mode === 'pause';
     if (this.shelfGroup) this.shelfGroup.visible = inGame;
-    this.tray.visible = inGame;
+    this.tray.visible = inGame && trayDrawn(mode); // R-32: на результате ящик не рисуется
     this.setLampVisible(e.lamp);
     const changed = this.screen !== mode || JSON.stringify(lamp) !== JSON.stringify(this.lampOverride);
     this.screen = mode;

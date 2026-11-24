@@ -47,6 +47,8 @@ interface Entry {
   pos: Vector3;
   quat: Quaternion;
   visible: boolean;
+  /** что записано в батч (видимость с учётом hideHeap) */
+  shown?: boolean;
   /** сглаженный X на ярусе (привязка за input.snap_ms) */
   curX?: number;
   /** рука: готовая матрица мира */
@@ -78,6 +80,8 @@ export class ItemField {
   readonly group = new Group();
   /** время поля, мс (растёт в update) */
   nowMs = 0;
+  /** R-32: куча в ящике не рисуется (экран результата); физика и сама куча не меняются */
+  hideHeap = false;
   /** привязка: за сколько мс предмет едет на место (input.snap_ms) */
   snapMs = 120;
   private readonly entries = new Map<number, Entry>();
@@ -212,6 +216,13 @@ export class ItemField {
     const e = this.entries.get(id);
     if (!e) return;
     e.visible = v;
+    this.applyVisible(e);
+  }
+
+  private applyVisible(e: Entry): void {
+    const v = e.visible && !(this.hideHeap && e.mode === 'body');
+    if (e.shown === v) return;
+    e.shown = v;
     e.batch.setVisibleAt(e.instance, v);
   }
 
@@ -227,6 +238,7 @@ export class ItemField {
     const pxu = style.geometry.px_per_u;
     const ease = 1 - Math.exp(-dtMs / Math.max(1, this.snapMs / 3));
     for (const e of this.entries.values()) {
+      this.applyVisible(e);
       if (e.mode === 'free' && e.free) {
         tmpM.copy(e.free);
       } else if (e.mode === 'shelf' && e.slot) {
