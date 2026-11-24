@@ -22,8 +22,6 @@ import type { Play } from './play';
 import { uiNumbers } from './uiNumbers';
 import type { ScreenMode } from '../scene/stage';
 
-/** Длительность баннера цели, мс — spec «Обучение через игру» («на 2 с»); в config.json числа нет (таблица в отчёте). */
-export const BANNER_MS = 2000;
 const FAMILIES = (style as unknown as { collection: { shelves: string[] } }).collection.shelves;
 const LANGS: Lang[] = ['en', 'ru'];
 
@@ -134,7 +132,7 @@ export class Shell {
         this.d.play.tutorial = e.level === 1 && !this.d.profile.save.progress.tutorialDone;
         const b = bannerFor(e.level, this.d.profile.save.progress.seenGoals);
         if (b) {
-          this.banner = { text: t(b.text), icon: b.icon, until: this.d.now() + BANNER_MS };
+          this.banner = { text: t(b.text), icon: b.icon, until: this.d.now() + config.ui.banner_ms };
           this.d.profile.goalSeen(b.key);
         } else this.banner = null;
       } else if (e.k === 'leaveLevel') {

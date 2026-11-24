@@ -19,13 +19,13 @@ import { Fx, Glow } from '../scene/fx';
 import { Hud, type HudGoal, type HudState } from '../scene/hud';
 import { trayScreenRect } from '../data/trayScreen';
 import { Game, layoutData } from './game';
-import { inRect, pickOnTier, tierAtY, type PickItem } from './inputMath';
+import { handProgress, inRect, nearTimeline, pickOnTier, tierAtY, type PickItem } from './inputMath';
 import { MotionShake } from './shake';
 import { backOf, buildSpecs, neatSlots, toShelfSlots } from './specs';
 import type { ThemeId } from '../data/style';
 
 const PXU = style.geometry.px_per_u;
-const HAND_DEPTH = 100;
+const HAND_DEPTH = style.render3d.depth_u.hand_drag;
 
 /** Намерения игрока, которые решает оболочка (поток экранов, сейв, розыгрыш). */
 export interface PlayEvents {
@@ -60,9 +60,6 @@ export interface LevelStat {
 }
 
 type Btn = 'primary' | 'adHint' | 'adReshake' | 'pause' | 'sound' | 'next' | 'again';
-
-/** Обучение ур. 1 (spec «Обучение через игру»). TODO(gate): длительность руки в данных нет — безопасное значение, таблица в отчёте. */
-export const TUTORIAL_HAND_MS = 1800;
 
 const newSeed = (): number => (Math.random() * 4294967296) >>> 0;
 
@@ -99,6 +96,7 @@ export class Play {
   private firstGrabAt: number | null = null;
   private finaleMs = -1;
   private bannerUntil = 0;
+  private highlightUntil = 0;
   private highlight = new Set<string>();
   private resultShown = 0;
   private adBusy = false;
@@ -192,6 +190,7 @@ export class Play {
     this.finaleMs = -1;
     this.resultShown = 0;
     this.bannerUntil = 0;
+    this.highlightUntil = 0;
     this.highlight.clear();
     this.clearHints();
     this.glow.stop();
@@ -259,7 +258,7 @@ export class Play {
     if (r.kind === 'blocked') return;
     if (r.kind === 'almost') {
       this.highlight = new Set(r.missing);
-      this.bannerUntil = this.clockMs + 2600;
+      ({ bannerUntil: this.bannerUntil, highlightUntil: this.highlightUntil } = nearTimeline(this.clockMs, config.ui.near_banner_ms, config.ui.near_highlight_ms));
       return;
     }
     const ms = this.firstGrabAt === null ? 0 : this.deps.now() - this.firstGrabAt;
@@ -364,14 +363,12 @@ export class Play {
     const tr = trayScreenRect(l);
     const from: [number, number] = [tr[0] + tr[2] / 2, tr[1] + tr[3] * 0.55];
     const to = this.hintPos(0);
-    const k = (this.clockMs % TUTORIAL_HAND_MS) / TUTORIAL_HAND_MS;
-    const e = k < 0.15 ? 0 : k > 0.85 ? 1 : (k - 0.15) / 0.7;
+    const e = handProgress(this.clockMs, config.tutorial.hand_period_ms, config.tutorial.hand_pause);
     const ease = e * e * (3 - 2 * e);
     const x = from[0] + (to[0] - from[0]) * ease;
     const y = from[1] + (to[1] - from[1]) * ease;
-    const hs = style.render3d.ui.min_hit_css_px; // 44 px: размер руки — use_px.hand (STYLE), 44
-    void hs;
-    this.handModel.matrix.copy(st.layerMatrix([x, y], HAND_DEPTH + 4, (l.zoneScale * 44) / 20));
+    const D = style.render3d.depth_u;
+    this.handModel.matrix.copy(st.layerMatrix([x, y], D.hand_drag + D.tutorial_hand_lift, (l.zoneScale * style.ui.icons.use_px.hand) / style.ui.icons.size_px));
     this.handModel.matrixWorldNeedsUpdate = true;
   }
   /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. Решено Ильясом 17.11.2026: подсветка по одному по порядку, следующая — после постановки предыдущей. */
@@ -435,7 +432,7 @@ export class Play {
       id: goal.id,
       score: empty ? 0 : (ev.scores[goal.id] ?? 0),
       notches: lv.stars.map((s) => s[goal.id]).filter((v): v is number => v !== undefined),
-      highlight: this.highlight.has(goal.id) && this.clockMs < this.bannerUntil + 1500,
+      highlight: this.highlight.has(goal.id) && this.clockMs < this.highlightUntil,
     }));
   }
 

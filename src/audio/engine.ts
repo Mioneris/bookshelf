@@ -8,6 +8,8 @@ export interface AudioConfig {
   sfx: string[];
   music_gain: number;
   sfx_gain: number;
+  /** длительность голоса эффекта, пока файл не декодирован, мс (config.json → audio) */
+  fallback_effect_ms: number;
 }
 
 export interface AudioEngineDeps {
@@ -159,9 +161,10 @@ export class AudioEngine {
     }
   }
 
-  /** Длительность эффекта, мс (пока не декодирован — 250). */
+  /** Длительность эффекта, мс (пока не декодирован — audio.fallback_effect_ms). */
   durationMs(name: string): number {
-    return (this.buffers.get(name)?.duration ?? 0.25) * 1000;
+    const b = this.buffers.get(name);
+    return b ? b.duration * 1000 : this.d.cfg.fallback_effect_ms;
   }
 
   /** Сыграть эффект. Нет контекста, тишина или файл не готов — ничего. */

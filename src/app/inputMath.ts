@@ -46,3 +46,15 @@ export function hitRect(r: [number, number, number, number], minCss: number): [n
 
 export const inRect = (r: readonly [number, number, number, number], x: number, y: number): boolean =>
   x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+
+/** Ход руки обучения 0…1 по часам: пауза `pause` доли цикла в начале и конце, между ними 0→1 (config.json → tutorial). */
+export function handProgress(clockMs: number, periodMs: number, pause: number): number {
+  const k = (clockMs % periodMs) / periodMs;
+  return k < pause ? 0 : k > 1 - pause ? 1 : (k - pause) / (1 - 2 * pause);
+}
+
+/** Конец показа баннера «почти» и конец подсветки цели, мс по часам партии (config.json → ui). */
+export function nearTimeline(startMs: number, bannerMs: number, highlightMs: number): { bannerUntil: number; highlightUntil: number } {
+  const bannerUntil = startMs + bannerMs;
+  return { bannerUntil, highlightUntil: bannerUntil + highlightMs };
+}
