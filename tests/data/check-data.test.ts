@@ -35,6 +35,27 @@ describe('check:data — мутации', () => {
     d.config.oops = 1;
     expect(errs(d).some((e) => e.includes('лишний ключ'))).toBe(true);
   });
+  it('ui, tutorial, audio.fallback_effect_ms: плохие значения (Ф2к)', () => {
+    const bad: [string, (c: D['config']) => void][] = [
+      ['ui.banner_ms', (c) => (c.ui.banner_ms = 0)],
+      ['ui.near_banner_ms', (c) => (c.ui.near_banner_ms = -1)],
+      ['ui.near_highlight_ms', (c) => (c.ui.near_highlight_ms = '1500')],
+      ['tutorial.hand_period_ms', (c) => (c.tutorial.hand_period_ms = 0)],
+      ['tutorial.hand_pause', (c) => (c.tutorial.hand_pause = 0.6)],
+      ['tutorial.hand_pause', (c) => (c.tutorial.hand_pause = -0.1)],
+      ['audio.fallback_effect_ms', (c) => (c.audio.fallback_effect_ms = 0)],
+      ['ui', (c) => delete c.ui],
+      ['tutorial', (c) => delete c.tutorial],
+    ];
+    for (const [key, mut] of bad) {
+      const d = fresh();
+      mut(d.config);
+      expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
+    }
+    const ok = fresh();
+    ok.config.tutorial.hand_pause = 0;
+    expect(errs(ok)).toEqual([]);
+  });
   it('порог звезды убывает', () => {
     const d = fresh();
     d.config.levels[0].stars[2].color = 0.5;

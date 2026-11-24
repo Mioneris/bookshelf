@@ -2,7 +2,7 @@
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 const isInt = (x) => Number.isInteger(x);
 
-const TOP_KEYS = ['version', 'geometry', 'kinds', 'cozy', 'rare', 'hint', 'shake', 'physics', 'input', 'rewarded', 'progress', 'items', 'tray', 'levels', 'release', 'ads', 'save', 'analytics', 'audio'];
+const TOP_KEYS = ['version', 'geometry', 'kinds', 'cozy', 'rare', 'hint', 'shake', 'physics', 'input', 'rewarded', 'progress', 'items', 'tray', 'levels', 'release', 'ads', 'save', 'analytics', 'audio', 'ui', 'tutorial'];
 
 export function checkConfig(config, style) {
   const e = [];
@@ -200,6 +200,14 @@ export function checkConfig(config, style) {
     need(a.knock_min_mps < a.thud_min_mps && a.thud_min_mps < a.full_gain_mps, 'audio: knock_min < thud_min < full_gain');
     if (obj(a.max_voices, 'audio.max_voices')) for (const key of ['book_thud', 'book_knock', 'total']) num(a.max_voices, key, 'audio.max_voices', { int: true, min: 1 });
     if (obj(a.min_gap_ms, 'audio.min_gap_ms')) for (const key of ['book_thud', 'book_knock']) num(a.min_gap_ms, key, 'audio.min_gap_ms', { min: 0 });
+    num(a, 'fallback_effect_ms', 'audio', { gt: 0 }); // Ф2к
+  }
+
+  // ui и tutorial (config v7, Ф2к): тайминги баннеров и руки обучения
+  if (obj(config.ui, 'ui')) for (const key of ['banner_ms', 'near_banner_ms', 'near_highlight_ms']) num(config.ui, key, 'ui', { gt: 0 });
+  if (obj(config.tutorial, 'tutorial')) {
+    num(config.tutorial, 'hand_period_ms', 'tutorial', { gt: 0 });
+    num(config.tutorial, 'hand_pause', 'tutorial', { min: 0, max: 0.5 });
   }
   return e;
 }
