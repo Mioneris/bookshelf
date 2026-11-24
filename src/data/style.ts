@@ -2,6 +2,7 @@ import styleJson from '../../assets/style.json';
 
 export type Rect = [number, number, number, number];
 type V3 = [number, number, number];
+type Pair = [number, number];
 
 export interface GameZones {
   top_bar: Rect;
@@ -34,6 +35,20 @@ export interface Geometry {
     safe: { min_margin_px: number };
     lamp: { gap_to_shelf_px: number; cord_min_px: number; cord_max_px: number };
     transition_ms: number;
+    /** R-30: содержимое панелей паузы, согласия, «Все пройдены» и списка языков, px группы */
+    panel_content: {
+      button: [number, number];
+      pause: { buttons_y: number[]; sound_y: number };
+      consent: { title_y: number; body_y: number; buttons_y: number[] };
+      all_done: { title_y: number; body_y: number; button_y: number };
+      lang: { title_y: number; first_y: number; step_y: number };
+      body_max_w: number;
+    };
+    level_tile: { number_y: number; stars_y: number; star_step_px: number; lock_y: number; locked_alpha: number };
+    goal_banner: { model: string; size_px: [number, number]; below_top_bar_px: number; icon_dx_px: number; text_dx_px: number; text_max_w_px: number; lift_u: number };
+    near_banner: { pad_x_px: number; h_px: number; radius_px: number; top_dy_px: number; text_y_px: number; color: string; alpha: number };
+    goal_chip: { icon_x_px: number; pct_right_px: number; pct_y: number; bar_x_px: number; bar_right_px: number; bar_y: number; bar_h_px: number; track_alpha: number; mark_r_px: number; highlight_line_px: number };
+    collection_zoom: { max_h: number; model_dy_px: number; name_dy_px: number; name_side_px: number };
     buttons: {
       models: { reward: string; primary_on: string; primary_off: string; solo_on: string; solo_off: string };
       label: { icon_px: number; gap_px: number; font: { line1: number; line2: number }; weights: [number, number]; line_y: [number, number]; text: Record<string, Record<string, [string, string]>> };
@@ -89,7 +104,7 @@ export interface Render3d {
     anisotropy: number;
   };
   camera: { distance_u: number; eye_above_shelf_px: number; tilt_deg: number };
-  depth_u: { wall: number; ui_face: number; book_spine: number; shelf_front: number; tray_front: number; lamp: number };
+  depth_u: { wall: number; ui_face: number; book_spine: number; shelf_front: number; tray_front: number; lamp: number; hand_drag: number; tutorial_hand_lift: number; fx: number };
   shelf: {
     board_w_u: number;
     board_overhang_u: number;
@@ -147,10 +162,16 @@ export interface Motion {
     early_release_after_ms: number;
   };
   fx: {
-    dust: { count: number; color: string; alpha: number; radius: [number, number]; fall_px_s: [number, number]; life_ms: [number, number] };
-    sheets: { count: number; size: [number, number]; color: string; fall_px_s: [number, number]; sway_px: number; life_ms: number };
-    impact_puff: { min_speed_px_step: number; max: number; life_ms: number; radius: [number, number]; alpha: number };
+    dust: { count: number; color: string; alpha: number; radius: Pair; fall_px_s: Pair; life_ms: Pair; vx_px_s: Pair; delay_ms: Pair; spawn_h: number };
+    sheets: { count: number; size: Pair; color: string; fall_px_s: Pair; sway_px: number; life_ms: number; inset_px: number; spawn_h: number; delay_ms: Pair; rot_rad: Pair; spin_rad_s: Pair; phase_rad: Pair; sway_period_ms: number };
+    impact_puff: { min_speed_px_step: number; max: number; life_ms: number; radius: Pair; alpha: number; vx_px_s: Pair; vy_px_s: Pair; grow: Pair };
+    /** R-30: частиц одновременно, доля пыли и листков в lite, круглый спрайт */
+    max: number;
+    lite_factor: number;
+    sprite: { px: number; inner_px: number; stops: [number, number][] };
   };
+  /** R-30: пульс «Встряхнуть» и выскок последней звезды */
+  ui: { primary_pulse_amp: number; primary_pulse_rad_ms: number; star_pop_amp: number; star_pop_settle: number };
   place: {
     flight_ms: number;
     arc_px: number;
@@ -179,6 +200,9 @@ export interface Motion {
     stars_from_ms: number;
     stars_step_ms: number;
     star_pop_ms: number;
+    /** R-30: глубина и размер свечения лампы */
+    warm_depth_u: number;
+    warm_size_k: number;
   };
   physics: {
     falling: { friction: number; restitution: number; restitution_item: number };
@@ -195,7 +219,10 @@ export interface Style {
   theme_families: Record<string, string[]>;
   ui: {
     models: unknown;
-    icons: { list: string[] };
+    icons: { list: string[]; size_px: number; use_px: { round_button: number; chip: number; button: number; tile_star: number; tile_lock: number; result_stars: number[]; hand: number } };
+    font: { sizes: Record<'chip' | 'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'near_banner' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name' | 'goal_banner' | 'reveal_fresh', number> };
+    on_dim: string;
+    size: { button: [number, number]; chip: [number, number]; round_button: number; level_tile: [number, number] };
     surface: string;
     surface_dim: string;
     ink: string;

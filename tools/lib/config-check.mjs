@@ -308,3 +308,121 @@ export function checkShared(config, style) {
   }
   return e;
 }
+
+/**
+ * Числа вида из style.json v18 (R-30, R-33; читает код Ф2к): тип и диапазон каждого ключа.
+ * Значения — норма «Стиля»; здесь ловятся пропавший ключ, не число и число вне смысла.
+ */
+export function checkStyleNumbers(style) {
+  const e = [];
+  const err = (m) => e.push(`style.json: ${m}`);
+  const at = (o, path) => path.split('.').reduce((a, k) => (a === undefined || a === null ? undefined : a[k]), o);
+  const pos = (path, o = style) => {
+    const v = at(o, path);
+    if (!(isNum(v) && v > 0)) err(`${path}: нужно число > 0`);
+  };
+  const nonneg = (path, o = style) => {
+    const v = at(o, path);
+    if (!(isNum(v) && v >= 0)) err(`${path}: нужно число ≥ 0`);
+  };
+  const num = (path, o = style) => {
+    if (!isNum(at(o, path))) err(`${path}: нужно число`);
+  };
+  const range = (path, o = style) => {
+    const v = at(o, path);
+    if (!(Array.isArray(v) && v.length === 2 && v.every(isNum) && v[0] <= v[1])) err(`${path}: [min, max], min ≤ max`);
+  };
+  const rect = (path, o = style, wh = false) => {
+    const v = at(o, path);
+    if (!(Array.isArray(v) && v.length === 4 && v.every(isNum) && (!wh || (v[2] > 0 && v[3] > 0)))) err(`${path}: нужен [x, y, w, h]${wh ? ' с w, h > 0' : ''}`);
+  };
+  const hex = (path, o = style) => {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(String(at(o, path)))) err(`${path}: нужен цвет #RRGGBB`);
+  };
+  const alpha = (path, o = style) => {
+    const v = at(o, path);
+    if (!(isNum(v) && v >= 0 && v <= 1)) err(`${path}: число 0…1`);
+  };
+
+  // глубины
+  for (const k of ['hand_drag', 'tutorial_hand_lift', 'fx']) pos(`render3d.depth_u.${k}`);
+  // частицы
+  const fx = 'motion.fx';
+  pos(`${fx}.max`);
+  alpha(`${fx}.lite_factor`);
+  if (!Number.isInteger(at(style, `${fx}.max`))) err(`${fx}.max: нужно целое`);
+  range(`${fx}.dust.vx_px_s`);
+  range(`${fx}.dust.delay_ms`);
+  alpha(`${fx}.dust.spawn_h`);
+  pos(`${fx}.sheets.inset_px`);
+  alpha(`${fx}.sheets.spawn_h`);
+  for (const k of ['delay_ms', 'rot_rad', 'spin_rad_s', 'phase_rad']) range(`${fx}.sheets.${k}`);
+  pos(`${fx}.sheets.sway_period_ms`);
+  for (const k of ['vx_px_s', 'vy_px_s', 'grow']) range(`${fx}.impact_puff.${k}`);
+  pos(`${fx}.sprite.px`);
+  nonneg(`${fx}.sprite.inner_px`);
+  const stops = at(style, `${fx}.sprite.stops`);
+  if (!(Array.isArray(stops) && stops.length >= 2 && stops.every((p) => Array.isArray(p) && p.length === 2 && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1) && stops.every((p, i) => i === 0 || p[0] >= stops[i - 1][0]))) err(`${fx}.sprite.stops: [[доля 0…1, непрозрачность 0…1], …], доли не убывают`);
+  // пульс, выскок, свечение
+  pos('motion.ui.primary_pulse_amp');
+  pos('motion.ui.primary_pulse_rad_ms');
+  pos('motion.ui.star_pop_amp');
+  alpha('motion.ui.star_pop_settle');
+  pos('motion.finale.warm_depth_u');
+  pos('motion.finale.warm_size_k');
+  // цвет и кегли
+  hex('ui.on_dim');
+  for (const k of ['chip', 'button', 'level', 'round_label', 'plaque', 'panel_title', 'counter', 'chance', 'rare_miss', 'consent_title', 'zoom_name', 'near_banner', 'all_done_title', 'screen_title', 'body', 'rare_fresh', 'rare_name', 'goal_banner', 'reveal_fresh']) pos(`ui.font.sizes.${k}`);
+  pos('ui.icons.use_px.hand');
+  // панели
+  const L = 'geometry.layouts';
+  const pc = `${L}.panel_content`;
+  const btn = at(style, `${pc}.button`);
+  if (!(Array.isArray(btn) && btn.length === 2 && btn.every((x) => isNum(x) && x > 0))) err(`${pc}.button: [w, h] > 0`);
+  for (const k of ['pause.sound_y', 'consent.title_y', 'consent.body_y', 'all_done.title_y', 'all_done.body_y', 'all_done.button_y', 'lang.title_y', 'lang.first_y', 'lang.step_y']) nonneg(`${pc}.${k}`);
+  for (const k of ['pause.buttons_y', 'consent.buttons_y']) {
+    const v = at(style, `${pc}.${k}`);
+    if (!(Array.isArray(v) && v.length >= 2 && v.every(isNum))) err(`${pc}.${k}: список чисел`);
+  }
+  pos(`${pc}.body_max_w`);
+  // плитка уровня
+  for (const k of ['number_y', 'stars_y', 'star_step_px', 'lock_y']) pos(`${L}.level_tile.${k}`);
+  alpha(`${L}.level_tile.locked_alpha`);
+  // баннеры
+  const gb = `${L}.goal_banner`;
+  if (typeof at(style, `${gb}.model`) !== 'string') err(`${gb}.model: имя модели`);
+  const sz = at(style, `${gb}.size_px`);
+  if (!(Array.isArray(sz) && sz.length === 2 && sz.every((x) => isNum(x) && x > 0))) err(`${gb}.size_px: [w, h] > 0`);
+  for (const k of ['below_top_bar_px', 'text_max_w_px', 'lift_u']) pos(`${gb}.${k}`);
+  for (const k of ['icon_dx_px', 'text_dx_px']) num(`${gb}.${k}`);
+  const nb = `${L}.near_banner`;
+  for (const k of ['pad_x_px', 'h_px', 'radius_px', 'text_y_px']) pos(`${nb}.${k}`);
+  num(`${nb}.top_dy_px`);
+  hex(`${nb}.color`);
+  alpha(`${nb}.alpha`);
+  // чип цели
+  const gc = `${L}.goal_chip`;
+  for (const k of ['icon_x_px', 'pct_right_px', 'bar_x_px', 'bar_right_px', 'bar_h_px', 'mark_r_px', 'highlight_line_px']) pos(`${gc}.${k}`);
+  for (const k of ['pct_y', 'bar_y', 'track_alpha']) alpha(`${gc}.${k}`);
+  // «Моя полка» крупно
+  const cz = `${L}.collection_zoom`;
+  if (!(isNum(at(style, `${cz}.max_h`)) && at(style, `${cz}.max_h`) > 0 && at(style, `${cz}.max_h`) <= 1)) err(`${cz}.max_h: число в (0, 1]`);
+  for (const k of ['model_dy_px', 'name_dy_px', 'name_side_px']) num(`${cz}.${k}`);
+  // R-33: показ выпавшего издания и мелочь яруса (код — подфаза правок, ключи проверяются)
+  pos(`${L}.result_reveal.dim_depth_u`);
+  num(`${L}.result_reveal.model_dx_k`);
+  if (typeof at(style, `${L}.result_reveal.close`) !== 'string') err(`${L}.result_reveal.close: строка`);
+  pos('ui.font.sizes.reveal_fresh');
+  for (const k of ['wood', 'study', 'kids']) if (typeof at(style, `${L}.collection_trinkets.${k}`) !== 'string') err(`${L}.collection_trinkets.${k}: id мелочи`);
+  for (const o of ['portrait', 'landscape']) {
+    const rk = `${L}.${o}.result.rare_kept`;
+    rect(`${rk}.zone`, style, true);
+    pos(`${rk}.scale`);
+    for (const k of ['model_bottom_px', 'name_bottom_px', 'fresh_y_px', 'lift_u']) nonneg(`${rk}.${k}`);
+    const rv = `${L}.${o}.result.reveal`;
+    pos(`${rv}.scale`);
+    for (const k of ['model_dy_px', 'fresh_above_px', 'name_dy_px', 'hint_dy_px']) num(`${rv}.${k}`);
+    if (at(style, `${L}.${o}.result.rare_reveal`) !== undefined) err(`${L}.${o}.result.rare_reveal: ключ переименован в rare_kept (v18)`);
+  }
+  return e;
+}

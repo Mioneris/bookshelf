@@ -56,6 +56,39 @@ describe('check:data — мутации', () => {
     ok.config.tutorial.hand_pause = 0;
     expect(errs(ok)).toEqual([]);
   });
+  it('числа вида style.json v18: плохие значения (Ф2к)', () => {
+    type S = D['style'];
+    const bad: [string, (s: S) => void][] = [
+      ['render3d.depth_u.hand_drag', (s) => (s.render3d.depth_u.hand_drag = 0)],
+      ['motion.fx.max', (s) => (s.motion.fx.max = 96.5)],
+      ['motion.fx.lite_factor', (s) => (s.motion.fx.lite_factor = 2)],
+      ['motion.fx.dust.vx_px_s', (s) => (s.motion.fx.dust.vx_px_s = [6, -6])],
+      ['motion.fx.sheets.sway_period_ms', (s) => delete s.motion.fx.sheets.sway_period_ms],
+      ['motion.fx.impact_puff.grow', (s) => (s.motion.fx.impact_puff.grow = [0.5])],
+      ['motion.fx.sprite.stops', (s) => (s.motion.fx.sprite.stops = [[1, 1], [0, 0]])],
+      ['motion.ui.primary_pulse_rad_ms', (s) => (s.motion.ui.primary_pulse_rad_ms = 0)],
+      ['motion.finale.warm_size_k', (s) => (s.motion.finale.warm_size_k = '1,4')],
+      ['ui.on_dim', (s) => (s.ui.on_dim = 'белый')],
+      ['ui.font.sizes.goal_banner', (s) => (s.ui.font.sizes.goal_banner = 0)],
+      ['ui.icons.use_px.hand', (s) => (s.ui.icons.use_px.hand = -44)],
+      ['panel_content.button', (s) => (s.geometry.layouts.panel_content.button = [188])],
+      ['panel_content.pause.buttons_y', (s) => (s.geometry.layouts.panel_content.pause.buttons_y = 24)],
+      ['level_tile.locked_alpha', (s) => (s.geometry.layouts.level_tile.locked_alpha = 1.5)],
+      ['goal_banner.size_px', (s) => (s.geometry.layouts.goal_banner.size_px = [264, 0])],
+      ['near_banner.color', (s) => (s.geometry.layouts.near_banner.color = 'FFF8EC')],
+      ['goal_chip.bar_y', (s) => (s.geometry.layouts.goal_chip.bar_y = 2)],
+      ['collection_zoom.max_h', (s) => (s.geometry.layouts.collection_zoom.max_h = 0)],
+      ['portrait.result.rare_kept.zone', (s) => (s.geometry.layouts.portrait.result.rare_kept.zone = [48, 252, 0, 150])],
+      ['landscape.result.rare_kept.scale', (s) => (s.geometry.layouts.landscape.result.rare_kept.scale = 0)],
+      ['rare_reveal', (s) => (s.geometry.layouts.portrait.result.rare_reveal = {})],
+      ['collection_trinkets.kids', (s) => (s.geometry.layouts.collection_trinkets.kids = 7)],
+    ];
+    for (const [key, mut] of bad) {
+      const d = fresh();
+      mut(d.style);
+      expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
+    }
+  });
   it('порог звезды убывает', () => {
     const d = fresh();
     d.config.levels[0].stars[2].color = 0.5;

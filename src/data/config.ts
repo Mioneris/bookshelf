@@ -61,6 +61,10 @@ export interface Config {
   save: { autosaveSec: number };
   analytics: { maxEventsPerMin: number };
   audio: AudioConfig & HeapAudioConfig;
+  /** Ф2к (config v7): тайминги баннеров, мс */
+  ui: { banner_ms: number; near_banner_ms: number; near_highlight_ms: number };
+  /** Ф2к: рука обучения — период цикла, мс, и доля паузы в начале и конце */
+  tutorial: { hand_period_ms: number; hand_pause: number };
 }
 
 /** Типизированная читалка `config.json`. Числа живут в файле, не в коде. */
