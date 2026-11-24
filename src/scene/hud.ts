@@ -26,6 +26,8 @@ export interface ResultView {
   shown: number;
   sinceLastMs: number;
   goals: HudGoal[];
+  /** поверх панели «Крупно» (R-33): текст панели не рисуется */
+  covered: boolean;
 }
 
 export interface RewardBtn {
@@ -264,7 +266,7 @@ export class Hud {
     this.drawText();
     this.placePlane(this.textMesh, U_FACE + STEPS.icon_thick_u + STEPS.text_lift_u, layout);
     const res = !!state.result;
-    this.resText.mesh.visible = res;
+    this.resText.mesh.visible = res && !state.result!.covered;
     this.dim.visible = res;
     if (res) {
       this.placePlane(this.resText.mesh, OV.panel_depth_u + STEPS.panel_lift_u + STEPS.content_lift_u + STEPS.icon_thick_u + STEPS.text_lift_u, layout);

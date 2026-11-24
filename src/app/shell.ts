@@ -5,8 +5,8 @@ import { collectionComplete, editionIds, rareChance, rollRare } from '../domain/
 import { bannerFor } from '../domain/tutorial';
 import { getLang, setLang, t, type Lang } from '../i18n/strings';
 import { hitRectCss, separate } from '../layout/hud';
-import type { GameLayout, Rect } from '../layout/layout';
-import { allDoneView, collectionView, confirmView, frameOf, loadingView, menuView, pauseView, resultExtrasView, zoomView, type ShelfFamily } from '../layout/screens';
+import type { GameLayout } from '../layout/layout';
+import { allDoneView, collectionView, confirmView, frameOf, loadingView, menuView, pauseView, resultExtrasView, revealView, coverView, zoomView, type ShelfFamily } from '../layout/screens';
 import { emptyView, type View } from '../layout/view';
 import type { AdsPort, AnalyticsPort, PlatformPort } from '../platform/ports';
 import { requestReward } from './rewards';
@@ -17,7 +17,9 @@ import type { VolumeController } from '../platform/volume';
 import { UiKit } from '../scene/ui';
 import { DEPTH } from '../scene/coords';
 import type { Game } from './game';
-import { inRect } from './inputMath';
+import { pickHit } from './inputMath';
+import { revealActive, revealTap } from './reveal';
+import { buildFamilies } from './collection';
 import type { Play } from './play';
 import { uiNumbers } from './uiNumbers';
 import type { ScreenMode } from '../scene/stage';
@@ -53,6 +55,8 @@ export class Shell {
   private langOpen = false;
   private banner: { text: string; icon: string; until: number } | null = null;
   private offer: { phase: OfferPhase; stars: number; family: string; chance: number; edition: string | null } = { phase: 'none', stars: 0, family: 'wood', chance: 0, edition: null };
+  /** «Крупно» после «Открыть» (R-33): открыто, пока не нажали в любом месте */
+  private reveal = false;
   private stageKey = '';
   private pending: string | null = null;
   private rewardBusy = false;
@@ -169,6 +173,7 @@ export class Shell {
     const coll = this.d.profile.save.collection;
     const chance = collectionComplete(coll, FAMILIES, config) ? 0 : rareChance(stars, coll, false, config);
     this.offer = { phase: chance > 0 ? 'offer' : 'none', stars, family, chance, edition: null };
+    this.reveal = false;
     this.send({ t: 'finished', level, stars });
   }
 
@@ -179,8 +184,15 @@ export class Shell {
     const r = rollRare(o.stars, o.family, FAMILIES, this.d.profile.save.collection, doubled, Math.random, config);
     void this.d.profile.roll(r.collection);
     this.offer = { ...o, phase: 'revealed', edition: r.edition };
+    this.reveal = !!r.edition; // выпало — «Крупно»; нет — «Не выпало» в блоке, без затемнения
     if (r.edition) this.d.sfx.play('rare_drop');
     this.d.analytics.send('rare_roll', { level: this.flow.state.level, stars: o.stars, chance: Math.round(r.chance * 100), hit: r.edition ? 1 : 0, doubled: doubled ? 1 : 0 });
+  }
+
+  /** показ «Крупно» открыт: выпало издание, экран результата открыт, окон нет */
+  private revealOpen(): boolean {
+    const s = this.flow.state;
+    return revealActive(this.reveal, { screen: s.screen, overlay: s.overlay, resultOpen: this.d.play.resultOpen, phase: this.offer.phase, edition: this.offer.edition });
   }
 
   private async askDouble(): Promise<void> {
@@ -196,11 +208,7 @@ export class Shell {
   // ---------- нажатия ----------
   private hitTest(x: number, y: number): string | null {
     const l = this.d.game.layout;
-    const all = this.kit.hits;
-    const real = all.filter((h) => h.rect[2] > 0);
-    const css = separate(real.map((h) => hitRectCss(h.rect, l.k, style.render3d.ui.min_hit_css_px)));
-    for (let i = 0; i < real.length; i++) if (inRect(css[i] as Rect, x, y)) return real[i]!.id;
-    return all.find((h) => h.rect[2] === 0)?.id ?? null;
+    return pickHit(this.kit.hits, (rs) => separate(rs.map((r) => hitRectCss(r, l.k, style.render3d.ui.min_hit_css_px))), x, y);
   }
   private css(e: PointerEvent): [number, number] {
     const r = this.d.game.canvas0.getBoundingClientRect();
@@ -221,6 +229,10 @@ export class Shell {
   private tap(id: string): void {
     if (this.interstitialBusy) return;
     const s = this.flow.state;
+    if (id === 'reveal_close') {
+      this.reveal = revealTap(this.revealOpen(), id, this.reveal); // касание в любом месте → блок rare_kept
+      return void this.d.sfx.play('ui_click');
+    }
     if (id === 'sound') return this.toggleSound();
     this.d.sfx.play('ui_click');
     if (s.overlay === 'pause') return void (id === 'resume' ? this.send({ t: 'resume' }) : id === 'restart' ? this.send({ t: 'restart' }) : id === 'menu' && this.send({ t: 'toMenuFromPause' }));
@@ -262,17 +274,16 @@ export class Shell {
   }
 
   private families(): ShelfFamily[] {
-    const owned = this.owned();
-    // TODO(gate): мелочь на ярусе — по одной разной из items.list на ярус (в STYLE не названа), не собирается и не сохраняется
-    const items = config.items.list;
-    return FAMILIES.map((f, i) => ({
-      family: f,
-      back: (style.themes as Record<string, { back: string }>)[(style.theme_families as unknown as Record<string, string[]>)[f]![0]!]!.back,
-      name: t(`theme.${f}`),
-      editions: editionIds(f, config).map((id) => ({ id, owned: owned.includes(id) })),
-      trinket: `item_${items[(i * 3) % items.length]!.id}`,
-      trinketW: (style.items.list[(i * 3) % items.length] as unknown as { w: number }).w,
-    }));
+    // мелочь яруса — по теме (style.json → geometry.layouts.collection_trinkets), всегда, место и масштаб прежние (R-33 б)
+    return buildFamilies({
+      families: FAMILIES,
+      owned: this.owned(),
+      trinkets: style.geometry.layouts.collection_trinkets,
+      items: style.items.list,
+      editionIds: (f) => editionIds(f, config),
+      name: (f) => t(`theme.${f}`),
+      back: (f) => (style.themes as Record<string, { back: string }>)[(style.theme_families as unknown as Record<string, string[]>)[f]![0]!]!.back,
+    });
   }
 
   private lampFor(mode: ScreenMode, l: GameLayout): { pivotX: number; cord: number } | null {
@@ -298,6 +309,8 @@ export class Shell {
       this.stageKey = key;
       g.stage.setScreen(mode, lamp);
     }
+    const revealOpen = this.revealOpen();
+    this.d.play.covered = revealOpen; // под затемнением нажатия и текст панели закрыты
     this.d.play.hud.group.visible = inGame;
     if (g.items) {
       g.items.group.visible = inGame;
@@ -327,6 +340,11 @@ export class Shell {
           },
           n,
         );
+        if (revealOpen) {
+          // под затемнением остаются модели панели; текст и зоны — только у «Крупно»
+          const z = revealView(data, l, { edition: ed!, labels: { fresh: t('ui.new_edition'), hint: t('ui.tap_continue') } }, n);
+          view = coverView(view, z);
+        }
       } else if (this.banner && this.d.now() < this.banner.until && s.screen === 'game') view = this.bannerView(l);
     } else if (s.screen === 'menu') {
       const stars = config.levels.map((lv) => this.d.profile.stars(lv.id));

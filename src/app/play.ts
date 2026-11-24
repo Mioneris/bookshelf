@@ -118,8 +118,11 @@ export class Play {
     return this.match.level;
   }
 
+  /** R-33: поверх панели результата открыто «Крупно» — нажатия закрыты, текст панели не рисуется (ставит оболочка) */
+  covered = false;
+
   get blocked(): boolean {
-    return this.deps.pause.paused || this.frozen || !this.enabled;
+    return this.deps.pause.paused || this.frozen || !this.enabled || this.covered;
   }
 
   /** результат на экране (панель Hud) */
@@ -459,7 +462,7 @@ export class Play {
       banner: this.clockMs < this.bannerUntil ? t('ui.almost') : null,
       muted: this.deps.isMuted(),
       labels: { shake: t('ui.shake'), done: t('ui.done') },
-      result: showResult ? { stars: m.stars, shown: this.resultShown, sinceLastMs: this.finaleMs - this.lastStarAt, goals: this.goalsView() } : null,
+      result: showResult ? { stars: m.stars, shown: this.resultShown, sinceLastMs: this.finaleMs - this.lastStarAt, goals: this.goalsView(), covered: this.covered } : null,
       resultLabels: { next: t('ui.next'), again: t('ui.again') },
     };
   }

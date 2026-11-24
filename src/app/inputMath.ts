@@ -58,3 +58,19 @@ export function nearTimeline(startMs: number, bannerMs: number, highlightMs: num
   const bannerUntil = startMs + bannerMs;
   return { bannerUntil, highlightUntil: bannerUntil + highlightMs };
 }
+
+/**
+ * Какая зона нажатия под пальцем (css px): настоящие зоны (не уже minCss, разведены между собой), иначе зона «в любом месте» (нулевой прямоугольник).
+ * hitRect — переводит логический прямоугольник в css (layout/hud.hitRectCss), separate — разводит соседей.
+ */
+export function pickHit(
+  hits: readonly { id: string; rect: readonly [number, number, number, number] }[],
+  toCss: (rects: [number, number, number, number][]) => [number, number, number, number][],
+  x: number,
+  y: number,
+): string | null {
+  const real = hits.filter((h) => h.rect[2] > 0);
+  const css = toCss(real.map((h) => [...h.rect] as [number, number, number, number]));
+  for (let i = 0; i < real.length; i++) if (inRect(css[i]!, x, y)) return real[i]!.id;
+  return hits.find((h) => h.rect[2] === 0)?.id ?? null;
+}

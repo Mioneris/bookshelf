@@ -36,6 +36,7 @@
   "ui.sound": "Sound",
   "ui.language": "Language",
   "ui.new_edition": "New edition!",
+  "ui.tap_continue": "Tap to continue",
   "ui.all_done.title": "All levels complete",
   "ui.all_done.body": "The shelf is in perfect order. Come back anytime.",
   "ui.to_menu": "To menu",

@@ -23,8 +23,9 @@ export const uiNumbers: UiNumbers = {
   collection_plaque_lift: ui.steps.collection_plaque_lift_u,
   font: {
     button: F.button, level: F.level, round_label: F.round_label, plaque: F.plaque, panel_title: F.panel_title, counter: F.counter, chance: F.chance, rare_miss: F.rare_miss,
-    consent_title: F.consent_title, zoom_name: F.zoom_name, all_done_title: F.all_done_title, screen_title: F.screen_title, body: F.body, rare_fresh: F.rare_fresh, rare_name: F.rare_name,
+    consent_title: F.consent_title, zoom_name: F.zoom_name, all_done_title: F.all_done_title, screen_title: F.screen_title, body: F.body, rare_fresh: F.rare_fresh, rare_name: F.rare_name, reveal_fresh: F.reveal_fresh,
   },
+  reveal: { dim_depth_u: L.result_reveal.dim_depth_u, model_dx_k: L.result_reveal.model_dx_k },
   icon: { base: style.ui.icons.size_px, tile_star: style.ui.icons.use_px.tile_star, tile_lock: style.ui.icons.use_px.tile_lock, round_button: style.ui.size.round_button },
   panel: L.panel_content,
   levelTile: L.level_tile,

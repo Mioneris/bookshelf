@@ -40,7 +40,8 @@ describe('Ф2л: R-34 и config v8 — значения равны прежни�
   });
   it('«Моя полка»: плашка по ключам (прежние 14 / 8 / +2 при тех же значениях)', () => {
     const l = computeGameLayout(data, 360, 640);
-    const st = { families: ['wood', 'study', 'kids'].map((id) => ({ id, name: id, back: '#888888', trinket: 'item_candle', trinketW: 40, editions: [] })), counter: '0 / 12', title: 'Моя полка', play: 'Играть', total: 0 } as never;
+    const fam = (family: string) => ({ family, back: '#6B452A', name: family, editions: [1, 2, 3, 4].map((i) => ({ id: `${family}_${i}`, owned: false })), trinket: 'item_candle', trinketW: 26 });
+    const st = { families: ['wood', 'study', 'kids'].map(fam), title: 't', playLabel: 'p', zoom: null };
     const v = collectionView(data, l, st, n);
     expect(v.models.filter((m) => m.model === 'ui_plaque')).toHaveLength(3);
     const base = v.models.filter((m) => m.model === 'ui_plaque').map((m) => m.cy);

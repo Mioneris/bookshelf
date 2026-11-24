@@ -297,6 +297,15 @@ export function checkShared(config, style) {
     if (!Array.isArray(list) || list.length !== 2) err(`theme_families.${f}: нужны две темы`);
     else for (const t of list) if (!style.themes[t]) err(`theme_families.${f}: нет темы ${t}`);
   }
+  // R-33: мелочь «Моей полки» — по одной на семью, из items.list (config.json)
+  const trinkets = style.geometry?.layouts?.collection_trinkets;
+  const itemIds = new Set((config.items?.list ?? []).map((x) => x.id));
+  if (trinkets && typeof trinkets === 'object') {
+    for (const f of families) {
+      const id = trinkets[f];
+      if (typeof id === 'string' && !itemIds.has(id)) err(`collection_trinkets.${f}: мелочи «${id}» нет в config.json → items.list`);
+    }
+  }
   const ids = style.rare.editions.map((x) => x.id);
   if (config.rare.editions_per_family * families.length !== ids.length) err(`editions_per_family × семьи = ${config.rare.editions_per_family * families.length} ≠ ${ids.length} изданий в style.json`);
   for (const f of families) for (let i = 1; i <= config.rare.editions_per_family; i++) if (!ids.includes(`${f}_${i}`)) err(`нет издания ${f}_${i} в style.json → rare.editions`);

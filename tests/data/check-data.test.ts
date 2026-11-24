@@ -135,6 +135,14 @@ describe('check:data — мутации', () => {
     for (const f of d.files) if (f.catalog.models.ui_button_dim_264) f.catalog.models.ui_button_dim_264.w_u *= 1.1;
     expect(errs(d).some((e) => e.includes('goal_banner.size_px'))).toBe(true);
   });
+  it('collection_trinkets: id мелочи должен быть в items.list; своя мелочь на семью', () => {
+    const d = fresh();
+    d.style.geometry.layouts.collection_trinkets.wood = 'нет_такой';
+    expect(errs(d).some((e) => e.includes('collection_trinkets.wood'))).toBe(true);
+    const d2 = fresh();
+    delete d2.style.geometry.layouts.collection_trinkets.study;
+    expect(errs(d2).some((e) => e.includes('collection_trinkets.study'))).toBe(true);
+  });
   it('порог звезды убывает', () => {
     const d = fresh();
     d.config.levels[0].stars[2].color = 0.5;

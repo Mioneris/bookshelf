@@ -21,7 +21,9 @@ export interface UiNumbers {
   collection_back: number;
   collection_plaque_lift: number;
   /** кегли, px при масштабе зон 1 (style.json → ui.font.sizes) */
-  font: Record<'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name', number>;
+  font: Record<'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name' | 'reveal_fresh', number>;
+  /** показ выпавшего издания «Крупно» (geometry.layouts.result_reveal) */
+  reveal: { dim_depth_u: number; model_dx_k: number };
   /** иконки: рамка модели и размеры на плитке, круглая кнопка (style.json → ui.icons, ui.size) */
   icon: { base: number; tile_star: number; tile_lock: number; round_button: number };
   /** смещения содержимого панелей (geometry.layouts.panel_content) */
@@ -444,6 +446,8 @@ interface ResultLayout {
   to_menu: Rect;
   /** блок показа выпавшего издания (R-33: rare_kept): зона, масштаб, привязки, подъём над кнопками */
   rare_kept: { zone: Rect; scale: number; model_bottom_px: number; name_bottom_px: number; fresh_y_px: number; lift_u: number };
+  /** «Крупно» (R-33): масштаб и места от опорного экрана */
+  reveal: { scale: number; model_dy_px: number; fresh_above_px: number; name_dy_px: number; hint_dy_px: number };
 }
 
 /** Блок редкого и «В меню» на панели результата; звёзды, чипы, «Дальше» и «Ещё раз» рисует Hud (Ф2в). */
@@ -462,7 +466,7 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
     b.button('rare_open', `ui_button_accent_${w}`, r.rare_buttons[0]!, st.labels.open, d, true);
     if (st.adAvailable) b.button('rare_ad', `ui_button_dim_${w}`, r.rare_buttons[1]!, st.labels.ad, d, false);
   } else if (st.phase === 'revealed') {
-    // блок редкого после показа — geometry.layouts.<о>.result.rare_kept (R-33); «Крупно» — подфаза правок
+    // блок редкого после показа «Крупно» — geometry.layouts.<о>.result.rare_kept (R-33)
     const K = r.rare_kept;
     const zone = K.zone;
     const [mx, my] = f.p(zone[0] + zone[2] / 2, zone[1] + zone[3] - K.model_bottom_px);
@@ -477,5 +481,42 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
       b.v.texts.push({ text: st.labels.miss, cx: nx, cy: ny, size: n.font.rare_miss * f.zs, weight: 700, color: n.colors.ink });
     }
   }
+  return b.v;
+}
+
+/** Вид поверх вида: модели обоих (нижние — под затемнением), текст, зоны и затемнение — только верхнего. */
+export function coverView(base: View, top: View): View {
+  return { models: [...base.models, ...top.models], texts: top.texts, hits: top.hits, dim: top.dim };
+}
+
+// ---------- результат: показ выпавшего издания «Крупно» (R-33) ----------
+export interface RevealState {
+  edition: { id: string; name: string };
+  labels: { fresh: string; hint: string };
+}
+
+/**
+ * «Крупно»: затемнение перед панелью и ящиком, издание по центру крышкой к камере, над ним «Новое издание», под ним название и подсказка.
+ * Модели панели результата остаются под затемнением (их даёт resultExtrasView — вызывающий кладёт их ниже), текст панели не рисуется,
+ * нажатие — одно, «в любом месте» (reveal_close, зона нулевая → ловит всё окно). Числа — geometry.layouts.result_reveal и <о>.result.reveal.
+ */
+export function revealView(data: LayoutData, l: GameLayout, st: RevealState, n: UiNumbers): View {
+  const R = (orientData(data, l) as unknown as { result: ResultLayout }).result.reveal;
+  const f = frameOf(data, l);
+  const b = new B(f, n);
+  const [rw, rh] = data.layouts[l.orientation].ref;
+  const h = n.rare.h * R.scale;
+  const bottom = rh / 2 + h / 2 + R.model_dy_px;
+  const [mx, my] = f.p(rw / 2 + n.reveal.model_dx_k * R.scale, bottom);
+  b.v.dim = { alpha: n.overlay.dim_alpha.zoom, depth: n.reveal.dim_depth_u };
+  b.model({ model: `rare_${st.edition.id}`, cx: mx, cy: my, depth: n.overlay.zoom_depth_u, scale: R.scale, ry: n.zoom.yaw_rad });
+  const text = (s: string, y: number, size: number, weight: 400 | 700, maxW?: number): void => {
+    const [tx, ty] = f.p(rw / 2, y);
+    b.v.texts.push({ text: s, cx: tx, cy: ty, size: size * f.zs, weight, color: n.onDim, ...(maxW ? { maxW: maxW * f.zs } : {}) });
+  };
+  text(st.labels.fresh, bottom - h - R.fresh_above_px, n.font.reveal_fresh, 700);
+  text(st.edition.name, bottom + R.name_dy_px, n.font.zoom_name, 700, rw - 2 * n.collectionZoom.name_side_px);
+  text(st.labels.hint, bottom + R.hint_dy_px, n.font.body, 400);
+  b.hit('reveal_close', [0, 0, 0, 0]);
   return b.v;
 }
