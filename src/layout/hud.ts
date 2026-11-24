@@ -55,8 +55,9 @@ export function gameRects(data: LayoutData, l: GameLayout, goals: number): HudRe
   const cy = tb[1] + tb[3] / 2;
   const chipW = CHIP[0] * zs;
   const chips: Rect[] = [];
-  const left = tb[0] + 44 * zs + chipW / 2;
-  const right = tb[0] + tb[2] - 44 * zs - chipW / 2;
+  const inset = data.layouts.top_bar.chip_inset_px * zs;
+  const left = tb[0] + inset + chipW / 2;
+  const right = tb[0] + tb[2] - inset - chipW / 2;
   chips.push(centered(left, cy, chipW, CHIP[1] * zs));
   if (goals > 1) chips.push(centered(right, cy, chipW, CHIP[1] * zs));
   return {

@@ -11,8 +11,8 @@ export interface AdFlowOptions {
   /** после окончания показа: закрытие окна и конец окна поздней награды */
   afterShow?: () => void;
   /** до первого события 2 с, от loading до открытия 30 с (PLATFORM §3.2) */
-  noEventMs?: number;
-  openMs?: number;
+  noEventMs: number;
+  openMs: number;
   log?: (msg: string) => void;
 }
 
@@ -28,8 +28,8 @@ export class AdFlow implements AdsPort {
   private readonly log: (m: string) => void;
 
   constructor(private readonly o: AdFlowOptions) {
-    this.noEventMs = o.noEventMs ?? 2000;
-    this.openMs = o.openMs ?? 30000;
+    this.noEventMs = o.noEventMs;
+    this.openMs = o.openMs;
     this.log = o.log ?? ((m) => console.log(m));
   }
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requestReward } from '../../src/app/rewards';
 import { PauseGate } from '../../src/platform/pauseGate';
+import { config } from '../../src/data/config';
 import { AdFlow } from '../../src/platform/adFlow';
 import { FakeAdsTransport } from '../../src/platform/fakes';
 import type { AnalyticsData } from '../../src/platform/ports';
@@ -11,7 +12,7 @@ const flush = async (): Promise<void> => void (await vi.advanceTimersByTimeAsync
 
 function setup() {
   const transport = new FakeAdsTransport();
-  const ads = new AdFlow({ transport, lateRewardMs: 3000, skipFirstResultOfSession: false, log: () => undefined });
+  const ads = new AdFlow({ transport, lateRewardMs: 3000, noEventMs: config.ads.noEventMs, openMs: config.ads.openMs, skipFirstResultOfSession: false, log: () => undefined });
   const pause = new PauseGate();
   const sent: [string, AnalyticsData | undefined][] = [];
   const analytics = { send: (n: string, d?: AnalyticsData) => void sent.push([n, d]) };

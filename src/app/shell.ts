@@ -353,7 +353,7 @@ export class Shell {
     const cy = tb[1] + tb[3] + G.below_top_bar_px * zs;
     const d = DEPTH.shelf_front + G.lift_u;
     v.models.push({ model: G.model, cx, cy, depth: d, scale: zs });
-    v.models.push({ model: b.icon, cx: cx + G.icon_dx_px * zs, cy, depth: d + 1.8, scale: zs });
+    v.models.push({ model: b.icon, cx: cx + G.icon_dx_px * zs, cy, depth: d + style.render3d.ui.steps.icon_thick_u, scale: zs });
     v.texts.push({ text: b.text, cx: cx + G.text_dx_px * zs, cy, size: style.ui.font.sizes.goal_banner * zs, weight: 700, color: uiNumbers.colors.ink, maxW: G.text_max_w_px * zs });
     return v;
   }

@@ -3,6 +3,7 @@ import { newSave, recordResult } from '../../src/domain/save';
 import { LimitedAnalytics } from '../../src/platform/analytics';
 import { PerfSampler } from '../../src/platform/perfSample';
 import { FakeAdsTransport, FakePlatform, FakeStorage } from '../../src/platform/fakes';
+import { config } from '../../src/data/config';
 import { AdFlow } from '../../src/platform/adFlow';
 import { SaveScheduler } from '../../src/platform/saveScheduler';
 import { initPlaygama, safeServices } from '../../src/services/playgama/init';
@@ -391,7 +392,7 @@ describe('AnalyticsPort', () => {
 describe('AdFlow на фейковых портах', () => {
   it('занятый показ — unavailable, не второй вызов', async () => {
     const t = new FakeAdsTransport();
-    const f = new AdFlow({ transport: t, lateRewardMs: 3000, skipFirstResultOfSession: false, log: () => undefined });
+    const f = new AdFlow({ transport: t, lateRewardMs: 3000, noEventMs: config.ads.noEventMs, openMs: config.ads.openMs, skipFirstResultOfSession: false, log: () => undefined });
     void f.showRewarded('hint');
     await flush();
     expect(await f.showRewarded('hint')).toMatchObject({ outcome: 'unavailable' });

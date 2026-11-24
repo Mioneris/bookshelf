@@ -1,3 +1,4 @@
+import { config } from '../../src/data/config';
 import { AdFlow } from '../../src/platform/adFlow';
 import { InputGuard } from '../../src/platform/inputGuard';
 import { PauseGate } from '../../src/platform/pauseGate';
@@ -21,6 +22,8 @@ export function boot(bridge: FakeBridge = new FakeBridge(), opts: { skipFirst?: 
   const ads = new AdFlow({
     transport: services.ads,
     lateRewardMs: opts.late ?? 3000,
+    noEventMs: config.ads.noEventMs,
+    openMs: config.ads.openMs,
     skipFirstResultOfSession: opts.skipFirst ?? false,
     beforeShow: async () => {
       runtime.beforeAd();

@@ -56,6 +56,8 @@ export interface LayoutData {
     safe: { min_margin_px: number };
     lamp: { gap_to_shelf_px: number; cord_min_px: number; cord_max_px: number };
     transition_ms: number;
+    /** R-34: отступ чипов целей от краёв верхней полосы, px */
+    top_bar: { chip_inset_px: number };
     /** глаз камеры над верхом стеллажа для раскладки `game` (render3d.camera.eye_above_shelf_px) */
     eye_above_shelf_px?: number;
     portrait: OrientData;

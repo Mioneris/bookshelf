@@ -1,0 +1,52 @@
+// Ф2л: числа R-34 (style.json v19) и ads (config.json v8) читаются из данных и равны прежним числам кода.
+import { describe, expect, it } from 'vitest';
+import { computeGameLayout, type LayoutData } from '../../src/layout/layout';
+import { gameRects } from '../../src/layout/hud';
+import { collectionView } from '../../src/layout/screens';
+import { uiNumbers as n } from '../../src/app/uiNumbers';
+import { config } from '../../src/data/config';
+import { style } from '../../src/data/style';
+import styleJson from '../../assets/style.json';
+
+const data = { ref_screen: styleJson.geometry.ref_screen, layouts: styleJson.geometry.layouts } as unknown as LayoutData;
+
+describe('Ф2л: R-34 и config v8 — значения равны прежним числам', () => {
+  it('ступени глубины и ключи (сверка один раз)', () => {
+    expect(style.render3d.ui.steps).toMatchObject({ icon_thick_u: 1.8, star_thick_u: 2.6, panel_lift_u: 8, content_lift_u: 14, text_lift_u: 0.4, collection_back_u: -60, collection_plaque_lift_u: 8 });
+    expect(style.geometry.layouts.top_bar.chip_inset_px).toBe(44);
+    expect(style.geometry.layouts.slot_hint.lift_px).toBe(36);
+    for (const o of ['portrait', 'landscape'] as const) {
+      const c = (style.geometry.layouts[o] as unknown as { collection: Record<string, number> }).collection;
+      expect([c.plaque_x_px, c.plaque_below_px, c.plaque_row_dy_px]).toEqual([14, 8, 2]);
+    }
+    expect(config.ads).toMatchObject({ noEventMs: 2000, openMs: 30000 });
+  });
+  it('UiNumbers берёт ступени из данных', () => {
+    expect([n.icon_thick, n.star_thick, n.panel_lift, n.content_lift, n.collection_back, n.collection_plaque_lift]).toEqual([1.8, 2.6, 8, 14, -60, 8]);
+  });
+  it('чипы целей: отступ 44 × масштаб зон от краёв верхней полосы (формула прежнего кода), берётся из данных', () => {
+    for (const [w, h] of [[360, 640], [712, 360], [412, 915]] as const) {
+      const l = computeGameLayout(data, w, h);
+      const zs = l.zoneScale, tb = l.zones.top_bar;
+      const r = gameRects(data, l, 2);
+      const chipW = 112 * zs;
+      expect(r.chips[0]![0]).toBeCloseTo(tb[0] + 44 * zs, 6);
+      expect(r.chips[1]![0] + chipW).toBeCloseTo(tb[0] + tb[2] - 44 * zs, 6);
+      // другое значение ключа — другое место (ключ действительно читается)
+      const d2 = structuredClone(data);
+      d2.layouts.top_bar.chip_inset_px = 20;
+      expect(gameRects(d2, l, 2).chips[0]![0]).toBeCloseTo(tb[0] + 20 * zs, 6);
+    }
+  });
+  it('«Моя полка»: плашка по ключам (прежние 14 / 8 / +2 при тех же значениях)', () => {
+    const l = computeGameLayout(data, 360, 640);
+    const st = { families: ['wood', 'study', 'kids'].map((id) => ({ id, name: id, back: '#888888', trinket: 'item_candle', trinketW: 40, editions: [] })), counter: '0 / 12', title: 'Моя полка', play: 'Играть', total: 0 } as never;
+    const v = collectionView(data, l, st, n);
+    expect(v.models.filter((m) => m.model === 'ui_plaque')).toHaveLength(3);
+    const base = v.models.filter((m) => m.model === 'ui_plaque').map((m) => m.cy);
+    const d2 = structuredClone(data);
+    (d2.layouts.portrait as unknown as { collection: { plaque_row_dy_px: number } }).collection.plaque_row_dy_px = 12;
+    const moved = collectionView(d2, l, st, n).models.filter((m) => m.model === 'ui_plaque').map((m) => m.cy);
+    expect(moved.every((y, i) => y !== base[i])).toBe(true);
+  });
+});

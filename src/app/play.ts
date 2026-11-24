@@ -332,7 +332,7 @@ export class Play {
     const zs = l.worldScale;
     const h = this.hints[i]!;
     const cx = sh[0] + sh[2] / 2 + st.shelfOffsetPx[0];
-    return [cx + h.x * PXU * zs, sh[1] + (h.tier + 1) * style.geometry.tier_pitch_px * zs - 36 * zs];
+    return [cx + h.x * PXU * zs, sh[1] + (h.tier + 1) * style.geometry.tier_pitch_px * zs - style.geometry.layouts.slot_hint.lift_px * zs];
   }
   private placeHints(): void {
     const st = this.game.stage;

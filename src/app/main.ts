@@ -62,6 +62,8 @@ async function boot(): Promise<void> {
   const ads = new AdFlow({
     transport: adsTransport,
     lateRewardMs: config.ads.lateRewardMs,
+    noEventMs: config.ads.noEventMs,
+    openMs: config.ads.openMs,
     skipFirstResultOfSession: config.ads.skipFirstResultOfSession,
     beforeShow: async () => {
       runtime.beforeAd();

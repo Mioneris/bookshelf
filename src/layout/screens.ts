@@ -15,6 +15,11 @@ export interface UiNumbers {
   /** толщины, u */
   icon_thick: number;
   star_thick: number;
+  /** ступени глубины (style.json → render3d.ui.steps), u */
+  panel_lift: number;
+  content_lift: number;
+  collection_back: number;
+  collection_plaque_lift: number;
   /** кегли, px при масштабе зон 1 (style.json → ui.font.sizes) */
   font: Record<'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name', number>;
   /** иконки: рамка модели и размеры на плитке, круглая кнопка (style.json → ui.icons, ui.size) */
@@ -157,7 +162,7 @@ function langPanel(b: B, data: LayoutData, l: GameLayout, st: MenuState, n: UiNu
   const o = orientData(data, l) as unknown as { pause: { panel: Rect } };
   const panel = o.pause.panel;
   const f = b.f;
-  const pd = n.overlay.panel_depth_u + 8;
+  const pd = n.overlay.panel_depth_u + n.panel_lift;
   b.v.dim = dimOf(n, 'consent');
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
@@ -167,7 +172,7 @@ function langPanel(b: B, data: LayoutData, l: GameLayout, st: MenuState, n: UiNu
   langs.forEach((code, i) => {
     const [bw, bh] = n.panel.button;
     const rc: Rect = [panel[0] + (panel[2] - bw) / 2, panel[1] + n.panel.lang.first_y + i * n.panel.lang.step_y, bw, bh];
-    b.button(`lang:${code}`, code === st.lang ? 'ui_button_accent_188' : 'ui_button_dim_188', rc, st.labels.langNames[code]!, pd + 14, code === st.lang);
+    b.button(`lang:${code}`, code === st.lang ? 'ui_button_accent_188' : 'ui_button_dim_188', rc, st.labels.langNames[code]!, pd + n.content_lift, code === st.lang);
   });
   b.hit('lang_close', [0, 0, 0, 0]);
 }
@@ -183,16 +188,16 @@ export function pauseView(data: LayoutData, l: GameLayout, st: PauseState, n: Ui
   const f = frameOf(data, l);
   const b = new B(f, n);
   b.v.dim = dimOf(n, 'pause');
-  const pd = n.overlay.panel_depth_u + 8;
+  const pd = n.overlay.panel_depth_u + n.panel_lift;
   const [pcx, pcy] = center(f.r(panel));
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
   const [bw, bh] = n.panel.button;
   const x = panel[0] + (panel[2] - bw) / 2;
   const [y0, y1, y2] = n.panel.pause.buttons_y as [number, number, number];
-  b.button('resume', 'ui_button_accent_188', [x, panel[1] + y0, bw, bh], st.labels.resume, pd + 14, true);
-  b.button('restart', 'ui_button_dim_188', [x, panel[1] + y1, bw, bh], st.labels.restart, pd + 14, false);
-  b.button('menu', 'ui_button_dim_188', [x, panel[1] + y2, bw, bh], st.labels.menu, pd + 14, false);
-  b.round('sound', panel[0] + panel[2] / 2, panel[1] + n.panel.pause.sound_y, st.muted ? 'icon_mute' : 'icon_sound', pd + 14);
+  b.button('resume', 'ui_button_accent_188', [x, panel[1] + y0, bw, bh], st.labels.resume, pd + n.content_lift, true);
+  b.button('restart', 'ui_button_dim_188', [x, panel[1] + y1, bw, bh], st.labels.restart, pd + n.content_lift, false);
+  b.button('menu', 'ui_button_dim_188', [x, panel[1] + y2, bw, bh], st.labels.menu, pd + n.content_lift, false);
+  b.round('sound', panel[0] + panel[2] / 2, panel[1] + n.panel.pause.sound_y, st.muted ? 'icon_mute' : 'icon_sound', pd + n.content_lift);
   return b.v;
 }
 
@@ -208,7 +213,7 @@ export function confirmView(data: LayoutData, l: GameLayout, st: ConfirmState, n
   const f = frameOf(data, l);
   const b = new B(f, n);
   b.v.dim = dimOf(n, 'consent');
-  const pd = n.overlay.panel_depth_u + 8;
+  const pd = n.overlay.panel_depth_u + n.panel_lift;
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
@@ -217,8 +222,8 @@ export function confirmView(data: LayoutData, l: GameLayout, st: ConfirmState, n
   const [bw, bh] = n.panel.button;
   const x = panel[0] + (panel[2] - bw) / 2;
   const [yc, yb] = n.panel.consent.buttons_y as [number, number];
-  b.button('confirm', 'ui_button_accent_188', [x, panel[1] + yc, bw, bh], st.yes, pd + 14, true);
-  b.button('back', 'ui_button_dim_188', [x, panel[1] + yb, bw, bh], st.back, pd + 14, false);
+  b.button('confirm', 'ui_button_accent_188', [x, panel[1] + yc, bw, bh], st.yes, pd + n.content_lift, true);
+  b.button('back', 'ui_button_dim_188', [x, panel[1] + yb, bw, bh], st.back, pd + n.content_lift, false);
   return b.v;
 }
 
@@ -233,14 +238,14 @@ export function allDoneView(data: LayoutData, l: GameLayout, st: AllDoneState, n
   const panel = (orientData(data, l) as unknown as { pause: { panel: Rect } }).pause.panel;
   const f = frameOf(data, l);
   const b = new B(f, n);
-  const pd = n.overlay.panel_depth_u + 8;
+  const pd = n.overlay.panel_depth_u + n.panel_lift;
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
   b.v.texts.push({ text: st.title, cx: pcx, cy: pr[1] + n.panel.all_done.title_y * f.zs, size: n.font.all_done_title * f.zs, weight: 700, color: n.colors.ink });
   // строка не шире панели: переносится по словам в слое сцены (maxW), здесь — лимит ширины
   b.v.texts.push({ text: st.body, cx: pcx, cy: pr[1] + n.panel.all_done.body_y * f.zs, size: n.font.body * f.zs, weight: 400, color: n.colors.ink, align: 'center', maxW: n.panel.body_max_w * f.zs });
-  b.button('to_menu', 'ui_button_accent_188', [panel[0] + (panel[2] - n.panel.button[0]) / 2, panel[1] + n.panel.all_done.button_y, n.panel.button[0], n.panel.button[1]], st.button, pd + 14, true);
+  b.button('to_menu', 'ui_button_accent_188', [panel[0] + (panel[2] - n.panel.button[0]) / 2, panel[1] + n.panel.all_done.button_y, n.panel.button[0], n.panel.button[1]], st.button, pd + n.content_lift, true);
   return b.v;
 }
 
@@ -299,9 +304,10 @@ interface CollLayout {
   counter: Rect;
   play: Rect;
   zoom_scale: number;
-  plaque_x_px?: number;
+  plaque_x_px: number;
   plaque_px: [number, number];
-  plaque_below_px?: number;
+  plaque_below_px: number;
+  plaque_row_dy_px: number;
 }
 
 export interface CollectionResult {
@@ -349,7 +355,7 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
       b.model({ model: 'shelf_side', cx: lx, cy: ly, depth: front, merge: true, sy: scaleY });
     }
     const [kx, ky] = f.p(cxMid, floorY + SHELF_BOARD_PX);
-    b.model({ model: 'shelf_back', cx: kx, cy: ky, depth: front - 60, merge: true, tint: fam.back, sy: (tierH + SHELF_BOARD_PX) / GAME_BACK_PX });
+    b.model({ model: 'shelf_back', cx: kx, cy: ky, depth: front + n.collection_back, merge: true, tint: fam.back, sy: (tierH + SHELF_BOARD_PX) / GAME_BACK_PX });
     // издания: first_slot_x и item_x — левый край (как в плоском макете v4), начало модели — середина корешка
     const rw = n.rare.w * c.rare_scale;
     fam.editions.forEach((e, k) => {
@@ -373,10 +379,10 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
     // плашка «тема · n/4»
     const owned = fam.editions.filter((e) => e.owned).length;
     const [pw, ph] = c.plaque_px;
-    const plx = rows ? x0 + (c.plaque_x_px ?? 14) + pw / 2 : cxMid;
-    const ply = rows ? y0 + ph / 2 + 2 : y0 + sh + (c.plaque_below_px ?? 8) + ph / 2;
+    const plx = rows ? x0 + c.plaque_x_px + pw / 2 : cxMid;
+    const ply = rows ? y0 + ph / 2 + c.plaque_row_dy_px : y0 + sh + c.plaque_below_px + ph / 2;
     const [px, py] = f.p(plx, ply);
-    b.model({ model: 'ui_plaque', cx: px, cy: py, depth: n.depth.shelf_front + 8, merge: true });
+    b.model({ model: 'ui_plaque', cx: px, cy: py, depth: n.depth.shelf_front + n.collection_plaque_lift, merge: true });
     b.v.texts.push({ text: `${fam.name} · ${owned}/${fam.editions.length}`, cx: px, cy: py, size: n.font.plaque * f.zs, weight: 700, color: n.colors.ink });
   });
   // нижняя доска ряда
@@ -446,7 +452,7 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
   const f = frameOf(data, l);
   const b = new B(f, n);
   const land = l.orientation === 'landscape';
-  const d = n.overlay.panel_depth_u + 8 + 14;
+  const d = n.overlay.panel_depth_u + n.panel_lift + n.content_lift;
   b.v.rects = [{ rect: f.r(r.divider), color: n.colors.surface_dim }];
   b.button('to_menu', land ? 'ui_button_surface_156' : 'ui_button_surface_126', r.to_menu, st.labels.toMenu, d, false);
   if (st.phase === 'offer' && st.chance !== null) {

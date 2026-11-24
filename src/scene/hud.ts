@@ -50,7 +50,7 @@ export interface HudState {
 
 const U_FACE = DEPTH.ui_face;
 const OV = style.render3d.ui.overlay;
-const ICON_THICK = 1.8;
+const STEPS = style.render3d.ui.steps; // R-34: ступени глубины из данных
 const INK = style.ui.ink as string;
 const ACCENT = style.ui.accent as string;
 const STAR = style.ui.star as string;
@@ -141,15 +141,15 @@ export class Hud {
 
     // игра: пауза и звук (заглушки до Ф2г), кнопка рекламы, главная кнопка
     add('ui_round_surface', () => this.rects.pause, U_FACE, gameOn);
-    add('icon_pause', () => this.rects.pause, U_FACE + ICON_THICK, gameOn);
+    add('icon_pause', () => this.rects.pause, U_FACE + STEPS.icon_thick_u, gameOn);
     add('ui_round_surface', () => this.rects.sound, U_FACE, gameOn);
-    add('icon_sound', () => this.rects.sound, U_FACE + ICON_THICK, () => gameOn() && !this.state.muted);
-    add('icon_mute', () => this.rects.sound, U_FACE + ICON_THICK, () => gameOn() && this.state.muted);
+    add('icon_sound', () => this.rects.sound, U_FACE + STEPS.icon_thick_u, () => gameOn() && !this.state.muted);
+    add('icon_mute', () => this.rects.sound, U_FACE + STEPS.icon_thick_u, () => gameOn() && this.state.muted);
     for (let i = 0; i < 2; i++) {
       const on = (): boolean => gameOn() && i < this.state.goals.length;
       add('ui_chip_plaque', () => this.rects.chips[i] ?? this.rects.chips[0]!, U_FACE, on, { chip: true });
       for (const id of ['color', 'height', 'cozy'] as const) {
-        add(`icon_goal_${id}`, () => this.iconRect(this.rects.chips[i] ?? this.rects.chips[0]!), U_FACE + ICON_THICK, () => on() && this.state.goals[i]?.id === id);
+        add(`icon_goal_${id}`, () => this.iconRect(this.rects.chips[i] ?? this.rects.chips[0]!), U_FACE + STEPS.icon_thick_u, () => on() && this.state.goals[i]?.id === id);
       }
     }
     const M = style.geometry.layouts.buttons.models;
@@ -158,8 +158,8 @@ export class Hud {
       const btn = (): RewardBtn | null => this.state.rewards[which];
       add(M.reward, rect, U_FACE, () => gameOn() && !!btn() && btn()!.active);
       add(M.reward, rect, U_FACE, () => gameOn() && !!btn() && !btn()!.active, { alpha: DISABLED_ALPHA });
-      add('icon_ad', () => this.rewardIcon(which), U_FACE + ICON_THICK, () => gameOn() && !!btn() && btn()!.active);
-      add('icon_ad', () => this.rewardIcon(which), U_FACE + ICON_THICK, () => gameOn() && !!btn() && !btn()!.active, { alpha: DISABLED_ALPHA });
+      add('icon_ad', () => this.rewardIcon(which), U_FACE + STEPS.icon_thick_u, () => gameOn() && !!btn() && btn()!.active);
+      add('icon_ad', () => this.rewardIcon(which), U_FACE + STEPS.icon_thick_u, () => gameOn() && !!btn() && !btn()!.active, { alpha: DISABLED_ALPHA });
     }
     const solo = (): boolean => !this.state.rewards.hint && !this.state.rewards.reshake;
     add(M.primary_on, () => this.rects.primary, U_FACE, () => gameOn() && !solo() && this.state.primaryActive, { scale: pulse });
@@ -169,22 +169,22 @@ export class Hud {
 
     // результат
     const resOn = (): boolean => !!this.state.result;
-    const panelD = OV.panel_depth_u + 8;
+    const panelD = OV.panel_depth_u + STEPS.panel_lift_u;
     add('ui_panel_result_portrait', () => this.res.panel, panelD, () => resOn() && this.layout.orientation === 'portrait');
     add('ui_panel_result_landscape', () => this.res.panel, panelD, () => resOn() && this.layout.orientation === 'landscape');
     for (let i = 0; i < 3; i++) {
-      add('icon_star', () => this.res.stars[i]!, panelD + 2.6, () => resOn() && i < this.state.result!.shown, { scale: () => this.starPop(i) });
-      add('icon_star_empty', () => this.res.stars[i]!, panelD + 2.6, () => resOn() && i >= this.state.result!.shown);
+      add('icon_star', () => this.res.stars[i]!, panelD + STEPS.star_thick_u, () => resOn() && i < this.state.result!.shown, { scale: () => this.starPop(i) });
+      add('icon_star_empty', () => this.res.stars[i]!, panelD + STEPS.star_thick_u, () => resOn() && i >= this.state.result!.shown);
     }
     for (let i = 0; i < 2; i++) {
       const on = (): boolean => resOn() && i < this.state.result!.goals.length;
-      add('ui_chip_plaque', () => this.res.chips[i] ?? this.res.chips[0]!, panelD + 14, on, { chip: true });
+      add('ui_chip_plaque', () => this.res.chips[i] ?? this.res.chips[0]!, panelD + STEPS.content_lift_u, on, { chip: true });
     }
     const land = (): boolean => this.layout.orientation === 'landscape';
-    add('ui_button_accent_264', () => this.res.next, panelD + 14, () => resOn() && !land());
-    add('ui_button_accent_156', () => this.res.next, panelD + 14, () => resOn() && land());
-    add('ui_button_surface_126', () => this.res.again, panelD + 14, () => resOn() && !land());
-    add('ui_button_surface_156', () => this.res.again, panelD + 14, () => resOn() && land());
+    add('ui_button_accent_264', () => this.res.next, panelD + STEPS.content_lift_u, () => resOn() && !land());
+    add('ui_button_accent_156', () => this.res.next, panelD + STEPS.content_lift_u, () => resOn() && land());
+    add('ui_button_surface_126', () => this.res.again, panelD + STEPS.content_lift_u, () => resOn() && !land());
+    add('ui_button_surface_156', () => this.res.again, panelD + STEPS.content_lift_u, () => resOn() && land());
 
     const mkText = (): { canvas: HTMLCanvasElement; tex: CanvasTexture; mesh: Mesh } => {
       const canvas = document.createElement('canvas');
@@ -262,12 +262,12 @@ export class Hud {
       p.group.matrixWorldNeedsUpdate = true;
     }
     this.drawText();
-    this.placePlane(this.textMesh, U_FACE + ICON_THICK + 0.4, layout);
+    this.placePlane(this.textMesh, U_FACE + STEPS.icon_thick_u + STEPS.text_lift_u, layout);
     const res = !!state.result;
     this.resText.mesh.visible = res;
     this.dim.visible = res;
     if (res) {
-      this.placePlane(this.resText.mesh, OV.panel_depth_u + 8 + 14 + ICON_THICK + 0.4, layout);
+      this.placePlane(this.resText.mesh, OV.panel_depth_u + STEPS.panel_lift_u + STEPS.content_lift_u + STEPS.icon_thick_u + STEPS.text_lift_u, layout);
       const [w, h] = layout.window;
       const f = this.stage.layerMatrix([0, 0], OV.dim_depth_u, 1);
       this.dim.matrix.copy(f).multiply(new Matrix4().makeTranslation((w * PX) / 2, -(h * PX) / 2, 0)).multiply(new Matrix4().makeScale(w * PX * 1.1, h * PX * 1.1, 1));

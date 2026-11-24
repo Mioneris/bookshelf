@@ -45,6 +45,10 @@ export interface Geometry {
       body_max_w: number;
     };
     level_tile: { number_y: number; stars_y: number; star_step_px: number; lock_y: number; locked_alpha: number };
+    /** R-34 (v19): отступ чипов целей от краёв верхней полосы, px (общий для обеих раскладок) */
+    top_bar: { chip_inset_px: number };
+    /** R-34 (v19): метка подсказки слота выше низа яруса, px */
+    slot_hint: { lift_px: number };
     goal_banner: { model: string; size_px: [number, number]; below_top_bar_px: number; icon_dx_px: number; text_dx_px: number; text_max_w_px: number; lift_u: number };
     near_banner: { pad_x_px: number; h_px: number; radius_px: number; top_dy_px: number; text_y_px: number; color: string; alpha: number };
     goal_chip: { icon_x_px: number; pct_right_px: number; pct_y: number; bar_x_px: number; bar_right_px: number; bar_y: number; bar_h_px: number; track_alpha: number; mark_r_px: number; highlight_line_px: number };
@@ -120,6 +124,8 @@ export interface Render3d {
     text_material: string;
     min_hit_css_px: number;
     overlay: { dim_depth_u: number; panel_depth_u: number; zoom_depth_u: number; dim_alpha: { pause: number; consent: number; zoom: number } };
+    /** R-34 (v19): ступени глубины интерфейса, u от стены */
+    steps: { icon_thick_u: number; star_thick_u: number; panel_lift_u: number; content_lift_u: number; text_lift_u: number; collection_back_u: number; collection_plaque_lift_u: number };
   };
   light: {
     exposure: number;
