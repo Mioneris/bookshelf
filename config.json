@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "geometry": {
     "thickness_u": [
       24,
@@ -687,6 +687,16 @@
     },
     "body_gap_ms": 120,
     "music_gain": 0.5,
-    "sfx_gain": 1.0
+    "sfx_gain": 1.0,
+    "fallback_effect_ms": 250
+  },
+  "ui": {
+    "banner_ms": 2000,
+    "near_banner_ms": 2600,
+    "near_highlight_ms": 1500
+  },
+  "tutorial": {
+    "hand_period_ms": 1800,
+    "hand_pause": 0.15
   }
 }

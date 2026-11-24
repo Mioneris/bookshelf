@@ -227,6 +227,9 @@
 | `levels[]` | таблица выше | пороги звёзд и параметры уровней, в том числе `items`, `mags`, `comics` |
 | `ads.skipFirstResultOfSession` | true | interstitial не показывается на первом результате сессии |
 | `audio.*` | `music` `music_main`; `formats` ogg, mp3; `sfx` — 15 имён; `knock_min_mps` 0,3; `thud_min_mps` 1,6; `full_gain_mps` 4; `gain_min` 0,35; `gain_jitter` 0,15; `pitch_jitter` 0,06; `max_voices` thud 4, knock 5, всего 10; `min_gap_ms` thud 70, knock 45; `body_gap_ms` 120; `music_gain` 0,5; `sfx_gain` 1 | звук (раздел «Звук»; допущение 31). Числа порогов, голосов и уровней — стартовые, не измерены; подбираются на слух на телефоне. Машинной копии в приложении A нет: ключ `audio` ведёт штаб |
+| `audio.fallback_effect_ms` | 250 | длительность голоса эффекта, пока файл не декодирован (очередь кучи) |
+| `ui.banner_ms`, `ui.near_banner_ms`, `ui.near_highlight_ms` | 2000, 2600, 1500 | баннер цели уровня; баннер «Почти!»; подсветка цели после него, мс |
+| `tutorial.hand_period_ms`, `tutorial.hand_pause` | 1800, 0,15 | цикл руки обучения ур. 1; доля паузы в начале и в конце цикла |
 | `ads.lateRewardMs`, `save.autosaveSec`, аналитика ≤ 15/мин | значения штаба | общие числа платформы, `PLATFORM.md` §3.2, §4, §9; в этот spec не дублируются |
 
 Ширины `items.list[].w_u` выводятся из пикселей `style.json` (`round(w_px / 0,875)`), размеры `kinds.*` — из размеров «Стиля» (R-8 в `to-mechanics.md`). Если «Стиль» поменяет размеры, эти числа меняются вместе с ними, а замер кучи перезапускается.
