@@ -6,7 +6,7 @@ import { bannerFor } from '../domain/tutorial';
 import { getLang, setLang, t, type Lang } from '../i18n/strings';
 import { hitRectCss, separate } from '../layout/hud';
 import type { GameLayout } from '../layout/layout';
-import { allDoneView, collectionView, confirmView, frameOf, loadingView, menuView, pauseView, resultExtrasView, revealView, coverView, zoomView, type ShelfFamily } from '../layout/screens';
+import { allDoneView, collectionView, confirmView, frameOf, loadingView, menuView, pauseView, resultExtrasView, revealOverPanelView, zoomView, type ShelfFamily } from '../layout/screens';
 import { emptyView, type View } from '../layout/view';
 import type { AdsPort, AnalyticsPort, PlatformPort } from '../platform/ports';
 import { requestReward } from './rewards';
@@ -328,23 +328,14 @@ export class Shell {
       } else if (s.screen === 'result' && this.d.play.resultOpen) {
         const o = this.offer;
         const ed = o.edition ? { id: o.edition, name: t(`rare.${o.edition}`) } : null;
-        view = resultExtrasView(
-          data,
-          l,
-          {
-            chance: o.phase === 'none' ? null : o.chance,
-            phase: o.phase,
-            edition: ed,
-            adAvailable: this.d.ads.isRewardedSupported,
-            labels: { chance: t('ui.chance').replace('{n}', String(Math.round(o.chance * 100))), open: t('ui.open'), ad: t('ui.ad_double'), toMenu: t('ui.menu'), miss: t('ui.rare_miss'), fresh: t('ui.new_edition') },
-          },
-          n,
-        );
-        if (revealOpen) {
-          // под затемнением остаются модели панели; текст и зоны — только у «Крупно»
-          const z = revealView(data, l, { edition: ed!, labels: { fresh: t('ui.new_edition'), hint: t('ui.tap_continue') } }, n);
-          view = coverView(view, z);
-        }
+        const extras = {
+          chance: o.phase === 'none' ? null : o.chance,
+          phase: o.phase,
+          edition: ed,
+          adAvailable: this.d.ads.isRewardedSupported,
+          labels: { chance: t('ui.chance').replace('{n}', String(Math.round(o.chance * 100))), open: t('ui.open'), ad: t('ui.ad_double'), toMenu: t('ui.menu'), miss: t('ui.rare_miss'), fresh: t('ui.new_edition') },
+        };
+        view = revealOpen ? revealOverPanelView(data, l, extras, { edition: ed!, labels: { fresh: t('ui.new_edition'), hint: t('ui.tap_continue') } }, n) : resultExtrasView(data, l, extras, n);
       } else if (this.banner && this.d.now() < this.banner.until && s.screen === 'game') view = this.bannerView(l);
     } else if (s.screen === 'menu') {
       const stars = config.levels.map((lv) => this.d.profile.stars(lv.id));

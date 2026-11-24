@@ -520,3 +520,12 @@ export function revealView(data: LayoutData, l: GameLayout, st: RevealState, n: 
   b.hit('reveal_close', [0, 0, 0, 0]);
   return b.v;
 }
+
+/**
+ * Экран результата под «Крупно»: модели панели (кнопки) остаются под затемнением, издание из блока редкого — нет
+ * (оно «вылетело» крупно; в блок вернётся после касания, rare_kept), текст панели и зоны закрыты.
+ */
+export function revealOverPanelView(data: LayoutData, l: GameLayout, extras: ResultExtrasState, reveal: RevealState, n: UiNumbers): View {
+  const under = resultExtrasView(data, l, { ...extras, edition: null }, n);
+  return coverView(under, revealView(data, l, reveal, n));
+}

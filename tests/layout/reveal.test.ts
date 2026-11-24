@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeGameLayout, type LayoutData } from '../../src/layout/layout';
 import { hitRectCss, separate } from '../../src/layout/hud';
-import { coverView, frameOf, resultExtrasView, revealView } from '../../src/layout/screens';
+import { frameOf, resultExtrasView, revealOverPanelView, revealView } from '../../src/layout/screens';
 import { pickHit } from '../../src/app/inputMath';
 import { uiNumbers as n } from '../../src/app/uiNumbers';
 import styleJson from '../../assets/style.json';
@@ -64,9 +64,12 @@ describe('R-33 а «Крупно»: раскладка', () => {
       const under = resultExtrasView(data, l, extras, n); // панель результата: «В меню» и пр. — зоны есть
       expect(under.hits.length).toBeGreaterThan(0);
       const top = revealView(data, l, st, n);
-      const v = coverView(under, top);
+      const v = revealOverPanelView(data, l, extras, st, n);
       expect(v.hits).toEqual([{ id: 'reveal_close', rect: [0, 0, 0, 0] }]);
-      expect(v.models.length).toBe(under.models.length + top.models.length); // панель остаётся под затемнением
+      // модели панели (кнопки) остаются под затемнением; издание из блока — нет (оно показано крупно), крупная модель одна
+      expect(v.models.filter((m) => m.model.startsWith('rare_'))).toHaveLength(1);
+      expect(v.models.length).toBe(under.models.length - 1 + top.models.length);
+      expect(v.models.some((m) => m.model.startsWith('ui_button'))).toBe(true);
       expect(v.texts).toEqual(top.texts); // текст панели не рисуется
       const toCss = (rs: [number, number, number, number][]): [number, number, number, number][] => separate(rs.map((r) => hitRectCss(r, l.k, styleJson.render3d.ui.min_hit_css_px))) as never;
       // точки, где лежат кнопки панели под затемнением, и произвольные: нажатие всегда закрывает показ, а не «В меню»
