@@ -138,7 +138,7 @@ P3 без фазы (страховка лотка, `freeze_ms` 0,03 %) закр�
 1. ПРОЧИТАЙ
 - CLAUDE.md (подгрузился), docs/workflow.md (§5, §10–§12), docs/commands.md, reports/TEMPLATE.md, reports/F2d.md.
 - docs/spec.md «Звук» (включая «Вторая очередь»), docs/PLATFORM.md §5, docs/requests/to-audio.md R-36 (имена слотов), LICENSES.md.
-- docs/requests/to-style.md R-35 (ответ «Стиля» — ключи v20: […]), docs/STYLE.md «Показ выпавшего издания и мелочь яруса», «Числа интерфейса».
+- docs/requests/to-style.md R-35 (ответ «Стиля» — ключи v20: `<о>.collection.title_plaque`, `ui.font.sizes.screen_title_plaque`, `<о>.result.reveal_v20`, `<о>.collection.lamp_cord_px_v20`) и docs/requests/to-hq.md R-39 (что именно переключить), docs/STYLE.md «Показ выпавшего издания и мелочь яруса», «Числа интерфейса».
 - Данные: config.json → audio (новые ключи), style.json (allowlist pack, если там).
 - Код: src/audio/{engine,heapVoices}.ts, src/app/{play,shake,shell}.ts, src/scene/fx.ts (пыль, блик-волна), src/physics/tray.ts (столкновения, тип тела), tools/lib/audio-check.mjs, tests/audio/**; для R-35 — src/app/collection.ts, src/layout/screens.ts, src/app/shell.ts (lampFor), tools/lib/{config,models}-check.mjs (проверки style.json).
 
@@ -154,7 +154,7 @@ P3 без фазы (страховка лотка, `freeze_ms` 0,03 %) закр�
 2) События: пыль и листки — со стартом встряски; отклик на постановку — при привязке на ярус (вместе с book_snap или вместо — как скажет ответ «Аудио» и spec); финал — с блик-волной на ★★★; падение мелочей — столкновения тел-мелочей по тем же порогам скорости, что куча; фон кучи — подложка на время падения, гаснет к сну.
 3) Голоса: новые события в той же очереди (чистая функция, тест на списке событий), лимиты из config.
 4) Тишина в рекламе, паузе и при скрытии — те же правила, тест на двойнике.
-5) R-35: ключи style.json v20 из ответа «Стиля» читаются (заголовок «Моей полки», «Крупно», лампа «Моей полки»); запасных ?? нет; check:data — тип и диапазон; кадры collection и result_reveal соответствуют макету «Стиля», контраст заголовка ≥ release.shots.contrast_min в шести темах (известное отступление в стенде снять).
+5) R-35 по R-39 (to-hq.md): (а) collectionView в src/layout/screens.ts — заголовок на модели <о>.collection.title_plaque.model (ui_plaque) в rect, на глубине ui_counter, текст по центру плашки, кегль ui.font.sizes.screen_title_plaque 15, вес 700, ui.ink; ключ title больше не читать; (б) revealView читает <о>.result.reveal_v20 вместо reveal; tests/layout/reveal.test.ts, первый тест — ожидаемые числа портрет 139 / 381 / 410 / 572, ландшафт 53,4 / 270,6 / 294,6 / 314,6 (опорный экран); (в) lampFor в src/app/shell.ts — для collection lamp_cord_px_v20 вместо lamp_cord_px; (г) tools/shots.mjs — у сцены collection снять contrastKnown; collection снимать ещё и в одной детской теме (kids_*) — «Play» в ландшафте там 4,35 (решение по нему — в блоке «Решения Ильяса» ниже, если штаб его вписал). Запасных ?? нет; прежние title, reveal, lamp_cord_px код не читает (их удалит «Стиль» заявкой). Кадры collection и result_reveal совпадают с кадрами R-35 (r35/ лаборатории «Стиль» — в отчёт числами: контраст, зазоры, пересечение лампы с изданиями 0).
 6) Проверки: npm ci && npm run check, npm run pack (вес архива и allowlist), npm run audit:release, npm run shots (вне правок R-35 — 0 отличий).
 
 5. ВЫХОД
