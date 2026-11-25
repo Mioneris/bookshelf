@@ -677,7 +677,8 @@
       "star_2",
       "star_3",
       "rare_drop",
-      "ui_click"
+      "ui_click",
+      "finale_glow"
     ],
     "knock_min_mps": 0.3,
     "thud_min_mps": 1.6,
