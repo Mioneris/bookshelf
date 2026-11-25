@@ -1,6 +1,6 @@
 // Ф3д: замеры стендом по сборке build:measure (dist-measure/). Подкоманды: calls (вызовы кадра по экранам).
 // Запуск: node tools/f3d.mjs calls [--no-build]. Не телефон: Chromium SwiftShader.
-import { createReadStream, existsSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createReadStream, existsSync, statSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { execSync } from 'node:child_process';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
@@ -86,6 +86,49 @@ if (cmd === 'calls') {
     }
   }
   writeFileSync(join(root, 'release', 'f3d', 'calls.json'), JSON.stringify(rows, null, 1));
+}
+
+if (cmd === 'overflow') {
+  // перелив кучи (u, из tests/physics/f3d-overflow.test.ts) → логические px раскладки «работа» через камеру игры; против чипов и кнопок верхней панели
+  const data = JSON.parse(readFileSync(join(root, 'release', 'f3d', 'overflow.json'), 'utf8'));
+  const wins = { '712x360': [712, 360], '844x390': [844, 390], '915x412': [915, 412], '568x320': [568, 320], '640x360': [640, 360] };
+  const report = [];
+  for (const [name, size] of Object.entries(wins)) {
+    for (const pos of [1, 0]) { // 1 — «работа» (кучу видит игрок), 0 — «встряска»
+      const { ctx, page } = await open('fresh=1&level=12', size);
+      const r = await page.evaluate(async ({ data, pos }) => {
+        const g = window.__game, play = window.__play;
+        g.seekSlide(pos);
+        g.detAdvance(200);
+        const st = g.stage, l = g.layout;
+        const rects = play.hud.rects;
+        const tr = { W: 379, rim: 215 };
+        const proj = (ov) => {
+          let top = Infinity, xs = [];
+          for (const x of [-tr.W / 2, 0, tr.W / 2]) for (const z of [69, 189]) { const [px, py] = st.trayToLayoutPx(x, tr.rim + ov, z); top = Math.min(top, py); xs.push(px); }
+          return { top, x0: Math.min(...xs), x1: Math.max(...xs) };
+        };
+        const base = proj(0);
+        const chips = rects.chips.map((c) => ({ bottom: c[1] + c[3], x0: c[0], x1: c[0] + c[2] }));
+        const bars = [...chips, { bottom: rects.pause[1] + rects.pause[3], x0: rects.pause[0], x1: rects.pause[0] + rects.pause[2] }, { bottom: rects.sound[1] + rects.sound[3], x0: rects.sound[0], x1: rects.sound[0] + rects.sound[2] }];
+        const hits = (top, x0, x1) => bars.filter((b) => top < b.bottom && x1 > b.x0 && x0 < b.x1).length;
+        const out = { k: l.k, position: l.position, rimTop: base.top, trayX: [base.x0, base.x1], chipBottomMax: Math.max(...bars.map((b) => b.bottom)), chips: chips.map((c) => [c.x0, c.x1, c.bottom]), levels: {} };
+        for (const [lv, arr] of Object.entries(data)) {
+          const tops = arr.map((ov) => proj(ov).top);
+          const overlap = arr.filter((ov) => { const p = proj(ov); return hits(p.top, p.x0, p.x1) > 0; }).length;
+          const risePx = arr.map((ov) => base.top - proj(ov).top);
+          out.levels[lv] = { n: arr.length, above: arr.filter((x) => x > 0).length, maxOverU: Math.max(...arr), maxRisePx: Math.max(...risePx), minTop: Math.min(...tops), overlap };
+        }
+        return out;
+      }, { data, pos });
+      report.push({ win: name, pos, ...r });
+      if (Object.values(r.levels).some((v) => v.overlap > 0)) process.exitCode = 1; // тело перекрыло нажимаемый элемент — провал стенда
+      console.log(`${name} ${pos ? 'работа ' : 'встряска'} k=${r.k.toFixed(2)} кромка ящика y=${r.rimTop.toFixed(1)} низ чипов/кнопок y=${r.chipBottomMax.toFixed(1)} запас ${(r.rimTop - r.chipBottomMax).toFixed(1)} лог.px; ящик x ${r.trayX.map((v) => v.toFixed(0)).join('…')}; чипы ${r.chips.map((c) => `[${c[0].toFixed(0)}…${c[1].toFixed(0)}]`).join(' ')}`);
+      for (const [lv, v] of Object.entries(r.levels)) console.log(`   ур.${lv}: выше края ${v.above}/${v.n}, макс. перелив ${v.maxOverU.toFixed(1)} u, подъём макс. ${v.maxRisePx.toFixed(1)} лог.px, верх y=${v.minTop.toFixed(1)}, перекрыли чип/кнопку: ${v.overlap}`);
+      await ctx.close();
+    }
+  }
+  writeFileSync(join(root, 'release', 'f3d', 'overflow-screen.json'), JSON.stringify(report, null, 1));
 }
 await browser.close();
 srv.close();
