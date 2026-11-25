@@ -279,6 +279,26 @@ describe('check:data — мутации', () => {
     bad((d) => (d.config.release.shots.contrast_min = 0.5), 'contrast_min');
     bad((d) => delete d.config.release.shots, 'release.shots');
   });
+  // Ф3в: config.json v9
+  it('quality.* и release.shots.diff_level: плохие значения', () => {
+    const bad = (mut: (d: D) => void, part: string) => {
+      const d = fresh();
+      mut(d);
+      expect(errs(d).some((e) => e.includes(part)), part).toBe(true);
+    };
+    expect(errs(fresh())).toEqual([]);
+    bad((d) => delete d.config.quality, 'нет ключа quality');
+    bad((d) => (d.config.quality.fps_threshold = 0), 'quality.fps_threshold');
+    bad((d) => (d.config.quality.warmup_ms = -1), 'quality.warmup_ms');
+    bad((d) => (d.config.quality.window_ms = '3000'), 'quality.window_ms');
+    bad((d) => delete d.config.quality.window_ms, 'quality.window_ms');
+    bad((d) => (d.config.quality.bad_windows = 0), 'quality.bad_windows');
+    bad((d) => (d.config.quality.bad_windows = 1.5), 'quality.bad_windows');
+    bad((d) => (d.config.release.shots.diff_level = 0), 'diff_level');
+    bad((d) => (d.config.release.shots.diff_level = 256), 'diff_level');
+    bad((d) => (d.config.release.shots.diff_level = 7.5), 'diff_level');
+    bad((d) => delete d.config.release.shots.diff_level, 'diff_level');
+  });
   it('style: ландшафт, переезд, eye_x, свечение финала', () => {
     const bad = (mut: (d: D) => void, part: string) => {
       const d = fresh();

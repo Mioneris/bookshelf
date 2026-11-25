@@ -2,7 +2,7 @@
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 const isInt = (x) => Number.isInteger(x);
 
-const TOP_KEYS = ['version', 'geometry', 'kinds', 'cozy', 'rare', 'hint', 'shake', 'physics', 'input', 'rewarded', 'progress', 'items', 'tray', 'levels', 'release', 'ads', 'save', 'analytics', 'audio', 'ui', 'tutorial'];
+const TOP_KEYS = ['version', 'geometry', 'kinds', 'cozy', 'rare', 'hint', 'shake', 'physics', 'input', 'rewarded', 'progress', 'items', 'tray', 'levels', 'release', 'ads', 'save', 'analytics', 'audio', 'ui', 'tutorial', 'quality'];
 
 export function checkConfig(config, style) {
   const e = [];
@@ -181,7 +181,13 @@ export function checkConfig(config, style) {
       num(sh, 'burn_level', 'release.shots', { int: true, min: 1, max: 255 });
       num(sh, 'burn_max', 'release.shots', { min: 0, max: 1 });
       num(sh, 'contrast_min', 'release.shots', { min: 1 });
+      num(sh, 'diff_level', 'release.shots', { int: true, min: 1, max: 255 }); // v9: порог сравнения кадров
     }
+  }
+  // v9: автоснижение профиля (src/scene/quality.ts)
+  if (obj(config.quality, 'quality')) {
+    for (const key of ['fps_threshold', 'warmup_ms', 'window_ms']) num(config.quality, key, 'quality', { gt: 0 });
+    num(config.quality, 'bad_windows', 'quality', { int: true, min: 1 });
   }
   if (obj(config.ads, 'ads')) {
     num(config.ads, 'lateRewardMs', 'ads', { gt: 0 });
