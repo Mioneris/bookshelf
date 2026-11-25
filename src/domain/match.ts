@@ -1,9 +1,11 @@
 // Партия: чистый слой состояния уровня (без three, Rapier, DOM). Правила — spec «Как книга ложится на полку»,
 // «Начало уровня и встряска», «Конец уровня». Числа — из DomainConfig / LevelCfg.
-import { hintSlots, neatShelf, referenceShelf } from './arrange';
+import { neatShelf, referenceShelf, hintSlots } from './arrange';
 import type { HintSlot } from './arrange';
 import { fitsTier } from './capacity';
 import { genSet } from './genSet';
+import { armHint, grabWithHint, hintAfterReshake } from './hintGrab';
+import type { HintGrabState } from './hintGrab';
 import type { GenSet } from './genSet';
 import { evalLevel, isPassed } from './score';
 import type { LevelEval } from './score';
@@ -47,6 +49,9 @@ export class Match {
   reshakeUsed = false;
   hintUsed = false;
   hintShown = false;
+  /** заряды подсказки при захвате (после награды); null — подсказка не взята */
+  private hintGrabState: HintGrabState | null = null;
+  private grabMark: HintSlot | null = null;
   stars = 0;
   best: Record<number, number> = {};
 
@@ -97,6 +102,8 @@ export class Match {
     this.reshakeUsed = false;
     this.hintUsed = false;
     this.hintShown = false;
+    this.hintGrabState = null;
+    this.grabMark = null;
     this.stars = 0;
   }
 
@@ -123,6 +130,7 @@ export class Match {
       this.trayIds.splice(ti, 1);
       this.hand = id;
       this.handOrigin = { kind: 'tray' };
+      this.markGrab(id);
       return true;
     }
     for (let t = 0; t < this.shelf.length; t++) {
@@ -131,6 +139,7 @@ export class Match {
         this.shelf[t]!.splice(i, 1);
         this.hand = id;
         this.handOrigin = { kind: 'shelf', tier: t, index: i };
+        this.markGrab(id);
         return true;
       }
     }
@@ -222,13 +231,33 @@ export class Match {
     return { kind: 'finished', stars: ev.stars, passed: isPassed(ev.stars, this.data.domain), newBest };
   }
 
-  hint(): HintSlot[] {
-    if (this.phase !== 'sorting' || this.hintUsed) return [];
-    const ref = referenceShelf(this.cfg, this.set.books, this.data.domain, this.setSeed);
-    const slots = hintSlots(ref, new Set(this.trayIds), this.data.domain.hint.charges);
+  /** Награда «подсказка»: выдаёт `hint.charges` зарядов. Слоты не показываются — метку получают следующие взятые книги (`hintMark`). */
+  hint(): boolean {
+    if (this.phase !== 'sorting' || this.hintUsed) return false;
     this.hintUsed = true;
     this.hintShown = true;
-    return slots;
+    this.hintGrabState = armHint(this.data.domain.hint.charges);
+    return true;
+  }
+
+  /** Метка слота для книги в руке (null — книга в руке без метки, руки нет или подсказка не взята). */
+  hintMark(): HintSlot | null {
+    return this.hand !== null ? this.grabMark : null;
+  }
+
+  /** Сколько книг ещё получат метку (0 — подсказка не взята или заряды вышли). */
+  hintChargesLeft(): number {
+    return this.hintGrabState?.left ?? 0;
+  }
+
+  private markGrab(id: number): void {
+    this.grabMark = null;
+    if (!this.hintGrabState) return;
+    const ref = referenceShelf(this.cfg, this.set.books, this.data.domain, this.setSeed);
+    const slot = hintSlots(ref, new Set([id]), 1)[0] ?? null;
+    const r = grabWithHint(this.hintGrabState, id, slot);
+    this.hintGrabState = r.state;
+    this.grabMark = r.mark;
   }
 
   /** Обучение ур. 1: следующие слоты по порядку эталона, бесплатно, без расхода подсказки. */
@@ -243,7 +272,9 @@ export class Match {
     this.reshakeUsed = true;
     this.loadSet(newSetSeed);
     this.allToTray();
-    this.hintShown = false; // hintUsed остаётся: одна подсказка за попытку
+    this.hintShown = false; // hintUsed остаётся: одна подсказка за попытку; оставшиеся заряды сохраняются, метки забыты
+    if (this.hintGrabState) this.hintGrabState = hintAfterReshake(this.hintGrabState);
+    this.grabMark = null;
     this.phase = 'shaking';
     return true;
   }
@@ -258,6 +289,8 @@ export class Match {
     this.stars = 0;
     this.hintUsed = false;
     this.hintShown = false;
+    this.hintGrabState = null;
+    this.grabMark = null;
     this.reshakeUsed = false;
   }
 

@@ -64,7 +64,7 @@ describe('Match: фазы', () => {
     m.startLevel(8, 1, 1);
     expect(m.grab(0)).toBe(false);
     expect(m.done()).toEqual({ kind: 'blocked' });
-    expect(m.hint()).toEqual([]);
+    expect(m.hint()).toBe(false);
     expect(m.reshake(9)).toBe(false);
     expect(m.next(1, 1)).toBe(false);
     m.again();
@@ -292,15 +292,17 @@ describe('Match: «Ещё раз», подсказка, «Ещё встряск�
     expect(m.trayIds).toEqual(tray);
     expect(m.hand).toBeNull();
   });
-  it('подсказка один раз за попытку', () => {
+  it('подсказка один раз за попытку: награда выдаёт заряды, слоты сразу не показываются', () => {
     const m = sorting(8, 2);
-    const h = m.hint();
-    expect(h).toHaveLength(cfg.hint.charges);
+    expect(m.hintChargesLeft()).toBe(0);
+    expect(m.hint()).toBe(true);
     expect(m.hintUsed && m.hintShown).toBe(true);
-    for (const s of h) expect(m.trayIds).toContain(s.itemId);
-    expect(m.hint()).toEqual([]);
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges);
+    expect(m.hintMark()).toBeNull();
+    expect(m.hint()).toBe(false);
     m.again();
-    expect(m.hint()).toHaveLength(cfg.hint.charges);
+    expect(m.hintChargesLeft()).toBe(0);
+    expect(m.hint()).toBe(true);
   });
   it('reshake один раз, новый набор', () => {
     const m = sorting(8, 2);
@@ -328,7 +330,7 @@ describe('Match: «Ещё раз», подсказка, «Ещё встряск�
     m.settled();
     expect(m.reshake(seed + 1)).toBe(false);
     expect(m.phase).toBe('sorting');
-    expect(m.hint()).toEqual([]);
+    expect(m.hint()).toBe(false);
   });
   it('reshake не работает в finished', () => {
     const m = sorting(1, 7);
@@ -364,4 +366,106 @@ describe('Match: тест-бот по эталону даёт ★★★', () => 
       expect(failures).toEqual([]);
     });
   }
+});
+
+describe('Match: подсказка при захвате', () => {
+  const refSlot = (m: Match, id: number) => {
+    const ref = referenceShelf(levels.find((l) => l.id === m.level)!, m.set.books, cfg, m.setSeed);
+    for (let t = 0; t < ref.length; t++) {
+      const i = ref[t]!.findIndex((it) => it.id === id);
+      if (i >= 0) return { itemId: id, tier: t, index: i };
+    }
+    return null;
+  };
+  const books = (m: Match) => m.trayIds.filter((id) => m.set.books.some((b) => b.id === id));
+
+  it('без награды метки нет', () => {
+    const m = sorting(8, 2);
+    expect(m.grab(books(m)[0]!)).toBe(true);
+    expect(m.hintMark()).toBeNull();
+  });
+  it('захват: метка на слоте эталона этой книги, пока книга в руке; отпустил — гаснет', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    const id = books(m)[3]!;
+    expect(m.grab(id)).toBe(true);
+    expect(m.hintMark()).toEqual(refSlot(m, id));
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges - 1);
+    m.drop(0, 0);
+    expect(m.hintMark()).toBeNull();
+  });
+  it('метку получают первые charges взятых книг, следующая — без метки', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    const ids = books(m).slice(0, cfg.hint.charges + 1);
+    ids.forEach((id, k) => {
+      expect(m.grab(id)).toBe(true);
+      if (k < cfg.hint.charges) expect(m.hintMark(), `книга ${k}`).toEqual(refSlot(m, id));
+      else expect(m.hintMark(), 'сверх зарядов').toBeNull();
+      m.cancel();
+    });
+    expect(m.hintChargesLeft()).toBe(0);
+  });
+  it('возврат в лоток заряд не возвращает; та же книга снова — метка бесплатно', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    const id = books(m)[0]!;
+    m.grab(id);
+    m.cancel();
+    expect(m.hintMark()).toBeNull();
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges - 1);
+    expect(m.trayIds).toContain(id);
+    m.grab(id);
+    expect(m.hintMark()).toEqual(refSlot(m, id));
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges - 1);
+  });
+  it('помеченная книга с яруса: метка снова, заряд не тратится', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    const id = books(m)[0]!;
+    m.grab(id);
+    m.drop(0, 0);
+    m.grab(id);
+    expect(m.hintMark()).toEqual(refSlot(m, id));
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges - 1);
+  });
+  it('мелочь не из эталона: метки нет, заряд цел', () => {
+    const m = sorting(15, 3);
+    const t = m.trayIds.find((id) => m.set.trinkets.some((x) => x.id === id));
+    if (t === undefined) return;
+    m.hint();
+    m.grab(t);
+    expect(m.hintMark()).toBeNull();
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges);
+  });
+  it('«Ещё раз» и «Заново» (again) снимают заряды и метку', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    m.grab(books(m)[0]!);
+    m.again();
+    expect(m.hintMark()).toBeNull();
+    expect(m.hintChargesLeft()).toBe(0);
+    expect(m.hintUsed).toBe(false);
+  });
+  it('новый уровень снимает заряды', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    m.startLevel(9, 1, 1);
+    expect(m.hintChargesLeft()).toBe(0);
+  });
+  it('«Ещё встряска»: оставшиеся заряды сохраняются, помеченные книги забыты', () => {
+    const m = sorting(8, 2);
+    m.hint();
+    m.grab(books(m)[0]!);
+    m.cancel();
+    expect(m.reshake(777)).toBe(true);
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges - 1);
+    expect(m.hintMark()).toBeNull();
+    m.released();
+    m.settled();
+    const id = books(m)[0]!;
+    m.grab(id);
+    expect(m.hintMark()).toEqual(refSlot(m, id));
+    expect(m.hintChargesLeft()).toBe(cfg.hint.charges - 2);
+  });
 });

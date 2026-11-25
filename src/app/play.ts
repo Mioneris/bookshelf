@@ -106,6 +106,8 @@ export class Play {
   private clockMs = 0;
   private lastOrient = '';
   private hints: { id: number; tier: number; x: number }[] = [];
+  /** на экране метка подсказки книги в руке: гаснет, когда книгу отпустили (вернули, поставили, отменили) */
+  private markHeld = false;
   private lastStarAt = 0;
   private handModel: Group | null = null;
   private tutKey = '';
@@ -293,7 +295,7 @@ export class Play {
     try {
       const ok = await requestReward(this.deps, kind);
       if (!ok || this.blocked) return;
-      if (kind === 'hint') this.showHints(this.match.hint());
+      if (kind === 'hint') this.match.hint(); // слоты не светятся: метка — на следующих взятых книгах (tryGrab)
       else if (this.match.reshake(newSeed())) {
         this.clearHints();
         const lv = config.levels.find((l) => l.id === this.match.level)!;
@@ -324,6 +326,7 @@ export class Play {
   }
   private clearHints(): void {
     this.tutKey = '';
+    this.markHeld = false;
     this.hints = [];
     for (const g of this.hintGroups) this.hintLines.remove(g);
     this.hintGroups = [];
@@ -408,6 +411,7 @@ export class Play {
     if (m.hand !== null && this.pointer) this.updateHand();
     this.fx.update(dt);
     this.glow.update(dt, g.layout);
+    if (this.markHeld && m.hand === null) this.clearHints();
     this.updateTutorial();
     this.placeHints();
 
@@ -604,6 +608,11 @@ export class Play {
     if (!fromShelf) this.game.hideFromTray(id);
     else this.relayoutShelf(id);
     this.updateHand();
+    const mark = m.hintMark();
+    if (mark) {
+      this.showHints([mark]);
+      this.markHeld = true;
+    }
   }
 
   /** Позиции всех предметов яруса по домену; плавная привязка. */
