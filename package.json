@@ -16,7 +16,8 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run check:data",
     "pack": "node tools/pack.mjs",
     "audit:release": "node tools/audit-release.mjs",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "e2e": "node tools/e2e.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
