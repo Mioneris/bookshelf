@@ -39,6 +39,8 @@ export class AudioEngine {
   private readonly format: string | null;
   private fetching: Promise<void> | null = null;
   private detach: (() => void) | null = null;
+  /** звучащие эффекты: при тишине обрываются, чтобы после рекламы или паузы не доигрывать старое */
+  private readonly live = new Set<AudioBufferSourceNode>();
 
   constructor(private readonly d: AudioEngineDeps) {
     this.format = this.pickFormat();
@@ -72,9 +74,21 @@ export class AudioEngine {
   setSilent(silent: boolean): void {
     this.silent = silent;
     if (silent) {
+      this.stopEffects();
       this.music?.pause();
       void this.ctx?.suspend().catch(() => undefined);
     } else this.tryStart();
+  }
+
+  private stopEffects(): void {
+    for (const src of [...this.live]) {
+      try {
+        src.stop();
+      } catch {
+        /* уже остановлен */
+      }
+    }
+    this.live.clear();
   }
 
   /** Загрузить файлы (после game_ready): байты — сразу, декодирование — после первого касания. */
@@ -179,7 +193,11 @@ export class AudioEngine {
       const g = ctx.createGain();
       g.gain.value = o.gain ?? 1;
       src.connect(g).connect(this.sfxGain);
-      src.addEventListener('ended', () => g.disconnect());
+      this.live.add(src);
+      src.addEventListener('ended', () => {
+        this.live.delete(src);
+        g.disconnect();
+      });
       src.start();
     } catch {
       /* без звука */

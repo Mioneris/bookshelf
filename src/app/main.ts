@@ -17,6 +17,7 @@ import { wireRuntime } from '../platform/runtime';
 import { VolumeController } from '../platform/volume';
 import { AudioEngine } from '../audio/engine';
 import { HeapVoices } from '../audio/heapVoices';
+import { SoundCues } from '../audio/cues';
 import { audioUrl } from '../data/assets';
 import { initPlaygama } from '../services/playgama/init';
 import type { BridgeLike } from '../services/playgama/bridgeTypes';
@@ -90,7 +91,14 @@ async function boot(): Promise<void> {
     if (p) audio.play(p.slot, { gain: p.gain, rate: p.rate });
   });
   const play = new Play(game, { analytics, platform, ads, guard, pause, now: () => performance.now(), events, isMuted: () => profile.save.settings.muted });
-  const shell = new Shell({ game, play, profile, platform, analytics, volume, ads, sfx: audio, guard, pause, now: () => performance.now() });
+  const cues = new SoundCues(config.audio, heap); // постановка и финал: слот, громкость и лимиты из config.json → audio
+  const sfx = {
+    play: (name: string): void => {
+      const p = cues.resolve(name, performance.now());
+      if (p) audio.play(p.slot, { gain: p.gain, rate: p.rate });
+    },
+  };
+  const shell = new Shell({ game, play, profile, platform, analytics, volume, ads, sfx, guard, pause, now: () => performance.now() });
   Object.assign(events, shell.events);
   shell.loadProgress = 0.5;
   const devInsets = __MEASURE__ ? parseDevSafe(q) : null; // dev: ?safe=top,right,bottom,left — вырез числами (стенд кадров)

@@ -56,26 +56,53 @@ export class HeapVoices {
     const c = this.cfg;
     if (!(e.speedMps >= c.knock_min_mps)) return null;
     const kind: HeapKind = e.speedMps >= c.thud_min_mps ? 'book_thud' : 'book_knock';
-    // голоса, отзвучавшие к этому моменту, освобождаются
-    for (let i = this.active.length - 1; i >= 0; i--) if (this.active[i]!.endsAt <= e.t) this.active.splice(i, 1);
+    this.release(e.t);
     if (e.t - this.lastKind[kind] < c.min_gap_ms[kind]) return null;
     const bodyAt = this.lastBody.get(e.body);
     if (bodyAt !== undefined && e.t - bodyAt < c.body_gap_ms) return null;
     if (this.active.length >= c.max_voices.total) return null;
     if (this.active.filter((v) => v.kind === kind).length >= c.max_voices[kind]) return null;
 
-    // вариант: случайный из трёх, не равный предыдущему этого вида
-    let v = Math.min(VARIANTS - 1, Math.floor(this.rnd() * VARIANTS));
-    if (v === this.lastVariant[kind]) v = (v + 1 + Math.min(VARIANTS - 2, Math.floor(this.rnd() * (VARIANTS - 1)))) % VARIANTS;
-    const slot = `${kind}_${v + 1}`;
+    const slot = this.pickSlot(kind);
     const base = c.gain_min + (1 - c.gain_min) * Math.min(1, e.speedMps / c.full_gain_mps);
     const gain = Math.max(0, Math.min(1, base + (this.rnd() * 2 - 1) * c.gain_jitter));
     const rate = 1 + (this.rnd() * 2 - 1) * c.pitch_jitter;
 
-    this.lastKind[kind] = e.t;
-    this.lastVariant[kind] = v;
     this.lastBody.set(e.body, e.t);
-    this.active.push({ kind, endsAt: e.t + this.durationMs(slot) / rate });
+    this.take(kind, slot, e.t, rate);
     return { kind, slot, gain, rate };
+  }
+
+  /**
+   * Отклик на постановку (audio.place_sound): слот того же вида, что у кучи, — тот же вариант «не равен предыдущему»,
+   * тот же min_gap_ms слота, max_voices и общий total. Громкость — gain как есть (sfx_gain накладывает движок), высота 1.
+   */
+  place(kind: HeapKind, gain: number, t: number): HeapPlay | null {
+    const c = this.cfg;
+    this.release(t);
+    if (t - this.lastKind[kind] < c.min_gap_ms[kind]) return null;
+    if (this.active.length >= c.max_voices.total) return null;
+    if (this.active.filter((v) => v.kind === kind).length >= c.max_voices[kind]) return null;
+    const slot = this.pickSlot(kind);
+    this.take(kind, slot, t, 1);
+    return { kind, slot, gain: Math.max(0, Math.min(1, gain)), rate: 1 };
+  }
+
+  private release(t: number): void {
+    // голоса, отзвучавшие к этому моменту, освобождаются
+    for (let i = this.active.length - 1; i >= 0; i--) if (this.active[i]!.endsAt <= t) this.active.splice(i, 1);
+  }
+
+  /** вариант: случайный из трёх, не равный предыдущему этого вида */
+  private pickSlot(kind: HeapKind): string {
+    let v = Math.min(VARIANTS - 1, Math.floor(this.rnd() * VARIANTS));
+    if (v === this.lastVariant[kind]) v = (v + 1 + Math.min(VARIANTS - 2, Math.floor(this.rnd() * (VARIANTS - 1)))) % VARIANTS;
+    this.lastVariant[kind] = v;
+    return `${kind}_${v + 1}`;
+  }
+
+  private take(kind: HeapKind, slot: string, t: number, rate: number): void {
+    this.lastKind[kind] = t;
+    this.active.push({ kind, endsAt: t + this.durationMs(slot) / rate });
   }
 }

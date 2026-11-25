@@ -209,6 +209,14 @@ export function checkConfig(config, style) {
     if (obj(a.max_voices, 'audio.max_voices')) for (const key of ['book_thud', 'book_knock', 'total']) num(a.max_voices, key, 'audio.max_voices', { int: true, min: 1 });
     if (obj(a.min_gap_ms, 'audio.min_gap_ms')) for (const key of ['book_thud', 'book_knock']) num(a.min_gap_ms, key, 'audio.min_gap_ms', { min: 0 });
     num(a, 'fallback_effect_ms', 'audio', { gt: 0 }); // Ф2к
+    // вторая очередь звука (config v11, Ф3г): финал и отклик на постановку
+    for (const key of ['finale_gain', 'place_gain']) num(a, key, 'audio', { min: 0, max: 1 });
+    need(
+      typeof a.place_sound === 'string' && Array.isArray(a.sfx) && [1, 2, 3].every((i) => a.sfx.includes(`${a.place_sound}_${i}`)),
+      'audio.place_sound: имя слота без номера, в audio.sfx есть _1.._3',
+    );
+    if (obj(a.min_gap_ms, 'audio.min_gap_ms')) num(a.min_gap_ms, 'finale_glow', 'audio.min_gap_ms', { min: 0 });
+    need(Array.isArray(a.sfx) && a.sfx.includes('finale_glow'), 'audio.sfx: нет finale_glow');
   }
 
   // ui и tutorial (config v7, Ф2к): тайминги баннеров и руки обучения

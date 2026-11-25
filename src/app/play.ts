@@ -20,6 +20,7 @@ import { Hud, type HudGoal, type HudState } from '../scene/hud';
 import { trayScreenRect } from '../data/trayScreen';
 import { Game, layoutData } from './game';
 import { handProgress, inRect, nearTimeline, pickOnTier, tierAtY, type PickItem } from './inputMath';
+import { CUE_FINALE, CUE_PLACE, finaleChimeAtMs } from '../audio/cues';
 import { MotionShake } from './shake';
 import { backOf, buildSpecs, neatSlots, toShelfSlots } from './specs';
 import type { ThemeId } from '../data/style';
@@ -95,6 +96,8 @@ export class Play {
   private moves = 0;
   private firstGrabAt: number | null = null;
   private finaleMs = -1;
+  /** финальный звук (★★★) уже запущен в этом финале */
+  private finaleChimed = false;
   private bannerUntil = 0;
   private highlightUntil = 0;
   private highlight = new Set<string>();
@@ -194,6 +197,7 @@ export class Play {
     this.moves = 0;
     this.firstGrabAt = null;
     this.finaleMs = -1;
+    this.finaleChimed = false;
     this.resultShown = 0;
     this.bannerUntil = 0;
     this.highlightUntil = 0;
@@ -280,6 +284,7 @@ export class Play {
       this.deps.events.finished(m.level, r.stars);
     }
     this.finaleMs = 0;
+    this.finaleChimed = false;
     this.resultShown = 0;
     this.glow.start(style.motion.finale.glow_by_stars[Math.min(3, r.stars)]!); // R-21: доля warm_alpha по звёздам — из данных
     // блик и подскок волной по книгам в порядке чтения цели
@@ -419,6 +424,12 @@ export class Play {
     const F = style.motion.finale;
     if (this.finaleMs >= 0) {
       this.finaleMs += dt;
+      // колокольчики финала — на ★★★, вместе с блик-волной (она стартует через wave_delay_ms); на ★ и ★★ тишина
+      const chimeAt = finaleChimeAtMs(m.stars, F.wave_delay_ms);
+      if (!this.finaleChimed && chimeAt !== null && this.finaleMs >= chimeAt) {
+        this.finaleChimed = true;
+        this.deps.events.cue(CUE_FINALE);
+      }
       if (this.finaleMs >= F.stars_from_ms) {
         const shown = Math.min(m.stars, Math.floor((this.finaleMs - F.stars_from_ms) / F.stars_step_ms) + 1);
         if (shown !== this.resultShown) {
@@ -658,7 +669,7 @@ export class Play {
     const res = m.drop(p.tier, p.xu);
     const items = this.game.items!;
     if (res.kind === 'placed') {
-      this.deps.events.cue('book_snap');
+      this.deps.events.cue(CUE_PLACE); // audio.place_sound вместо book_snap
       this.moves++;
       items.setFree(id, null);
       const s = m.slots().get(id)!;

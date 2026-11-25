@@ -2,6 +2,7 @@ import configJson from '../../config.json';
 import type { ReleaseRule } from '../physics/tray';
 import type { HeapAudioConfig } from '../audio/heapVoices';
 import type { AudioConfig } from '../audio/engine';
+import type { CueConfig } from '../audio/cues';
 
 export interface KindCfg {
   cover_ratio: number;
@@ -60,7 +61,7 @@ export interface Config {
   ads: { lateRewardMs: number; skipFirstResultOfSession: boolean; noEventMs: number; openMs: number };
   save: { autosaveSec: number };
   analytics: { maxEventsPerMin: number };
-  audio: AudioConfig & HeapAudioConfig;
+  audio: AudioConfig & HeapAudioConfig & CueConfig;
   /** Ф2к (config v7): тайминги баннеров, мс */
   ui: { banner_ms: number; near_banner_ms: number; near_highlight_ms: number };
   /** Ф2к: рука обучения — период цикла, мс, и доля паузы в начале и конце */

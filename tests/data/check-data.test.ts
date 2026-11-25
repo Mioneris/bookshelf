@@ -35,6 +35,30 @@ describe('check:data — мутации', () => {
     d.config.oops = 1;
     expect(errs(d).some((e) => e.includes('лишний ключ'))).toBe(true);
   });
+  it('audio: финал и отклик на постановку — плохие значения (Ф3г)', () => {
+    const bad: [string, (c: D['config']) => void][] = [
+      ['audio.finale_gain', (c) => (c.audio.finale_gain = 1.2)],
+      ['audio.finale_gain', (c) => (c.audio.finale_gain = '0.5')],
+      ['audio.place_gain', (c) => (c.audio.place_gain = -0.1)],
+      ['audio.place_gain', (c) => delete c.audio.place_gain],
+      ['audio.place_sound', (c) => (c.audio.place_sound = 'book_nock')],
+      ['audio.place_sound', (c) => (c.audio.place_sound = 'book_knock_1')],
+      ['audio.place_sound', (c) => (c.audio.place_sound = 7)],
+      ['audio.min_gap_ms.finale_glow', (c) => (c.audio.min_gap_ms.finale_glow = -1)],
+      ['audio.min_gap_ms.finale_glow', (c) => delete c.audio.min_gap_ms.finale_glow],
+      ['audio.sfx: нет finale_glow', (c) => (c.audio.sfx = c.audio.sfx.filter((s: string) => s !== 'finale_glow'))],
+    ];
+    for (const [key, mut] of bad) {
+      const d = fresh();
+      mut(d.config);
+      expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
+    }
+    const ok = fresh();
+    ok.config.audio.finale_gain = 0;
+    ok.config.audio.place_gain = 1;
+    ok.config.audio.min_gap_ms.finale_glow = 0;
+    expect(errs(ok).filter((e) => e.startsWith('audio'))).toEqual([]);
+  });
   it('ui, tutorial, audio.fallback_effect_ms: плохие значения (Ф2к)', () => {
     const bad: [string, (c: D['config']) => void][] = [
       ['ui.banner_ms', (c) => (c.ui.banner_ms = 0)],
