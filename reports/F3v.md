@@ -76,3 +76,8 @@
 ```text
 feat(f3v): отчёт Ф3в
 ```
+
+## Правка R-38 (`input.pick_min_u` 29 u)
+- Изменено: `tests/app/input.test.ts`, тест «тонкий шире своей толщины» — границы от `MIN` из `config.json` (`MIN/2 − 0,5` → id, `MIN/2 + 0,5` → null), название без «24 u». Код `pickOnTier` не тронут; других зашитых 24 как `pick_min_u` в `src/` и `tests/` нет (в `play.ts` ключ читается из конфига).
+- `npm ci && npm run check`: зелёный, 663 теста + 16 пропущено; `npm run e2e`: 41 проверка, 0 провалов.
+- Основание: `19e2680` (main с `config.json` v10).

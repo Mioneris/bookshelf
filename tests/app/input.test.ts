@@ -24,11 +24,11 @@ describe('захват предмета на ярусе (зона не уже pi
     expect(pickOnTier(items, edge - 0.5, MIN)).toBe(1);
     expect(pickOnTier(items, edge + 0.5, MIN)).toBe(2);
   });
-  it('тонкий шире своей толщины: журнал 12 u берётся в 24 u вокруг центра, если сосед не мешает', () => {
+  it('тонкий шире своей толщины: журнал 12 u берётся в зоне pick_min_u вокруг центра, если сосед не мешает', () => {
     const solo = [{ id: 7, x: 0, w: 12 }];
-    expect(pickOnTier(solo, 11.5, MIN)).toBe(7);
-    expect(pickOnTier(solo, -11.5, MIN)).toBe(7);
-    expect(pickOnTier(solo, 12.5, MIN)).toBeNull();
+    expect(pickOnTier(solo, MIN / 2 - 0.5, MIN)).toBe(7);
+    expect(pickOnTier(solo, -(MIN / 2 - 0.5), MIN)).toBe(7);
+    expect(pickOnTier(solo, MIN / 2 + 0.5, MIN)).toBeNull();
   });
   it('мимо всех — null; пустой ярус — null', () => {
     expect(pickOnTier(items, 150, MIN)).toBeNull();
