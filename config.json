@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "geometry": {
     "thickness_u": [
       24,
@@ -693,12 +693,16 @@
     },
     "min_gap_ms": {
       "book_thud": 70,
-      "book_knock": 45
+      "book_knock": 45,
+      "finale_glow": 1000
     },
     "body_gap_ms": 120,
     "music_gain": 0.5,
     "sfx_gain": 1.0,
-    "fallback_effect_ms": 250
+    "fallback_effect_ms": 250,
+    "finale_gain": 0.5,
+    "place_sound": "book_knock",
+    "place_gain": 0.6
   },
   "ui": {
     "banner_ms": 2000,
