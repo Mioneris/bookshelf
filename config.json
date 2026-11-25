@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "geometry": {
     "thickness_u": [
       24,
@@ -90,7 +90,7 @@
   "input": {
     "snap_ms": 120,
     "reject_ms": 250,
-    "pick_min_u": 24
+    "pick_min_u": 29
   },
   "rewarded": {
     "hint_per_attempt": 1,
