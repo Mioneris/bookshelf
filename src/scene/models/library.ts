@@ -54,11 +54,18 @@ export class ModelLibrary {
     const lib = new ModelLibrary();
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    for (const f of style.render3d.models.files) {
-      const [gltf, cat] = await Promise.all([
-        loader.loadAsync(modelUrl(f.file)),
-        fetch(modelUrl(f.catalog)).then((r) => r.json() as Promise<{ models: Record<string, CatalogEntry> }>),
-      ]);
+    // Ф3д: файлы качаются и разбираются параллельно (до game_ready), а в библиотеку складываются строго в порядке `files`:
+    // при совпадении имён побеждает первый файл, как и раньше
+    const loaded = await Promise.all(
+      style.render3d.models.files.map(async (f) => {
+        const [gltf, cat] = await Promise.all([
+          loader.loadAsync(modelUrl(f.file)),
+          fetch(modelUrl(f.catalog)).then((r) => r.json() as Promise<{ models: Record<string, CatalogEntry> }>),
+        ]);
+        return { f, gltf, cat };
+      }),
+    );
+    for (const { f, gltf, cat } of loaded) {
       const used: string[] = (gltf.parser.json.extensionsRequired as string[] | undefined) ?? [];
       for (const e of REQUIRED_EXT) if (!used.includes(e)) throw new Error(`${f.file}: нет расширения ${e}`);
       for (const [n, c] of Object.entries(cat.models)) lib.catalog.set(n, c);
