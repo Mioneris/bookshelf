@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "geometry": {
     "thickness_u": [
       24,
@@ -634,8 +634,15 @@
     "shots": {
       "burn_level": 250,
       "burn_max": 0.02,
-      "contrast_min": 4.5
+      "contrast_min": 4.5,
+      "diff_level": 8
     }
+  },
+  "quality": {
+    "fps_threshold": 40,
+    "warmup_ms": 8000,
+    "window_ms": 3000,
+    "bad_windows": 2
   },
   "ads": {
     "lateRewardMs": 3000,
