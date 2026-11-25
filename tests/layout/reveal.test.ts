@@ -15,14 +15,14 @@ const st = { edition: { id: 'wood_1', name: 'Очень длинное назв�
 const extras = { chance: 0.3, phase: 'revealed' as const, edition: st.edition, adAvailable: true, labels: { chance: 'c', open: 'o', ad: 'a', toMenu: 'm', miss: 'x', fresh: 'f' } };
 
 describe('R-33 а «Крупно»: раскладка', () => {
-  it('макет «Стиля»: портрет 360×640 — «Новое издание» 163, низ модели 395, название 425, подсказка 451; ландшафт 712×360 — 53 / 263 / 283 / 305 (в опорном экране)', () => {
-    for (const [w, h, want] of [[360, 640, [163, 395, 425, 451]], [712, 360, [53, 263, 283, 305]]] as const) {
+  it('макет «Стиля» v20 (reveal_v20): портрет 360×640 — «Новое издание» 139, низ модели 381, название 410, подсказка 572; ландшафт 712×360 — 53,4 / 270,6 / 294,6 / 314,6 (в опорном экране)', () => {
+    for (const [w, h, want] of [[360, 640, [139, 381, 410, 572]], [712, 360, [53.4, 270.6, 294.6, 314.6]]] as const) {
       const l = computeGameLayout(data, w, h);
       const f = frameOf(data, l);
       const v = revealView(data, l, st, n);
       const toRef = (y: number): number => (y - f.oy) / f.zs;
       const got = [toRef(v.texts[0]!.cy), toRef(v.models[0]!.cy), toRef(v.texts[1]!.cy), toRef(v.texts[2]!.cy)];
-      got.forEach((g, i) => expect(Math.abs(g - want[i]!), `${w}×${h} #${i}: ${g}`).toBeLessThan(1));
+      got.forEach((g, i) => expect(Math.abs(g - want[i]!), `${w}×${h} #${i}: ${g}`).toBeLessThan(0.05));
     }
   });
   it('всё в окне, название не шире ref.w − 40, порядок сверху вниз, затемнение перед ящиком и панелью', () => {

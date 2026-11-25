@@ -289,9 +289,11 @@ export class Shell {
   private lampFor(mode: ScreenMode, l: GameLayout): { pivotX: number; cord: number } | null {
     if (mode === 'game' || mode === 'result' || mode === 'pause') return null;
     const key = mode === 'collection' ? 'collection' : mode === 'loading' ? 'loading' : 'menu';
-    const o = style.geometry.layouts[l.orientation] as unknown as Record<string, { lamp_pivot_x: number; lamp_cord_px: number }>;
+    const o = style.geometry.layouts[l.orientation] as unknown as Record<string, { lamp_pivot_x: number; lamp_cord_px: number; lamp_cord_px_v20?: number }>;
     const f = frameOf({ ref_screen: style.geometry.ref_screen, layouts: style.geometry.layouts } as never, l);
-    return { pivotX: f.p(o[key]!.lamp_pivot_x, 0)[0], cord: o[key]!.lamp_cord_px * f.zs };
+    // R-35 (v20): у «Моей полки» шнур короче (лампа не перед изданием) — lamp_cord_px_v20 вместо lamp_cord_px
+    const cord = key === 'collection' ? o.collection!.lamp_cord_px_v20! : o[key]!.lamp_cord_px;
+    return { pivotX: f.p(o[key]!.lamp_pivot_x, 0)[0], cord: cord * f.zs };
   }
 
   private frame(): void {

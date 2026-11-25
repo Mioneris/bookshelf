@@ -21,7 +21,7 @@ export interface UiNumbers {
   collection_back: number;
   collection_plaque_lift: number;
   /** кегли, px при масштабе зон 1 (style.json → ui.font.sizes) */
-  font: Record<'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'all_done_title' | 'screen_title' | 'body' | 'rare_fresh' | 'rare_name' | 'reveal_fresh', number>;
+  font: Record<'button' | 'level' | 'round_label' | 'plaque' | 'panel_title' | 'counter' | 'chance' | 'rare_miss' | 'consent_title' | 'zoom_name' | 'all_done_title' | 'screen_title' | 'screen_title_plaque' | 'body' | 'rare_fresh' | 'rare_name' | 'reveal_fresh', number>;
   /** показ выпавшего издания «Крупно» (geometry.layouts.result_reveal) */
   reveal: { dim_depth_u: number; model_dx_k: number };
   /** иконки: рамка модели и размеры на плитке, круглая кнопка (style.json → ui.icons, ui.size) */
@@ -302,7 +302,8 @@ interface CollLayout {
   item_x: number;
   item_scale: number;
   back: Rect;
-  title: [number, number];
+  /** R-35 (v20): заголовок на плашке ui_plaque; прежний ключ title код не читает */
+  title_plaque: { model: string; rect: Rect };
   counter: Rect;
   play: Rect;
   zoom_scale: number;
@@ -397,8 +398,11 @@ export function collectionView(data: LayoutData, l: GameLayout, st: CollectionSt
   b.model({ model: 'ui_round_surface', cx: bkx, cy: bky, depth: face });
   b.model({ model: 'icon_back', cx: bkx, cy: bky, depth: face + n.icon_thick, merge: true });
   b.hit('back', f.r(c.back));
-  const [ttx, tty] = f.p(c.title[0], c.title[1]);
-  b.v.texts.push({ text: st.title, cx: ttx, cy: tty, size: n.font.screen_title * f.zs, weight: 700, color: n.colors.ink, align: 'left' });
+  // заголовок на плашке, на глубине счётчика (лицевая грань интерфейса), текст по центру плашки
+  const [tpx, tpy, tpw, tph] = c.title_plaque.rect;
+  const [ttx, tty] = f.p(tpx + tpw / 2, tpy + tph / 2);
+  b.model({ model: c.title_plaque.model, cx: ttx, cy: tty, depth: face, merge: true });
+  b.v.texts.push({ text: st.title, cx: ttx, cy: tty, size: n.font.screen_title_plaque * f.zs, weight: 700, color: n.colors.ink });
   const [cnx, cny] = f.p(c.counter[0] + c.counter[2] / 2, c.counter[1] + c.counter[3] / 2);
   b.model({ model: 'ui_counter', cx: cnx, cy: cny, depth: face, merge: true });
   const total = st.families.reduce((a, x) => a + x.editions.length, 0);
@@ -447,7 +451,7 @@ interface ResultLayout {
   /** блок показа выпавшего издания (R-33: rare_kept): зона, масштаб, привязки, подъём над кнопками */
   rare_kept: { zone: Rect; scale: number; model_bottom_px: number; name_bottom_px: number; fresh_y_px: number; lift_u: number };
   /** «Крупно» (R-33): масштаб и места от опорного экрана */
-  reveal: { scale: number; model_dy_px: number; fresh_above_px: number; name_dy_px: number; hint_dy_px: number };
+  reveal_v20: { scale: number; model_dy_px: number; fresh_above_px: number; name_dy_px: number; hint_dy_px: number };
 }
 
 /** Блок редкого и «В меню» на панели результата; звёзды, чипы, «Дальше» и «Ещё раз» рисует Hud (Ф2в). */
@@ -498,10 +502,10 @@ export interface RevealState {
 /**
  * «Крупно»: затемнение перед панелью и ящиком, издание по центру крышкой к камере, над ним «Новое издание», под ним название и подсказка.
  * Модели панели результата остаются под затемнением (их даёт resultExtrasView — вызывающий кладёт их ниже), текст панели не рисуется,
- * нажатие — одно, «в любом месте» (reveal_close, зона нулевая → ловит всё окно). Числа — geometry.layouts.result_reveal и <о>.result.reveal.
+ * нажатие — одно, «в любом месте» (reveal_close, зона нулевая → ловит всё окно). Числа — geometry.layouts.result_reveal и <о>.result.reveal_v20.
  */
 export function revealView(data: LayoutData, l: GameLayout, st: RevealState, n: UiNumbers): View {
-  const R = (orientData(data, l) as unknown as { result: ResultLayout }).result.reveal;
+  const R = (orientData(data, l) as unknown as { result: ResultLayout }).result.reveal_v20;
   const f = frameOf(data, l);
   const b = new B(f, n);
   const [rw, rh] = data.layouts[l.orientation].ref;

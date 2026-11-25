@@ -39,15 +39,16 @@ describe('Ф2л: R-34 и config v8 — значения равны прежни�
     }
   });
   it('«Моя полка»: плашка по ключам (прежние 14 / 8 / +2 при тех же значениях)', () => {
+    const rowPlaque = (m: { model: string; depth: number }): boolean => m.model === 'ui_plaque' && m.depth !== n.depth.ui_face; // плашка заголовка (R-35) — не ряд
     const l = computeGameLayout(data, 360, 640);
     const fam = (family: string) => ({ family, back: '#6B452A', name: family, editions: [1, 2, 3, 4].map((i) => ({ id: `${family}_${i}`, owned: false })), trinket: 'item_candle', trinketW: 26 });
     const st = { families: ['wood', 'study', 'kids'].map(fam), title: 't', playLabel: 'p', zoom: null };
     const v = collectionView(data, l, st, n);
-    expect(v.models.filter((m) => m.model === 'ui_plaque')).toHaveLength(3);
-    const base = v.models.filter((m) => m.model === 'ui_plaque').map((m) => m.cy);
+    expect(v.models.filter(rowPlaque)).toHaveLength(3);
+    const base = v.models.filter(rowPlaque).map((m) => m.cy);
     const d2 = structuredClone(data);
     (d2.layouts.portrait as unknown as { collection: { plaque_row_dy_px: number } }).collection.plaque_row_dy_px = 12;
-    const moved = collectionView(d2, l, st, n).models.filter((m) => m.model === 'ui_plaque').map((m) => m.cy);
+    const moved = collectionView(d2, l, st, n).models.filter(rowPlaque).map((m) => m.cy);
     expect(moved.every((y, i) => y !== base[i])).toBe(true);
   });
 });

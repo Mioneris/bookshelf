@@ -397,7 +397,7 @@ export function checkStyleNumbers(style) {
   pos('motion.finale.warm_size_k');
   // цвет и кегли
   hex('ui.on_dim');
-  for (const k of ['chip', 'button', 'level', 'round_label', 'plaque', 'panel_title', 'counter', 'chance', 'rare_miss', 'consent_title', 'zoom_name', 'near_banner', 'all_done_title', 'screen_title', 'body', 'rare_fresh', 'rare_name', 'goal_banner', 'reveal_fresh']) pos(`ui.font.sizes.${k}`);
+  for (const k of ['chip', 'button', 'level', 'round_label', 'plaque', 'panel_title', 'counter', 'chance', 'rare_miss', 'consent_title', 'zoom_name', 'near_banner', 'all_done_title', 'screen_title', 'screen_title_plaque', 'body', 'rare_fresh', 'rare_name', 'goal_banner', 'reveal_fresh']) pos(`ui.font.sizes.${k}`);
   pos('ui.icons.use_px.hand');
   // панели
   const L = 'geometry.layouts';
@@ -447,6 +447,14 @@ export function checkStyleNumbers(style) {
     const rv = `${L}.${o}.result.reveal`;
     pos(`${rv}.scale`);
     for (const k of ['model_dy_px', 'fresh_above_px', 'name_dy_px', 'hint_dy_px']) num(`${rv}.${k}`);
+    // R-35 (v20): «Крупно», заголовок на плашке, шнур лампы «Моей полки» — код читает только эти ключи
+    const r20 = `${L}.${o}.result.reveal_v20`;
+    pos(`${r20}.scale`);
+    for (const k of ['model_dy_px', 'fresh_above_px', 'name_dy_px', 'hint_dy_px']) num(`${r20}.${k}`);
+    const tp = `${L}.${o}.collection.title_plaque`;
+    if (typeof at(style, `${tp}.model`) !== 'string') err(`${tp}.model: имя модели`);
+    rect(`${tp}.rect`, style, true);
+    pos(`${L}.${o}.collection.lamp_cord_px_v20`);
     if (at(style, `${L}.${o}.result.rare_reveal`) !== undefined) err(`${L}.${o}.result.rare_reveal: ключ переименован в rare_kept (v18)`);
   }
   return e;

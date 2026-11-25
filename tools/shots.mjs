@@ -276,8 +276,10 @@ const SCENES = [
   // R-33: «Крупно» и после закрытия (rare_kept); «Моя полка» с мелочами по темам — обе раскладки
   { name: 'result_reveal', q: 'fresh=1&level=1', kind: 'reveal' },
   { name: 'result_rare_kept', q: 'fresh=1&level=1', kind: 'rareKept' },
-  // «My Shelf» (тёмные чернила на дереве стены) — контраст ~1,9 : 1 уже в 0.1.1: известное отступление, вопрос «Стилю» (reports/F2l.md); стенд печатает его, но не краснит
-  { name: 'collection', q: 'fresh=1&screen=collection', kind: 'collection', contrastKnown: true },
+  // R-35 (v20): заголовок «My Shelf» теперь на плашке и проходит порог — без пометки. Детская тема: «Play» (кнопка-акцент) в ландшафте 4,35 < 4,5 —
+  // известное отступление (предел палитры R-19, принято Ильясом 25.11.2026, STYLE «Свет экранов и плашек»): помечен только текст «Play» этой сцены
+  { name: 'collection', q: 'fresh=1&screen=collection', kind: 'collection' },
+  { name: 'collection_kids_rainbows', q: 'fresh=1&screen=collection', kind: 'collection', theme: 'kids_rainbows', contrastKnown: ['Play'] },
   { name: 'pause', q: 'fresh=1&level=2', kind: 'pause' },
   { name: 'consent', q: 'fresh=1&level=2', kind: 'consent' },
 ];
@@ -304,10 +306,13 @@ for (const sc of SCENES) {
         if (profile) await page.evaluate((p) => window.__game.setProfile(p, true), profile);
         await setup(page, sc);
         const r = await measure(page, shotsPage, sc.name, win, mode);
-        const worst = r.texts.length ? r.texts.reduce((a, b) => (b.contrast < a.contrast ? b : a)) : null;
+        const knownTexts = sc.contrastKnown ?? []; // тексты с известным отступлением (только они, не вся сцена)
+        const ordinary = r.texts.filter((t) => !knownTexts.includes(t.text));
+        const knownLow = r.texts.filter((t) => knownTexts.includes(t.text) && t.contrast < SHOTS.contrast_min);
+        const worst = ordinary.length ? ordinary.reduce((a, b) => (b.contrast < a.contrast ? b : a)) : null;
         const minC = worst ? worst.contrast : null;
         if (r.safeCheck) safeRows.push({ scene: sc.name, win, ...r.safeCheck });
-        rows.push({ known: !!sc.contrastKnown, scene: sc.name, win, mode, worst: worst?.text ?? '', plaques: r.regions.plaques, shelf: r.regions.shelf, wall: r.regions.wall, minC, mean: r.regions.shelf?.mean ?? null, wallMean: r.regions.wall?.mean ?? null });
+        rows.push({ knownLow, scene: sc.name, win, mode, worst: worst?.text ?? '', plaques: r.regions.plaques, shelf: r.regions.shelf, wall: r.regions.wall, minC, mean: r.regions.shelf?.mean ?? null, wallMean: r.regions.wall?.mean ?? null });
       } catch (e) {
         console.log(`   ✗ ${sc.name} ${win} ${mode}: ${e.message.split('\n')[0]}`);
       }
@@ -330,8 +335,8 @@ const bad = [];
 const known = [];
 for (const r of rows) {
   for (const [reg, v] of [['плашки', r.plaques], ['полка', r.shelf], ['стена', r.wall]]) if (v && v.burn > SHOTS.burn_max) bad.push(`${r.scene} ${r.win} ${r.mode}: ${reg} выжжено ${(v.burn * 100).toFixed(2)}% > ${(SHOTS.burn_max * 100).toFixed(2)}%`);
-  if (r.minC != null && r.minC < SHOTS.contrast_min && r.known) known.push(`${r.scene} ${r.win}: контраст «${r.worst}» ${r.minC.toFixed(2)} < ${SHOTS.contrast_min} — известное отступление (вопрос «Стилю»), не считается`);
-  else if (r.minC != null && r.minC < SHOTS.contrast_min) bad.push(`${r.scene} ${r.win} ${r.mode}: контраст «${r.worst}» ${r.minC.toFixed(2)} < ${SHOTS.contrast_min}`);
+  for (const t of r.knownLow ?? []) known.push(`${r.scene} ${r.win}: контраст «${t.text}» ${t.contrast.toFixed(2)} < ${SHOTS.contrast_min} — известное отступление (предел палитры R-19, принято 25.11.2026), не считается`);
+  if (r.minC != null && r.minC < SHOTS.contrast_min) bad.push(`${r.scene} ${r.win} ${r.mode}: контраст «${r.worst}» ${r.minC.toFixed(2)} < ${SHOTS.contrast_min}`);
 }
 for (const k of known) console.log('  ~ ' + k);
 console.log(`\nпороги config.json → release.shots: burn_level ${SHOTS.burn_level}, burn_max ${SHOTS.burn_max}, contrast_min ${SHOTS.contrast_min}`);
