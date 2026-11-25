@@ -1,20 +1,22 @@
 // Профили качества и автоснижение (Г7). Чистая логика без three — тестируется.
 // Числа профилей — style.json → render3d.profiles; ниже только политика автоснижения.
 
+import { config } from '../data/config';
+
 export type ProfileName = 'full' | 'lite' | 'off';
 export const PROFILE_ORDER: ProfileName[] = ['full', 'lite', 'off'];
 
-// TODO(gate): порог к/с, прогрев и окно — предварительные (замера на телефоне нет); штаб переносит в config.json.
-// Порог Г7 — «ниже этого среднего к/с профиль уходит на ступень вниз дважды подряд».
+// Порог Г7 — «ниже этого среднего к/с профиль уходит на ступень вниз дважды подряд». Числа — config.json → quality.* (v9);
+// значения предварительные, подтверждаются замером на телефоне (Ф3е).
 export const QUALITY = {
   /** средний к/с в окне ниже этого — плохое окно */
-  fpsThreshold: 40,
+  fpsThreshold: config.quality.fps_threshold,
   /** прогрев: компиляция шейдеров, загрузка; PLATFORM.md §13 — 5–10 с */
-  warmupMs: 8000,
+  warmupMs: config.quality.warmup_ms,
   /** окно усреднения к/с */
-  windowMs: 3000,
+  windowMs: config.quality.window_ms,
   /** сколько плохих окон подряд нужно для шага вниз */
-  badWindowsInRow: 2,
+  badWindowsInRow: config.quality.bad_windows,
 } as const;
 
 /**

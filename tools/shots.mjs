@@ -20,10 +20,11 @@ const tag = val('--tag', 'now');
 // Детерминированный режим (по умолчанию): зерно, кадры фиксированным шагом, лампа и частицы стоят. --live — как раньше (живая сцена, шум)
 const DET = flag('--live') ? 0 : Number(val('--det', '1'));
 const COMPARE = val('--compare', null); // тег базы: попиксельное сравнение PNG с release/shots/<тег>-*.png
-const DIFF_LEVEL = Number(val('--level', '8')); // порог различия канала из 255 при сравнении кадров (как в Ф2к); новый ключ config — вопрос штабу
 // Пороги стенда — из config.json → release.shots (R-19, v6); в коде их нет
 const SHOTS = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')).release.shots;
 const HI = 235; // «светлые»: все каналы ≥ 235 — дымка и пересвет, которые порог 250 не ловит (Neutral-тонмаппинг не отдаёт 250+)
+// порог различия канала из 255 при сравнении кадров: config.json → release.shots.diff_level; --level — для ручного сравнения
+const DIFF_LEVEL = Number(val('--level', SHOTS.diff_level));
 const BURN = SHOTS.burn_level; // порог «выжжено»: все каналы ≥ BURN из 255 (config.json → release.shots.burn_level)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const THEMES = ['wood', 'wood_light', 'study_panels', 'study_graphite', 'kids_rainbows', 'kids_unicorns'];

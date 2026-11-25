@@ -56,7 +56,7 @@ export interface Config {
   items: { list: { id: string; w_u: number }[] };
   tray: { depth_u: number; wall_u: number; z_offset_u: number; back_h_u: number; release_wait_ms: number; freeze_ms: number; release: ReleaseRule; slide: { trigger: 'fall_ms' | 'sleep'; delay_ms: number } };
   levels: LevelCfg[];
-  release: { maxArchiveBytes: number; shots: { burn_level: number; burn_max: number; contrast_min: number } };
+  release: { maxArchiveBytes: number; shots: { burn_level: number; burn_max: number; contrast_min: number; diff_level: number } };
   ads: { lateRewardMs: number; skipFirstResultOfSession: boolean; noEventMs: number; openMs: number };
   save: { autosaveSec: number };
   analytics: { maxEventsPerMin: number };
@@ -65,6 +65,8 @@ export interface Config {
   ui: { banner_ms: number; near_banner_ms: number; near_highlight_ms: number };
   /** Ф2к: рука обучения — период цикла, мс, и доля паузы в начале и конце */
   tutorial: { hand_period_ms: number; hand_pause: number };
+  /** Ф3в (config v9): автоснижение профиля качества */
+  quality: { fps_threshold: number; warmup_ms: number; window_ms: number; bad_windows: number };
 }
 
 /** Типизированная читалка `config.json`. Числа живут в файле, не в коде. */

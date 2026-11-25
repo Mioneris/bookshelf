@@ -8,6 +8,9 @@ function run(g: QualityGovernor, fps: number, ms: number): (string | null)[] {
 }
 
 describe('автоснижение профиля', () => {
+  it('числа читаются из config.json → quality.* и равны прежним предварительным', () => {
+    expect(QUALITY).toEqual({ fpsThreshold: 40, warmupMs: 8000, windowMs: 3000, badWindowsInRow: 2 });
+  });
   it('в прогрев не снижает', () => {
     const g = new QualityGovernor();
     run(g, 10, QUALITY.warmupMs - 100);
