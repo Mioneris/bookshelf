@@ -17,6 +17,12 @@ const dist = resolve(args.includes('--dist') ? args[args.indexOf('--dist') + 1] 
 const flag = (n) => args.includes(n);
 const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const tag = val('--tag', 'now');
+// Вырез камеры (Ф3в): --safe — пресет (портрет сверху 47 и снизу 34, ландшафт слева и справа 47); --safe t,r,b,l — свои отступы, css px, для обеих раскладок.
+// Страница получает ?safe=t,r,b,l (dev), стенд проверяет числом: кнопки, чипы, зоны и текст — внутри безопасной зоны.
+const SAFE_ARG = val('--safe', null);
+const SAFE_PRESET = { portrait: [47, 0, 34, 0], landscape: [0, 47, 0, 47] };
+const SAFE_ON = flag('--safe');
+const safeFor = (win) => (!SAFE_ON ? null : SAFE_ARG && /^[\d.]+(,[\d.]+){3}$/.test(SAFE_ARG) ? SAFE_ARG.split(',').map(Number) : SAFE_PRESET[win]);
 // Детерминированный режим (по умолчанию): зерно, кадры фиксированным шагом, лампа и частицы стоят. --live — как раньше (живая сцена, шум)
 const DET = flag('--live') ? 0 : Number(val('--det', '1'));
 const COMPARE = val('--compare', null); // тег базы: попиксельное сравнение PNG с release/shots/<тег>-*.png
@@ -122,11 +128,12 @@ const ANALYZE = `
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 let ctxLabel = '';
-async function openScene(browser, origin, [w, h], query) {
+async function openScene(browser, origin, [w, h], query, win) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`   pageerror [${ctxLabel}]:`, String(e)));
-  await page.goto(`${origin}/index.html?${query}${DET ? '&det=' + DET : ''}`);
+  const sf = safeFor(win);
+  await page.goto(`${origin}/index.html?${query}${DET ? '&det=' + DET : ''}${sf ? '&safe=' + sf.join(',') : ''}`);
   await page.waitForFunction(() => window.__shell?.ready === true, null, { timeout: 90000 });
   await adv(page, 1200);
   return { ctx, page };
@@ -187,11 +194,49 @@ const KILL = {
   noGlow: (_st, play) => { play.glow.mesh.visible = false; play.glow.update = () => {}; },
 };
 
+// Вырез: все нажимаемые элементы, чипы, зоны и текст кадра — внутри безопасной зоны (число, не глаз). Единицы раскладки — css px (k = 1 в окнах стенда; умножаем на k).
+const SAFE_PROBE = `(() => {
+  const g = window.__game, l = g.layout, sh = window.__shell, play = window.__play, k = l.k;
+  const [sx, sy, sw, sh_] = l.safe.map((v) => v * k);
+  const items = [];
+  const add = (name, r) => { if (r && r[2] > 0 && r[3] > 0) items.push({ name, r: [r[0] * k, r[1] * k, r[2] * k, r[3] * k] }); };
+  const st = sh.flow.state;
+  const onGame = st.screen === 'game';
+  if (onGame) {
+    for (const z of ['shelf', 'tray', 'top_bar', 'buttons']) add('зона ' + z, l.zones[z]);
+    const hud = play.hud, rr = hud.rects;
+    const result = play.finaleMs >= 0 && hud.res && play.resultShown > 0;
+    if (!result) {
+      add('пауза', rr.pause); add('звук', rr.sound);
+      (hud.state?.goals ?? []).forEach((_, i) => add('чип ' + (i + 1), rr.chips[i]));
+      if (play.rewardsShown?.hint) add('награда: подсказка', rr.adHint);
+      if (play.rewardsShown?.reshake) add('награда: ещё встряска', rr.adReshake);
+      add('главная кнопка', play.rewardsShown?.hint || play.rewardsShown?.reshake ? rr.primary : rr.primarySolo);
+    } else {
+      const rs = hud.res;
+      add('панель результата', rs.panel); rs.stars.forEach((r, i) => add('звезда ' + (i + 1), r));
+      add('«Дальше»', rs.next); add('«Ещё раз»', rs.again);
+    }
+  }
+  (sh.kit.hits ?? []).forEach((h, i) => add('нажимаемое ' + (i + 1), h.rect));
+  const v = sh.kit.lastView;
+  for (const t of v ? v.texts : []) {
+    if (!t.text.trim()) continue;
+    const w = Math.min(t.maxW ?? t.text.length * t.size * 0.6, t.text.length * t.size * 0.62), h = t.size * 1.2;
+    const x = t.align === 'left' ? t.cx : t.align === 'right' ? t.cx - w : t.cx - w / 2;
+    items.push({ name: 'текст «' + t.text.slice(0, 24) + '»', r: [x, t.cy - h / 2, w, h] });
+  }
+  const E = 0.5;
+  const out = items.filter(({ r }) => r[0] < sx - E || r[1] < sy - E || r[0] + r[2] > sx + sw + E || r[1] + r[3] > sy + sh_ + E);
+  return { safe: [sx, sy, sw, sh_], window: l.window, checked: items.length, outside: out.map((o) => ({ name: o.name, r: o.r.map((v) => Math.round(v * 10) / 10) })) };
+})()`;
+
 async function measure(page, shotsPage, name, win, mode) {
   if (mode !== 'base') {
     await page.evaluate(`(() => { const st = window.__game.stage, play = window.__play; (${KILL[mode].toString()})(st, play); })()`);
   }
   await frames(page, 4);
+  const safeCheck = SAFE_ON ? await page.evaluate(SAFE_PROBE) : null;
   const png = await page.screenshot({ type: 'png' });
   writeFileSync(join(outDir, `${tag}-${name}-${win}${mode === 'base' ? '' : '-' + mode}.png`), png);
   const info = await page.evaluate(() => {
@@ -216,7 +261,7 @@ async function measure(page, shotsPage, name, win, mode) {
     regions.wall = [[0, 0, W, s[1]], [0, s[1], s[0], s[3]], [s[0] + s[2], s[1], W - s[0] - s[2], s[3]]];
   }
   const res = await shotsPage.evaluate(`${ANALYZE}(${JSON.stringify({ b64: png.toString('base64'), regions, texts: textRects.filter((t) => t.text.trim()) })})`);
-  return { ...res, screen: info.screen };
+  return { ...res, screen: info.screen, safeCheck };
 }
 
 const pct = (v) => (v == null ? '   — ' : (v.burn * 100).toFixed(1).padStart(5) + '%');
@@ -246,6 +291,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const shotsPage = await (await browser.newContext()).newPage();
 await shotsPage.goto('about:blank');
 const rows = [];
+const safeRows = [];
 for (const sc of SCENES) {
   if (only && !only.split(',').some((o) => sc.name.includes(o))) continue;
   for (const [win, size] of Object.entries(WINDOWS)) {
@@ -253,13 +299,14 @@ for (const sc of SCENES) {
     if (sc.only && sc.only !== win) continue;
     for (const mode of modes) {
       ctxLabel = `${sc.name} ${win} ${mode}`;
-      const { ctx, page } = await openScene(browser, origin, size, sc.q);
+      const { ctx, page } = await openScene(browser, origin, size, sc.q, win);
       try {
         if (profile) await page.evaluate((p) => window.__game.setProfile(p, true), profile);
         await setup(page, sc);
         const r = await measure(page, shotsPage, sc.name, win, mode);
         const worst = r.texts.length ? r.texts.reduce((a, b) => (b.contrast < a.contrast ? b : a)) : null;
         const minC = worst ? worst.contrast : null;
+        if (r.safeCheck) safeRows.push({ scene: sc.name, win, ...r.safeCheck });
         rows.push({ known: !!sc.contrastKnown, scene: sc.name, win, mode, worst: worst?.text ?? '', plaques: r.regions.plaques, shelf: r.regions.shelf, wall: r.regions.wall, minC, mean: r.regions.shelf?.mean ?? null, wallMean: r.regions.wall?.mean ?? null });
       } catch (e) {
         console.log(`   ✗ ${sc.name} ${win} ${mode}: ${e.message.split('\n')[0]}`);
@@ -272,6 +319,12 @@ const p1 = (v) => (v == null ? '   — ' : (v.hi * 100).toFixed(1).padStart(5) +
 console.log('\nсцена               окно       режим    выжж≥250 плашки/полка/стена   светл≥235 плашки/полка/стена   ярк. полка/стена  σ полка  мин.контраст (текст)');
 for (const r of rows) console.log(`${r.scene.padEnd(19)} ${r.win.padEnd(10)} ${r.mode.padEnd(8)} ${pct(r.plaques)} ${pct(r.shelf)} ${pct(r.wall)}     ${p1(r.plaques)} ${p1(r.shelf)} ${p1(r.wall)}     ${r.mean == null ? '—' : r.mean.toFixed(0)} / ${r.wallMean == null ? '—' : r.wallMean.toFixed(0)}   ${r.shelf ? r.shelf.sd.toFixed(0) : '—'}   ${r.minC == null ? '—' : r.minC.toFixed(2)} («${r.worst}»)`);
 writeFileSync(join(outDir, `${tag}.json`), JSON.stringify(rows, null, 1));
+if (SAFE_ON) {
+  console.log('\nвырез камеры: проверка числом (элементы внутри безопасной зоны)');
+  for (const r of safeRows) console.log(`  ${r.outside.length ? '✗' : '✓'} ${r.scene.padEnd(18)} ${r.win.padEnd(10)} окно ${r.window.join('×')}, зона [${r.safe.map((v) => Math.round(v)).join(', ')}], элементов ${r.checked}${r.outside.length ? ', вне зоны: ' + r.outside.map((o) => `${o.name} [${o.r.join(', ')}]`).join('; ') : ''}`);
+  writeFileSync(join(outDir, `${tag}-safe.json`), JSON.stringify(safeRows, null, 1));
+  if (safeRows.some((r) => r.outside.length)) process.exitCode = 1;
+}
 // пороги из config.json → release.shots: доля выжженных пикселей в плашках, полке и стене и контраст текста
 const bad = [];
 const known = [];

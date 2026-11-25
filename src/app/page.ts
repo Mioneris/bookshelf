@@ -1,15 +1,24 @@
 import type { SafeInsets } from '../layout/layout';
 
-/** Отступы безопасной зоны страницы: env(safe-area-inset-*) + dev-добавка боковых отступов. */
-export function readSafeInsets(devSide = 0): SafeInsets {
+/** dev (`?safe=top,right,bottom,left`, только dev и build:measure): задать вырез камеры числами, как у телефона. */
+export function parseDevSafe(q: URLSearchParams): SafeInsets | null {
+  const raw = q.get('safe');
+  if (!raw) return null;
+  const v = raw.split(',').map((x) => Number(x));
+  if (v.length !== 4 || v.some((x) => !Number.isFinite(x) || x < 0)) return null;
+  return { top: v[0]!, right: v[1]!, bottom: v[2]!, left: v[3]! };
+}
+
+/** Отступы безопасной зоны страницы: env(safe-area-inset-*) + dev-добавка боковых отступов + dev-вырез по числам. */
+export function readSafeInsets(devSide = 0, devInsets: SafeInsets | null = null): SafeInsets {
   const el = document.getElementById('safe-probe');
   const cs = el ? getComputedStyle(el) : null;
   const px = (v: string | undefined): number => parseFloat(v ?? '0') || 0;
   return {
-    top: px(cs?.paddingTop),
-    right: px(cs?.paddingRight) + devSide,
-    bottom: px(cs?.paddingBottom),
-    left: px(cs?.paddingLeft) + devSide,
+    top: px(cs?.paddingTop) + (devInsets?.top ?? 0),
+    right: px(cs?.paddingRight) + devSide + (devInsets?.right ?? 0),
+    bottom: px(cs?.paddingBottom) + (devInsets?.bottom ?? 0),
+    left: px(cs?.paddingLeft) + devSide + (devInsets?.left ?? 0),
   };
 }
 

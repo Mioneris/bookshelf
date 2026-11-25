@@ -4,7 +4,7 @@ import { Shell } from './shell';
 import { newSave } from '../domain/save';
 import { Profile } from '../platform/profile';
 import { PerfSampler } from '../platform/perfSample';
-import { blockPageGestures, readSafeInsets, watchSize } from './page';
+import { blockPageGestures, parseDevSafe, readSafeInsets, watchSize } from './page';
 import { setLang } from '../i18n/strings';
 import { t } from '../i18n/strings';
 import { config } from '../data/config';
@@ -93,8 +93,9 @@ async function boot(): Promise<void> {
   const shell = new Shell({ game, play, profile, platform, analytics, volume, ads, sfx: audio, guard, pause, now: () => performance.now() });
   Object.assign(events, shell.events);
   shell.loadProgress = 0.5;
-  game.setInsets(readSafeInsets(devSide));
-  window.addEventListener('resize', () => game.setInsets(readSafeInsets(devSide)));
+  const devInsets = __MEASURE__ ? parseDevSafe(q) : null; // dev: ?safe=top,right,bottom,left — вырез числами (стенд кадров)
+  game.setInsets(readSafeInsets(devSide, devInsets));
+  window.addEventListener('resize', () => game.setInsets(readSafeInsets(devSide, devInsets)));
   // экран загрузки рисуется, пока партия и тема готовятся (game_ready — после его исчезновения)
   await play.init();
   game.start();
@@ -128,7 +129,7 @@ async function boot(): Promise<void> {
 
   if (__MEASURE__) {
     const dev = await import('../dev/devMain');
-    await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide))), q, play });
+    await dev.setupDev(game, { setDevSide: (v) => ((devSide = v), game.setInsets(readSafeInsets(devSide, devInsets))), q, play });
   }
   // game_ready — ровно один раз, на первом кадре после исчезновения экрана загрузки
   game.afterNextFrame(() => {
