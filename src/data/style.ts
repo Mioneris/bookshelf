@@ -74,6 +74,8 @@ export interface ShelfForm {
 }
 export interface Theme {
   name: string;
+  /** множитель луча без composer (off), 0…1; по умолчанию 1 (R-41) */
+  beam_direct_k?: number;
   family: string;
   wall_pattern: string;
   wall_file?: string;
@@ -101,6 +103,8 @@ export interface Profile {
   dpr_max: number;
   shadow_px: number;
   bloom: boolean;
+  /** composer со слоями scene/glow/ui без bloom (lite, R-43) */
+  layers?: boolean;
   msaa: number;
   vignette?: boolean;
 }

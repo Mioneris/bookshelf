@@ -359,7 +359,8 @@ export class Stage {
     const env = this.envScale * this.screenMul.env;
     for (const [name, m] of this.lib.materials) if ('envMapIntensity' in m) (m as MeshStandardMaterial).envMapIntensity = (R.models.env_intensity[name] ?? 1) * env;
     for (const m of [this.wallMat, this.trayMats.back, this.trayMats.line]) m.envMapIntensity = env;
-    this.beamMat.uniforms.uStrength!.value = R.beam.strength * this.screenMul.beam;
+    // без composer (off) луч не отсекается слоем ui и жжёт полку: множитель темы themes.<id>.beam_direct_k (R-41)
+    this.beamMat.uniforms.uStrength!.value = R.beam.strength * this.screenMul.beam * (this.composer ? 1 : (this.theme.beam_direct_k ?? 1));
     if (this.bloom) this.bloom.strength = R.post.bloom.strength * this.screenMul.bloom;
   }
 
@@ -408,6 +409,7 @@ export class Stage {
     this.renderer.shadowMap.enabled = p.shadow_px > 0;
     this.vignette.visible = p.vignette !== false;
     this.buildComposer();
+    this.applyScreenLight(); // сила луча зависит от наличия composer
     this.applySize();
     this.renderer.shadowMap.needsUpdate = true;
     this.scene.traverse((o) => {
@@ -420,18 +422,22 @@ export class Stage {
     this.composer?.dispose();
     this.composer = null;
     this.bloom = null;
-    if (!this.profile.bloom && this.profile.msaa === 0) return;
+    // слои scene → glow → ui нужны при bloom и при profile.layers (lite: без bloom, но интерфейс не под прожектором, R-43)
+    const layers = this.profile.bloom || this.profile.layers === true;
+    if (!layers && this.profile.msaa === 0) return;
     const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: this.profile.msaa });
     const c = new EffectComposer(this.renderer, rt);
-    if (this.profile.bloom) {
-      // сцена → bloom → свечение финала → интерфейс: bloom не действует на плашки, кнопки и текст, свечение лежит под ними
-      const b = R.post.bloom;
+    if (layers) {
+      // сцена → [bloom] → свечение финала → интерфейс: bloom не действует на плашки, кнопки и текст, свечение лежит под ними
       c.addPass(new LayerPass(this.scene, this.camera, LAYER.scene, true));
-      this.bloom = new UnrealBloomPass(new Vector2(4, 4), b.strength * this.screenMul.bloom, b.radius, b.threshold);
-      c.addPass(this.bloom);
+      if (this.profile.bloom) {
+        const b = R.post.bloom;
+        this.bloom = new UnrealBloomPass(new Vector2(4, 4), b.strength * this.screenMul.bloom, b.radius, b.threshold);
+        c.addPass(this.bloom);
+      }
       c.addPass(new LayerPass(this.scene, this.camera, LAYER.glow, false));
       c.addPass(new LayerPass(this.scene, this.camera, LAYER.ui, false));
-    } else c.addPass(new RenderPass(this.scene, this.camera)); // без bloom слои не нужны: все видны одной камерой
+    } else c.addPass(new RenderPass(this.scene, this.camera)); // без bloom и layers слои не нужны: все видны одной камерой
     c.addPass(new OutputPass());
     this.composer = c;
   }
@@ -600,6 +606,7 @@ export class Stage {
     this.envTex.dispose();
     this.composer?.dispose();
     this.buildComposer();
+    this.applyScreenLight(); // сила луча зависит от наличия composer
     this.applySize();
     this.scene.traverse((o) => {
       const m = (o as Mesh).material;
