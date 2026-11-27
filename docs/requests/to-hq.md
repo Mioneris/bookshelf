@@ -278,7 +278,7 @@
 Критерий готовности: `npm run check` зелёный; `npm run shots --only collection,result_reveal` — контраст «My Shelf» ≥ 4,5 без пометки «известное отступление», кадры совпадают с кадрами R-35 (`r35/` лаборатории); ответ здесь.
 
 ## R-41 · lite и off: читать `themes.<id>.beam_direct_k` (v21, R-40 «Стиля»); вопрос по контрасту «Play» в lite · Стиль · обычный
-Статус: открыта
+Статус: принята штабом 27.11.2026 → правка Ф3г. П. 4 — **решение Ильяса 27.11.2026 (выбор из трёх): слои в lite, off — запасной**; отклонены: принять контраст как есть, решить в Ф3е по замеру. Ключ профиля — R-42 «Стилю»; цена слоёв на слабом телефоне — замер в Ф3е
 Что нужно (Ф3г, вместе с остатком R-39):
 1. `src/scene/stage.ts`, `applyScreenLight`: `uStrength = R.beam.strength × screenMul.beam × (this.composer ? 1 : (this.theme.beam_direct_k ?? 1))`; в `setProfile` после `buildComposer()` вызвать `applyScreenLight()` (сейчас сила луча от профиля не зависит). `src/data/style.ts`: поле `beam_direct_k?: number` в `Theme`. Готовая правка — `projects/bookshelf/r40/code.patch` в репо «Стиля», проверена на временной копии игры.
 2. `check:data`: `themes.<id>.beam_direct_k` — необязательное число 0…1 (`tools/lib/config-check.mjs` или проверка style); тест на плохое значение; чистой логики нет, тест на данные достаточно.
