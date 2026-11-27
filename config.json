@@ -678,7 +678,10 @@
       "star_3",
       "rare_drop",
       "ui_click",
-      "finale_glow"
+      "finale_glow",
+      "dust_puff",
+      "item_drop",
+      "heap_bed"
     ],
     "knock_min_mps": 0.3,
     "thud_min_mps": 1.6,
