@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "geometry": {
     "thickness_u": [
       24,
@@ -692,12 +692,18 @@
     "max_voices": {
       "book_thud": 4,
       "book_knock": 5,
+      "dust_puff": 3,
+      "item_drop": 3,
+      "heap_bed": 1,
       "total": 10
     },
     "min_gap_ms": {
       "book_thud": 70,
       "book_knock": 45,
-      "finale_glow": 1000
+      "finale_glow": 1000,
+      "dust_puff": 250,
+      "item_drop": 120,
+      "heap_bed": 1800
     },
     "body_gap_ms": 120,
     "music_gain": 0.5,
@@ -705,7 +711,11 @@
     "fallback_effect_ms": 250,
     "finale_gain": 0.5,
     "place_sound": "book_knock",
-    "place_gain": 0.6
+    "place_gain": 0.6,
+    "dust_sound": "dust_puff",
+    "dust_gain": 0.27,
+    "item_drop_gain": 0.4,
+    "bed_gain": 0.12
   },
   "ui": {
     "banner_ms": 2000,
