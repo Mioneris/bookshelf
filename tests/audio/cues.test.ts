@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { config } from '../../src/data/config';
 import { style } from '../../src/data/style';
 import { mulberry32 } from '../../src/domain/rng';
-import { CUE_FINALE, CUE_PLACE, SoundCues, finaleChimeAtMs } from '../../src/audio/cues';
+import { CUE_BED, CUE_DUST, CUE_FINALE, CUE_PLACE, SoundCues, finaleChimeAtMs } from '../../src/audio/cues';
 import { HeapVoices } from '../../src/audio/heapVoices';
 
 const A = config.audio;
@@ -93,5 +93,26 @@ describe('финал (finale_glow)', () => {
     expect(seq(3)).toEqual([CUE_FINALE, 'star_1', 'star_2', 'star_3']);
     expect(finaleChimeAtMs(3, F.wave_delay_ms)).toBe(F.wave_delay_ms);
     expect(finaleChimeAtMs(0, F.wave_delay_ms)).toBeNull();
+  });
+
+  describe('встряска: пыль и фон кучи (правка Ф3г)', () => {
+    it('на одну встряску — один шорох пыли и один фон; громкость и слот из config', () => {
+      const { cues } = make();
+      const play = (t: number): string[] => [CUE_DUST, CUE_BED].map((n) => cues.resolve(n, t)).filter((p) => p !== null).map((p) => `${p!.slot}:${p!.gain}`);
+      expect(play(0)).toEqual([`${A.dust_sound}:${A.dust_gain}`, `heap_bed:${A.bed_gain}`]);
+    });
+    it('«Ещё встряска» после конца фона звучит заново; раньше — фон один (max_voices 1)', () => {
+      const heap = new HeapVoices(A, mulberry32(1), () => A.min_gap_ms.heap_bed);
+      const cues = new SoundCues(A, heap);
+      expect(cues.resolve(CUE_BED, 0)).not.toBeNull();
+      expect(cues.resolve(CUE_BED, 500)).toBeNull();
+      expect(cues.resolve(CUE_BED, A.min_gap_ms.heap_bed)).not.toBeNull();
+    });
+    it('пыль не чаще min_gap_ms.dust_puff', () => {
+      const { cues } = make(1, 50);
+      expect(cues.resolve(CUE_DUST, 0)).not.toBeNull();
+      expect(cues.resolve(CUE_DUST, A.min_gap_ms.dust_puff - 1)).toBeNull();
+      expect(cues.resolve(CUE_DUST, A.min_gap_ms.dust_puff)).not.toBeNull();
+    });
   });
 });

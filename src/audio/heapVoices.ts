@@ -2,6 +2,9 @@
 // без Rapier, без движка звука, время и случайность приходят аргументами. Все числа — config.json → audio.
 
 export type HeapKind = 'book_thud' | 'book_knock';
+/** Слоты вторых очереди без вариантов: один файл на слот, имя слота = имя файла. */
+export type SingleKind = 'dust_puff' | 'item_drop' | 'heap_bed';
+type AnyKind = HeapKind | SingleKind;
 
 export interface HeapAudioConfig {
   knock_min_mps: number;
@@ -10,22 +13,26 @@ export interface HeapAudioConfig {
   gain_min: number;
   gain_jitter: number;
   pitch_jitter: number;
-  max_voices: { book_thud: number; book_knock: number; total: number };
-  min_gap_ms: { book_thud: number; book_knock: number };
+  max_voices: { book_thud: number; book_knock: number; dust_puff: number; item_drop: number; heap_bed: number; total: number };
+  min_gap_ms: { book_thud: number; book_knock: number; dust_puff: number; item_drop: number; heap_bed: number };
   body_gap_ms: number;
+  /** громкость падения мелочи × кривая скорости книг */
+  item_drop_gain: number;
 }
 
 export interface HeapContact {
   body: number;
   /** относительная скорость по нормали, м/с */
   speedMps: number;
+  /** тело — мелочь (свеча, кружка…): играет item_drop вместо книжных слоёв */
+  isItem?: boolean;
   /** время события, мс (монотонное) */
   t: number;
 }
 
 export interface HeapPlay {
-  kind: HeapKind;
-  /** имя слота из config.audio.sfx: book_thud_1…3 / book_knock_1…3 */
+  kind: AnyKind;
+  /** имя слота из config.audio.sfx: book_thud_1…3 / book_knock_1…3 / item_drop */
   slot: string;
   /** 0..1 */
   gain: number;
@@ -37,8 +44,8 @@ const VARIANTS = 3;
 
 /** Очередь голосов кучи: пороги, вариант из трёх не равный предыдущему, громкость, лимиты и интервалы. */
 export class HeapVoices {
-  private readonly active: { kind: HeapKind; endsAt: number }[] = [];
-  private readonly lastKind: Record<HeapKind, number> = { book_thud: -Infinity, book_knock: -Infinity };
+  private readonly active: { kind: AnyKind; endsAt: number }[] = [];
+  private readonly lastKind: Record<AnyKind, number> = { book_thud: -Infinity, book_knock: -Infinity, dust_puff: -Infinity, item_drop: -Infinity, heap_bed: -Infinity };
   private readonly lastVariant: Record<HeapKind, number> = { book_thud: -1, book_knock: -1 };
   private readonly lastBody = new Map<number, number>();
 
@@ -55,7 +62,7 @@ export class HeapVoices {
   handle(e: HeapContact): HeapPlay | null {
     const c = this.cfg;
     if (!(e.speedMps >= c.knock_min_mps)) return null;
-    const kind: HeapKind = e.speedMps >= c.thud_min_mps ? 'book_thud' : 'book_knock';
+    const kind: AnyKind = e.isItem ? 'item_drop' : e.speedMps >= c.thud_min_mps ? 'book_thud' : 'book_knock';
     this.release(e.t);
     if (e.t - this.lastKind[kind] < c.min_gap_ms[kind]) return null;
     const bodyAt = this.lastBody.get(e.body);
@@ -63,9 +70,10 @@ export class HeapVoices {
     if (this.active.length >= c.max_voices.total) return null;
     if (this.active.filter((v) => v.kind === kind).length >= c.max_voices[kind]) return null;
 
-    const slot = this.pickSlot(kind);
+    const slot = kind === 'item_drop' ? kind : this.pickSlot(kind);
     const base = c.gain_min + (1 - c.gain_min) * Math.min(1, e.speedMps / c.full_gain_mps);
-    const gain = Math.max(0, Math.min(1, base + (this.rnd() * 2 - 1) * c.gain_jitter));
+    const jittered = Math.max(0, Math.min(1, base + (this.rnd() * 2 - 1) * c.gain_jitter));
+    const gain = kind === 'item_drop' ? jittered * c.item_drop_gain : jittered;
     const rate = 1 + (this.rnd() * 2 - 1) * c.pitch_jitter;
 
     this.lastBody.set(e.body, e.t);
@@ -88,6 +96,21 @@ export class HeapVoices {
     return { kind, slot, gain: Math.max(0, Math.min(1, gain)), rate: 1 };
   }
 
+  /**
+   * Слот без вариантов (пыль на рывок, сыпучий фон кучи): min_gap_ms слота, max_voices слота (0 — слот выключен) и общий total.
+   * Громкость — gain как есть (sfx_gain накладывает движок), высота 1.
+   */
+  single(kind: SingleKind, gain: number, t: number): HeapPlay | null {
+    const c = this.cfg;
+    this.release(t);
+    if (c.max_voices[kind] <= 0) return null;
+    if (t - this.lastKind[kind] < c.min_gap_ms[kind]) return null;
+    if (this.active.length >= c.max_voices.total) return null;
+    if (this.active.filter((v) => v.kind === kind).length >= c.max_voices[kind]) return null;
+    this.take(kind, kind, t, 1);
+    return { kind, slot: kind, gain: Math.max(0, Math.min(1, gain)), rate: 1 };
+  }
+
   private release(t: number): void {
     // голоса, отзвучавшие к этому моменту, освобождаются
     for (let i = this.active.length - 1; i >= 0; i--) if (this.active[i]!.endsAt <= t) this.active.splice(i, 1);
@@ -101,7 +124,7 @@ export class HeapVoices {
     return `${kind}_${v + 1}`;
   }
 
-  private take(kind: HeapKind, slot: string, t: number, rate: number): void {
+  private take(kind: AnyKind, slot: string, t: number, rate: number): void {
     this.lastKind[kind] = t;
     this.active.push({ kind, endsAt: t + this.durationMs(slot) / rate });
   }

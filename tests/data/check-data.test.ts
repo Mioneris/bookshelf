@@ -221,6 +221,48 @@ describe('check:data — мутации', () => {
     expect(e.some((x) => x.includes('screens.result.env'))).toBe(true);
     expect(e.some((x) => x.includes('themes.wood.exposure'))).toBe(true);
   });
+  // правка Ф3г: config v12 (пыль, мелочи, фон кучи) и style v22 (beam_direct_k, layers)
+  it('audio v12: плохие значения — ошибка, граничные — принимаются', () => {
+    const bad: [string, (c: D['config']) => void][] = [
+      ['audio.dust_sound', (c) => (c.audio.dust_sound = 'nope')],
+      ['audio.dust_sound', (c) => delete c.audio.dust_sound],
+      ['audio.dust_gain', (c) => (c.audio.dust_gain = 1.1)],
+      ['audio.item_drop_gain', (c) => (c.audio.item_drop_gain = -0.1)],
+      ['audio.bed_gain', (c) => (c.audio.bed_gain = '0.1')],
+      ['audio.max_voices.dust_puff', (c) => (c.audio.max_voices.dust_puff = 1.5)],
+      ['audio.max_voices.item_drop', (c) => delete c.audio.max_voices.item_drop],
+      ['audio.max_voices.heap_bed', (c) => (c.audio.max_voices.heap_bed = -1)],
+      ['audio.min_gap_ms.dust_puff', (c) => (c.audio.min_gap_ms.dust_puff = -1)],
+      ['audio.min_gap_ms.item_drop', (c) => (c.audio.min_gap_ms.item_drop = 1.5)],
+      ['audio.min_gap_ms.heap_bed', (c) => delete c.audio.min_gap_ms.heap_bed],
+      ['audio.sfx: нет heap_bed', (c) => (c.audio.sfx = c.audio.sfx.filter((s: string) => s !== 'heap_bed'))],
+    ];
+    for (const [key, mut] of bad) {
+      const d = fresh();
+      mut(d.config);
+      expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
+    }
+    const ok = fresh();
+    ok.config.audio.dust_gain = 0;
+    ok.config.audio.bed_gain = 1;
+    ok.config.audio.max_voices.heap_bed = 0;
+    ok.config.audio.min_gap_ms.dust_puff = 0;
+    expect(errs(ok)).toEqual([]);
+  });
+  it('style v22: beam_direct_k 0…1 и profiles.<p>.layers boolean — необязательные', () => {
+    const ok = fresh();
+    ok.style.themes.wood.beam_direct_k = 0.5;
+    ok.style.render3d.profiles.lite.layers = true;
+    expect(errs(ok)).toEqual([]);
+    const d = fresh();
+    d.style.themes.wood.beam_direct_k = 1.5;
+    d.style.themes.wood_light.beam_direct_k = '1';
+    d.style.render3d.profiles.lite.layers = 'yes';
+    const e = errs(d);
+    expect(e.some((x) => x.includes('themes.wood.beam_direct_k'))).toBe(true);
+    expect(e.some((x) => x.includes('themes.wood_light.beam_direct_k'))).toBe(true);
+    expect(e.some((x) => x.includes('profiles.lite.layers'))).toBe(true);
+  });
   // общие ключи
   it('thickness_u расходится со style.json', () => {
     const d = fresh();

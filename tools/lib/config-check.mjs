@@ -217,6 +217,14 @@ export function checkConfig(config, style) {
     );
     if (obj(a.min_gap_ms, 'audio.min_gap_ms')) num(a.min_gap_ms, 'finale_glow', 'audio.min_gap_ms', { min: 0 });
     need(Array.isArray(a.sfx) && a.sfx.includes('finale_glow'), 'audio.sfx: нет finale_glow');
+    // правка Ф3г (config v12): пыль, падение мелочей, сыпучий фон кучи
+    need(typeof a.dust_sound === 'string' && Array.isArray(a.sfx) && a.sfx.includes(a.dust_sound), 'audio.dust_sound: имя из audio.sfx');
+    for (const key of ['dust_gain', 'item_drop_gain', 'bed_gain']) num(a, key, 'audio', { min: 0, max: 1 });
+    for (const slot of ['dust_puff', 'item_drop', 'heap_bed']) {
+      need(Array.isArray(a.sfx) && a.sfx.includes(slot), `audio.sfx: нет ${slot}`);
+      if (obj(a.max_voices, 'audio.max_voices')) num(a.max_voices, slot, 'audio.max_voices', { int: true, min: 0 });
+      if (obj(a.min_gap_ms, 'audio.min_gap_ms')) num(a.min_gap_ms, slot, 'audio.min_gap_ms', { int: true, min: 0 });
+    }
   }
 
   // ui и tutorial (config v7, Ф2к): тайминги баннеров и руки обучения
@@ -244,7 +252,18 @@ export function checkLightKeys(style) {
     num(`render3d.ui.screens.${k}.hemisphere`, screens[k].hemisphere);
     num(`render3d.ui.screens.${k}.env`, screens[k].env);
   }
-  for (const [id, t] of Object.entries(style?.themes ?? {})) if (id !== 'note' && t && typeof t === 'object') num(`themes.${id}.exposure`, t.exposure);
+  const unit = (where, v) => {
+    if (v === undefined) return;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) e.push(`style.json → ${where}: ${JSON.stringify(v)} — нужно число 0…1`);
+  };
+  for (const [id, t] of Object.entries(style?.themes ?? {})) {
+    if (id === 'note' || !t || typeof t !== 'object') continue;
+    num(`themes.${id}.exposure`, t.exposure);
+    unit(`themes.${id}.beam_direct_k`, t.beam_direct_k); // R-41: луч без composer
+  }
+  for (const [id, p] of Object.entries(style?.render3d?.profiles ?? {})) {
+    if (p && typeof p === 'object' && p.layers !== undefined && typeof p.layers !== 'boolean') e.push(`style.json → render3d.profiles.${id}.layers: нужен boolean`); // R-43
+  }
   return e;
 }
 

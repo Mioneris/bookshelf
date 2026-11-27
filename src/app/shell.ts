@@ -40,7 +40,7 @@ export interface ShellDeps {
   pause: PauseGate;
   now: () => number;
   /** звуковые эффекты */
-  sfx: { play(name: string): void };
+  sfx: { play(name: string): void; stop(): void };
 }
 
 type OfferPhase = 'none' | 'offer' | 'revealed';
@@ -156,7 +156,9 @@ export class Shell {
     const inGame = s.screen === 'game' || s.screen === 'result';
     this.d.play.enabled = this.ready && inGame;
     this.d.play.frozen = s.overlay !== 'none';
-    this.d.game.frozen = s.overlay === 'pause' || s.overlay === 'confirm_restart' || s.overlay === 'confirm_menu';
+    const frozen = s.overlay === 'pause' || s.overlay === 'confirm_restart' || s.overlay === 'confirm_menu';
+    if (frozen && !this.d.game.frozen) this.d.sfx.stop(); // заморозка посреди падения: фон кучи не доигрывается
+    this.d.game.frozen = frozen;
   }
 
   private toggleSound(): void {

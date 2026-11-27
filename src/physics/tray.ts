@@ -63,6 +63,8 @@ export interface ContactEvent {
   /** id тела (у пары тело–тело — первого) */
   body: number;
   speedMps: number;
+  /** тело — мелочь (spec.isItem) */
+  isItem: boolean;
 }
 export interface Stats {
   insuranceCount: number;
@@ -365,7 +367,8 @@ export class TrayWorld {
           speed = Math.abs(rel[0]! * n.x + rel[1]! * n.y + rel[2]! * n.z);
         });
       }
-      sink({ body: (b1 ?? b2)!, speedMps: speed });
+      const body = (b1 ?? b2)!;
+      sink({ body, speedMps: speed, isItem: this.bodies.get(body)?.spec.isItem ?? false });
     });
   }
 

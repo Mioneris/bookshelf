@@ -20,7 +20,7 @@ import { Hud, type HudGoal, type HudState } from '../scene/hud';
 import { trayScreenRect } from '../data/trayScreen';
 import { Game, layoutData } from './game';
 import { handProgress, inRect, nearTimeline, pickOnTier, tierAtY, type PickItem } from './inputMath';
-import { CUE_FINALE, CUE_PLACE, finaleChimeAtMs } from '../audio/cues';
+import { CUE_BED, CUE_DUST, CUE_FINALE, CUE_PLACE, finaleChimeAtMs } from '../audio/cues';
 import { MotionShake } from './shake';
 import { backOf, buildSpecs, neatSlots, toShelfSlots } from './specs';
 import type { ThemeId } from '../data/style';
@@ -234,6 +234,9 @@ export class Play {
 
   private onShakeBegin(): void {
     this.deps.events.cue('shelf_shake');
+    // TODO(gate): рывок стеллажа в коде не выделен (качка — синусоида), пыль играет один раз на старте встряски; вопрос в отчёт
+    this.deps.events.cue(CUE_DUST);
+    this.deps.events.cue(CUE_BED); // сыпучий фон кучи: один раз на встряску со стартом падения
     this.fx.lite = this.game.stage.profileName !== 'full';
     this.fx.shakeBurst(this.game.layout);
   }

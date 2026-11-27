@@ -80,7 +80,8 @@ export class AudioEngine {
     } else this.tryStart();
   }
 
-  private stopEffects(): void {
+  /** Оборвать звучащие эффекты (тишина, пауза): не доигрываются. */
+  stopEffects(): void {
     for (const src of [...this.live]) {
       try {
         src.stop();

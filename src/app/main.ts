@@ -87,7 +87,7 @@ async function boot(): Promise<void> {
   const events = {} as PlayEvents;
   const heap = new HeapVoices(config.audio, Math.random, (slot) => audio.durationMs(slot));
   game.tray.setContactSink((e) => {
-    const p = heap.handle({ body: e.body, speedMps: e.speedMps, t: performance.now() });
+    const p = heap.handle({ body: e.body, speedMps: e.speedMps, isItem: e.isItem, t: performance.now() });
     if (p) audio.play(p.slot, { gain: p.gain, rate: p.rate });
   });
   const play = new Play(game, { analytics, platform, ads, guard, pause, now: () => performance.now(), events, isMuted: () => profile.save.settings.muted });
@@ -97,6 +97,7 @@ async function boot(): Promise<void> {
       const p = cues.resolve(name, performance.now());
       if (p) audio.play(p.slot, { gain: p.gain, rate: p.rate });
     },
+    stop: (): void => audio.stopEffects(), // пауза-оверлей: звучащее (сыпучий фон кучи) обрывается
   };
   const shell = new Shell({ game, play, profile, platform, analytics, volume, ads, sfx, guard, pause, now: () => performance.now() });
   Object.assign(events, shell.events);
