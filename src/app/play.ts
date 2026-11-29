@@ -265,15 +265,21 @@ export class Play {
     this.deps.platform.levelStarted(m.level);
   }
 
-  private finish(): void {
+  private finish(byButton = false): void {
     const m = this.match;
     const r = m.done();
-    if (r.kind === 'blocked') return;
+    if (r.kind === 'blocked') {
+      if (byButton) this.deps.events.cue('ui_click');
+      return;
+    }
     if (r.kind === 'almost') {
+      // Ф3е-6: < 1★ — звук отказа (слот book_return: отдельного файла нет, TODO(gate)), плашка и подсветка целей; правила не меняются
+      if (byButton) this.deps.events.cue('book_return');
       this.highlight = new Set(r.missing);
       ({ bannerUntil: this.bannerUntil, highlightUntil: this.highlightUntil } = nearTimeline(this.clockMs, config.ui.near_banner_ms, config.ui.near_highlight_ms));
       return;
     }
+    if (byButton) this.deps.events.cue('ui_click');
     const ms = this.firstGrabAt === null ? 0 : this.deps.now() - this.firstGrabAt;
     const st = (this.stats[m.level] ??= { runs: 0, stars: [], lastMs: 0, lastMoves: 0 });
     st.runs++;
@@ -560,12 +566,14 @@ export class Play {
     const m = this.match;
     const reward = b === 'adHint' ? this.hudState().rewards.hint : b === 'adReshake' ? this.hudState().rewards.reshake : null;
     const dead = (b === 'adHint' || b === 'adReshake') && !reward?.active;
-    if (b !== 'sound' && !dead) this.deps.events.cue('ui_click');
+    // «Готово» в сортировке озвучивает finish(): done() нельзя вызвать дважды (фиксирует результат), а звук зависит от него (Ф3е-6)
+    const finishing = b === 'primary' && m.phase === 'sorting';
+    if (b !== 'sound' && !dead && !finishing) this.deps.events.cue('ui_click');
     if (b === 'primary') {
       if (m.phase === 'ready') {
         void this.motion.requestFromGesture();
         this.shake();
-      } else if (m.phase === 'sorting') this.finish();
+      } else if (m.phase === 'sorting') this.finish(true);
     } else if ((b === 'adHint' || b === 'adReshake') && m.phase === 'sorting' && m.hand === null) {
       const which = b === 'adHint' ? 'hint' : 'reshake';
       if (this.hudState().rewards[which]?.active) void this.askReward(which);
