@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "geometry": {
     "thickness_u": [
       24,
@@ -698,6 +698,7 @@
       "dust_puff": 3,
       "item_drop": 3,
       "heap_bed": 1,
+      "button_refuse": 1,
       "total": 10
     },
     "min_gap_ms": {
