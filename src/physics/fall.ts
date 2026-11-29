@@ -14,7 +14,7 @@ export function shelfShakeFromData(): ShelfShakeParams {
 }
 
 /** Геометрия стеллажа в системе ящика по данным. `board` и `side` — bounds_u из catalog.json (physics про каталог не знает). */
-export function tierGeomFromData(tiers: number, boardBounds: { min: [number, number, number]; max: [number, number, number] }): TierGeom {
+export function tierGeomFromData(tiers: number, boardBounds: { min: [number, number, number]; max: [number, number, number] }, liftU = 0): TierGeom {
   const G = style.geometry;
   return buildTierGeom({
     tiers,
@@ -27,6 +27,7 @@ export function tierGeomFromData(tiers: number, boardBounds: { min: [number, num
     z_offset_u: config.tray.z_offset_u,
     shelf_front_u: style.render3d.depth_u.shelf_front,
     wall_u: config.tray.wall_u,
+    lift_u: liftU,
   });
 }
 

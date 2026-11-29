@@ -12,6 +12,7 @@ import { rayInTray, trayXFromRay } from '../scene/frames';
 import { config } from '../data/config';
 import { makeTrayWorld } from '../physics/sim';
 import { physicsFromData as physicsParams } from '../physics/params';
+import { trayShelfLiftU } from '../scene/frames';
 import { FallSession, tierGeomFromData } from '../physics/fall';
 import type { BodySpec, Pose, TrayWorld } from '../physics/tray';
 
@@ -283,7 +284,7 @@ export class Game {
     if (this.fall && this.fallTiers === this.tiers) return this.fall;
     this.fall?.dispose();
     const board = this.lib.catalog.get('shelf_board')!.bounds_u!;
-    const geom = tierGeomFromData(this.tiers, board);
+    const geom = tierGeomFromData(this.tiers, board, trayShelfLiftU(this.layout, this.tiers));
     this.fallTiers = this.tiers;
     // makeFallSession асинхронна только из-за initRapier(): он уже готов (TrayWorld создан в init)
     this.fall = new FallSession(this.tray, physicsParams().ph, physicsParams().surf, geom);

@@ -49,12 +49,15 @@ export interface TierGeomInput {
   z_offset_u: number;
   shelf_front_u: number;
   wall_u: number;
+  /** подъём ярусов над опорным положением, u (0 для 3 ярусов) */
+  lift_u: number;
 }
 
 export function buildTierGeom(i: TierGeomInput): TierGeom {
   const pitch = i.tier_pitch_px / i.px_per_u;
   const board = i.board_px / i.px_per_u;
-  const bottom = style.render3d.tray.below_shelf_u;
+  // lift_u: ящик стоит по опорной (3 яруса) высоте полки, ярусы короткой полки — выше на эту разницу (Ф3ж)
+  const bottom = style.render3d.tray.below_shelf_u + i.lift_u;
   const floorY: number[] = [];
   for (let t = 0; t < i.tiers; t++) floorY.push(bottom + board + (i.tiers - 1 - t) * pitch);
   // кромка доски = z_offset_u в стенной системе → 0 в системе ящика; доска простирается назад на её bounds_u

@@ -49,11 +49,26 @@ export function applyCamera(cam: PerspectiveCamera, c: CameraSetup): void {
 }
 
 /**
+ * Высота стеллажа в зоне из данных, px мира при масштабе 1 (3 яруса): от неё считает прямоугольник ящика `screenTrayRect` (рука обучения, баннеры)
+ * и от неё же стоит нарисованный ящик (Ф3е-2, Ф3е-5): при 1–2 ярусах ящик больше не уезжает вверх вслед за короткой полкой.
+ */
+export function refShelfHeightPx(l: GameLayout): number {
+  const G = style.geometry;
+  const refTiers = Math.round((l.zones.shelf[3] / l.worldScale - G.board_px) / G.tier_pitch_px); // целое число ярусов опорной полки (3)
+  return shelfMetrics(refTiers).heightPx;
+}
+
+/** На сколько u ярусы выше нижнего края опорной (3 яруса) полки: ящик стоит по опорной высоте, полка нарисована ниже её верха на эту разницу (Ф3ж). */
+export function trayShelfLiftU(l: GameLayout, tiers: number): number {
+  return (refShelfHeightPx(l) - shelfMetrics(tiers).heightPx) / style.geometry.px_per_u;
+}
+
+/**
  * Ящик перед кромкой досок (R-18 п. 3): в системе стеллажа без своего масштаба; стена ящика на z = z_offset_u.
  * Портрет: верх пола — render3d.tray.below_shelf_u ниже нижнего края стеллажа. Ландшафт (Ф2з): ось и пол по переезду (trayWorld).
  * Начало — центр пола по X, верх пола по Y, стена по Z. Узел один: стенки, стекло и тела едут вместе, мир Rapier не двигается.
  */
-export function trayFrameV12(l: GameLayout, tiers: number): Matrix4 {
+export function trayFrameV12(l: GameLayout, _tiers: number): Matrix4 {
   const ws = l.worldScale;
   const sx = (l.zones.shelf[0] + l.zones.shelf[2] / 2) * PX;
   const sy = -l.zones.shelf[1] * PX;
@@ -61,7 +76,7 @@ export function trayFrameV12(l: GameLayout, tiers: number): Matrix4 {
   const tw = l.trayWorld;
   const local = new Matrix4().makeTranslation(
     tw ? tw.x * PX : 0,
-    tw ? -(shelfMetrics(tiers).heightPx + tw.belowShelf) * PX : -(shelfMetrics(tiers).heightPx * PX + style.render3d.tray.below_shelf_u * U),
+    tw ? -(refShelfHeightPx(l) + tw.belowShelf) * PX : -(refShelfHeightPx(l) * PX + style.render3d.tray.below_shelf_u * U),
     (config.tray.z_offset_u - DEPTH.shelf_front) * U,
   );
   return base.multiply(local);
