@@ -683,7 +683,8 @@
       "finale_glow",
       "dust_puff",
       "item_drop",
-      "heap_bed"
+      "heap_bed",
+      "button_refuse"
     ],
     "knock_min_mps": 0.3,
     "thud_min_mps": 1.6,
