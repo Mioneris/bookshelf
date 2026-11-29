@@ -391,3 +391,28 @@ P3 без фазы (страховка лотка, `freeze_ms` 0,03 %) закр�
 - Коммиты feat(f3i): …, пуш в main, хэш; check, pack, audit:release зелёные.
 - Последнее сообщение — «Проверь сам»: что открыть (ур. 1 и 3, портрет и ландшафт, результат ★1), на что смотреть (подпись ★1 не у самого края, книга в руке и влёт без обрезки), хэш.
 ```
+
+## Шаг 12 · Ф3к — звук отказа «Готово» в код · ⚙️ · после шага 11 (выдан 29.11.2026)
+
+```text
+Ты — Claude Code, фаза Ф3к «Звук отказа» игры «Переплёт» (Shelf Shake), репо Mioneris/bookshelf, ветка main. Ф3и принята (ade6010), R-45 «Аудио» принята (button_refuse), config.json v14: audio.refuse_sound, audio.refuse_gain 0,8, audio.min_gap_ms.button_refuse 400. Задача одна: заменить заглушку book_return на настоящий звук отказа. Правила игры не меняются.
+
+1. ПРОЧИТАЙ
+- CLAUDE.md, docs/workflow.md (§5, §10–§12), docs/commands.md, reports/TEMPLATE.md.
+- docs/plan.md: блок Ф3к, Реестр долгов (Ф3е-6); docs/requests/to-audio.md: R-45; docs/spec.md, «Звук», строка «Отказ «Готово»».
+- src/app/play.ts (finish, ветка almost, TODO(gate)), src/audio/cues.ts (CUE_DUST, схема ключей), тесты звука.
+
+2. ЧТО МОЖНО, ЧТО НЕЛЬЗЯ
+Нельзя править: assets/**, config.json, LICENSES.md, CLAUDE.md, .claude/**, docs/** кроме docs/commands.md, существующие ключи locales/**, reports/F*-answers.md. Числа — из config.json, констант в коде нет.
+
+3. ШАГИ
+Сначала короткий план и «ок» Ильяса.
+1) Ключи audio.refuse_sound и audio.refuse_gain — в тип и схему чтения в src/audio/cues.ts (как dust_sound / dust_gain); min_gap_ms.button_refuse — в общий разбор min_gap_ms. Новый cue `refuse` (имя — по соседним), воспроизводит слот refuse_sound с усилением refuse_gain; один голос, зазор min_gap_ms.button_refuse.
+2) play.ts: в ветке almost вместо cue('book_return') — cue('refuse'), только при byButton (автозавершение молчит, как сейчас); TODO(gate) убрать.
+3) Тесты: cue refuse берёт слот и усиление из config; повторное нажатие в пределах min_gap_ms не играет второй раз; при byButton = false звука нет; слот refuse_sound есть в audio.sfx (check:data уже проверяет файлы).
+4) npm ci && npm run check, npm run pack, npm run audit:release — зелёные, размер архива в отчёт. Звук слухом не проверяется — это Ильяс на устройстве.
+
+4. ВЫХОД
+- reports/F3k.md по TEMPLATE; коммит feat(f3k): …, пуш в main, хэш.
+- Последнее сообщение — «Проверь сам»: ур. 1, нажать «Готово» до первой звезды: плашка «Ещё чуть-чуть», подсветка целей и мягкий деревянный звук; громкость вровень с кликом; хэш.
+```

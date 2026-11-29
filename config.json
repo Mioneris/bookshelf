@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "geometry": {
     "thickness_u": [
       24,
@@ -706,7 +706,8 @@
       "finale_glow": 1000,
       "dust_puff": 250,
       "item_drop": 120,
-      "heap_bed": 1800
+      "heap_bed": 1800,
+      "button_refuse": 400
     },
     "body_gap_ms": 120,
     "music_gain": 0.5,
@@ -718,7 +719,9 @@
     "dust_sound": "dust_puff",
     "dust_gain": 0.27,
     "item_drop_gain": 0.4,
-    "bed_gain": 0.12
+    "bed_gain": 0.12,
+    "refuse_sound": "button_refuse",
+    "refuse_gain": 0.8
   },
   "ui": {
     "banner_ms": 2000,
