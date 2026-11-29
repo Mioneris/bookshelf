@@ -263,6 +263,33 @@ describe('check:data — мутации', () => {
     expect(e.some((x) => x.includes('themes.wood_light.beam_direct_k'))).toBe(true);
     expect(e.some((x) => x.includes('profiles.lite.layers'))).toBe(true);
   });
+  it('style v23 и config v13 (R-44): границы env_k, bloom_threshold, in_hand_v23, place_v23, depth_u, haze_*', () => {
+    const ok = fresh();
+    ok.style.themes.wood_light.env_k = 0.1;
+    ok.style.themes.wood_light.bloom_threshold = 4;
+    expect(errs(ok)).toEqual([]);
+    const bad: [string, (d: D) => void][] = [
+      ['themes.wood_light.env_k', (d) => (d.style.themes.wood_light.env_k = 1.2)],
+      ['themes.wood_light.env_k', (d) => (d.style.themes.wood_light.env_k = 0.05)],
+      ['themes.kids_rainbows.bloom_threshold', (d) => (d.style.themes.kids_rainbows.bloom_threshold = 0.9)],
+      ['themes.kids_rainbows.bloom_threshold', (d) => (d.style.themes.kids_rainbows.bloom_threshold = '1.6')],
+      ['geometry.in_hand_v23.lift_ms', (d) => (d.style.geometry.in_hand_v23.lift_ms = 'x')],
+      ['geometry.in_hand_v23.shadow.alpha', (d) => (d.style.geometry.in_hand_v23.shadow.alpha = 2)],
+      ['geometry.in_hand_v23.shadow.offset_px', (d) => (d.style.geometry.in_hand_v23.shadow.offset_px = [1])],
+      ['motion.place_v23.z_until', (d) => (d.style.motion.place_v23.z_until = 0)],
+      ['motion.place_v23.flight_ms', (d) => delete d.style.motion.place_v23.flight_ms],
+      ['render3d.depth_u.hand_front_v23', (d) => (d.style.render3d.depth_u.hand_front_v23 = 100)],
+      ['render3d.depth_u.tutorial_hand_front_v23', (d) => (d.style.render3d.depth_u.tutorial_hand_front_v23 = 'a')],
+      ['release.shots.haze_level', (d) => (d.config.release.shots.haze_level = 300)],
+      ['release.shots.haze_max', (d) => (d.config.release.shots.haze_max = 2)],
+      ['release.shots.haze_max', (d) => delete d.config.release.shots.haze_max],
+    ];
+    for (const [where, mutate] of bad) {
+      const d = fresh();
+      mutate(d);
+      expect(errs(d).some((x) => x.includes(where)), where).toBe(true);
+    }
+  });
   // общие ключи
   it('thickness_u расходится со style.json', () => {
     const d = fresh();

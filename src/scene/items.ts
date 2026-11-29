@@ -8,6 +8,7 @@ import {
   type Material,
 } from 'three';
 import { DEPTH, U } from './coords';
+import { flightAt } from './flight';
 import type { ModelLibrary } from './models/library';
 import type { Stage } from './stage';
 import { style } from '../data/style';
@@ -62,6 +63,9 @@ interface Entry {
 
 /** Эффекты отклика на полке: числа из style.json → motion.place / finale. */
 const PLACE = style.motion.place;
+/** R-44 п. 1 (v23): влёт спереди без дуги и притопа; нет ключа — прежний полёт */
+const PV = (style.motion as unknown as { place_v23?: { flight_ms: number; z_until: number; arc_px: number; stomp_amp: number; scale_from: number; rot_from_deg: number } }).place_v23;
+const HAND_FRONT = (style.render3d.depth_u as unknown as { hand_front_v23?: number }).hand_front_v23;
 const FINALE = style.motion.finale;
 const FLASH = new Color(1.9, 1.75, 1.3);
 const WHITE = new Color(1, 1, 1);
@@ -174,7 +178,7 @@ export class ItemField {
   }
 
   /** Полёт по дуге place.flight_ms из точки (x u, y px вниз от верха блока), затем притоп, соседи вздрагивают, блик. */
-  fly(id: number, fromXu: number, fromYpx: number, dur = PLACE.flight_ms): void {
+  fly(id: number, fromXu: number, fromYpx: number, dur = PV ? PV.flight_ms : PLACE.flight_ms): void {
     const e = this.entries.get(id);
     if (!e) return;
     e.fly = { t0: this.nowMs, fromX: fromXu, fromY: fromYpx, dur };
@@ -247,10 +251,23 @@ export class ItemField {
         if (Math.abs(e.slot.x - e.curX) < 0.02) e.curX = e.slot.x;
         let x = e.curX;
         let floorU = m.floorPx(e.slot.tier) / pxu; // вниз от верха блока
+        let flyM: Matrix4 | null = null;
         if (e.fly) {
           const k = (now - e.fly.t0) / e.fly.dur;
           if (k >= 1) e.fly = undefined;
-          else {
+          else if (PV && HAND_FRONT !== undefined && k >= 0) {
+            // R-44 п. 1: из руки (глубина HAND_FRONT, масштаб in_hand.scale, поворот) на полку; z приходит к полке к z_until, дуги и притопа нет
+            const { q, depth } = flightAt(k, PV.z_until, HAND_FRONT, DEPTH.book_spine);
+            const fx = e.fly.fromX + (x - e.fly.fromX) * q;
+            const fy0 = e.fly.fromY + (e.spec.box[1] / 2) * pxu * PV.scale_from; // начало модели — низ книги: h/2 ниже точки руки
+            const fy = fy0 + (floorU * pxu - fy0) * q; // px вниз от верха блока
+            const sh = this.stage.layout!.zones.shelf;
+            const cxPx = sh[0] + sh[2] / 2 + this.stage.shelfOffsetPx[0];
+            const ws = l.worldScale;
+            const scale = (PV.scale_from + (1 - PV.scale_from) * q) * ws;
+            flyM = this.stage.layerMatrix([cxPx + fx * pxu * ws, sh[1] - this.stage.shelfOffsetPx[1] + fy * ws], depth, scale);
+            flyM.multiply(tmpR.makeRotationZ((PV.rot_from_deg * (1 - q) * Math.PI) / 180));
+          } else {
             const q = k < 0 ? 0 : k * k * (3 - 2 * k);
             x = e.fly.fromX + (x - e.fly.fromX) * q;
             const fromU = e.fly.fromY / pxu;
@@ -266,7 +283,7 @@ export class ItemField {
         let sy = 1;
         if (e.stomp !== undefined && now >= e.stomp) {
           const ts = (now - e.stomp) / 1000;
-          sy = 1 - PLACE.stomp_amp * Math.exp(-PLACE.stomp_decay * ts) * Math.sin(PLACE.stomp_freq * ts);
+          sy = 1 - (PV ? PV.stomp_amp : PLACE.stomp_amp) * Math.exp(-PLACE.stomp_decay * ts) * Math.sin(PLACE.stomp_freq * ts);
           if (ts > 1.2) e.stomp = undefined;
         }
         if (e.jiggle) {
@@ -280,7 +297,8 @@ export class ItemField {
           tmpR.scale(tmpV.set(1, sy, 1));
           tmpM.multiply(tmpR);
         }
-        tmpM.premultiply(shelfLayer);
+        if (flyM) tmpM.copy(flyM);
+        else tmpM.premultiply(shelfLayer);
       } else {
         // центр коллайдера → начало модели: сначала поворот тела, затем смещение анкера в системе тела
         const off = e.anchor.clone().applyQuaternion(e.quat);

@@ -51,5 +51,6 @@
   "goal.cozy": "Make it cozy",
   "goal.shade_tier": "One shade — one tier",
   "tutorial.drag": "Drag here",
-  "ui.rare_miss": "Not this time"
+  "ui.rare_miss": "Not this time",
+  "ui.result_one_star": "From 2 stars: a chance at a rare edition"
 }

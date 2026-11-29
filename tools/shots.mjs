@@ -28,9 +28,9 @@ const DET = flag('--live') ? 0 : Number(val('--det', '1'));
 const COMPARE = val('--compare', null); // тег базы: попиксельное сравнение PNG с release/shots/<тег>-*.png
 // Пороги стенда — из config.json → release.shots (R-19, v6); в коде их нет
 const SHOTS = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')).release.shots;
-const HI = 235; // «светлые»: все каналы ≥ 235 — дымка и пересвет, которые порог 250 не ловит (Neutral-тонмаппинг не отдаёт 250+)
 // порог различия канала из 255 при сравнении кадров: config.json → release.shots.diff_level; --level — для ручного сравнения
 const DIFF_LEVEL = Number(val('--level', SHOTS.diff_level));
+const HI = SHOTS.haze_level; // «светлые» (дымка): все каналы ≥ haze_level — пересвет, который порог 250 не ловит (Neutral-тонмаппинг не отдаёт 250+); config.json → release.shots.haze_level (R-44, v13)
 const BURN = SHOTS.burn_level; // порог «выжжено»: все каналы ≥ BURN из 255 (config.json → release.shots.burn_level)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const THEMES = ['wood', 'wood_light', 'study_panels', 'study_graphite', 'kids_rainbows', 'kids_unicorns'];
@@ -346,11 +346,12 @@ const bad = [];
 const known = [];
 for (const r of rows) {
   for (const [reg, v] of [['плашки', r.plaques], ['полка', r.shelf], ['стена', r.wall]]) if (v && v.burn > SHOTS.burn_max) bad.push(`${r.scene} ${r.win} ${r.mode}: ${reg} выжжено ${(v.burn * 100).toFixed(2)}% > ${(SHOTS.burn_max * 100).toFixed(2)}%`);
+  for (const [reg, v] of [['полка', r.shelf], ['стена', r.wall]]) if (v && v.hi > SHOTS.haze_max) bad.push(`${r.scene} ${r.win} ${r.mode}: ${reg} дымка ≥${SHOTS.haze_level} ${(v.hi * 100).toFixed(1)}% > ${(SHOTS.haze_max * 100).toFixed(1)}%`);
   for (const t of r.knownLow ?? []) known.push(`${r.scene} ${r.win}: контраст «${t.text}» ${t.contrast.toFixed(2)} < ${SHOTS.contrast_min} — известное отступление (предел палитры R-19, принято 25.11.2026), не считается`);
   if (r.minC != null && r.minC < SHOTS.contrast_min) bad.push(`${r.scene} ${r.win} ${r.mode}: контраст «${r.worst}» ${r.minC.toFixed(2)} < ${SHOTS.contrast_min}`);
 }
 for (const k of known) console.log('  ~ ' + k);
-console.log(`\nпороги config.json → release.shots: burn_level ${SHOTS.burn_level}, burn_max ${SHOTS.burn_max}, contrast_min ${SHOTS.contrast_min}`);
+console.log(`\nпороги config.json → release.shots: burn_level ${SHOTS.burn_level}, burn_max ${SHOTS.burn_max}, haze_level ${SHOTS.haze_level}, haze_max ${SHOTS.haze_max}, contrast_min ${SHOTS.contrast_min}`);
 console.log(`\nPNG и ${tag}.json — release/shots/ (burn ≥ ${BURN}/255 по всем каналам; SwiftShader, не телефон)`);
 let diffBad = 0;
 if (COMPARE) { console.log(''); diffBad = await diffTags(shotsPage, COMPARE, tag, ALLOW); }

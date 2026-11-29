@@ -35,7 +35,7 @@ import {
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { resolveScreenLight, type ScreenLightEntry } from './screenLight';
+import { resolveScreenLight, resolveThemeLight, type ScreenLightEntry } from './screenLight';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -356,12 +356,17 @@ export class Stage {
   private applyScreenLight(): void {
     this.spot.intensity = this.baseSpot * this.screenMul.light;
     this.hemi.intensity = R.light.hemisphere.intensity * this.screenMul.hemisphere;
-    const env = this.envScale * this.screenMul.env;
+    // R-44 п. 3: у светлых тем окружение мягче и порог bloom выше — только там, где видны стеллаж и ящик
+    const tl = resolveThemeLight(this.theme, this.screen, R.post.bloom.threshold);
+    const env = this.envScale * this.screenMul.env * tl.envK;
     for (const [name, m] of this.lib.materials) if ('envMapIntensity' in m) (m as MeshStandardMaterial).envMapIntensity = (R.models.env_intensity[name] ?? 1) * env;
     for (const m of [this.wallMat, this.trayMats.back, this.trayMats.line]) m.envMapIntensity = env;
     // без composer (off) луч не отсекается слоем ui и жжёт полку: множитель темы themes.<id>.beam_direct_k (R-41)
     this.beamMat.uniforms.uStrength!.value = R.beam.strength * this.screenMul.beam * (this.composer ? 1 : (this.theme.beam_direct_k ?? 1));
-    if (this.bloom) this.bloom.strength = R.post.bloom.strength * this.screenMul.bloom;
+    if (this.bloom) {
+      this.bloom.strength = R.post.bloom.strength * this.screenMul.bloom;
+      this.bloom.threshold = tl.bloomThreshold;
+    }
   }
 
   /** Толчок лампе в сторону волны (motion.shake.lamp_kick_deg_s). */

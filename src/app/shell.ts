@@ -337,6 +337,7 @@ export class Shell {
           phase: o.phase,
           edition: ed,
           adAvailable: this.d.ads.isRewardedSupported,
+          oneStar: o.phase === 'none' && o.stars === 1 ? t('ui.result_one_star') : null,
           labels: { chance: t('ui.chance').replace('{n}', String(Math.round(o.chance * 100))), open: t('ui.open'), ad: t('ui.ad_double'), toMenu: t('ui.menu'), miss: t('ui.rare_miss'), fresh: t('ui.new_edition') },
         };
         view = revealOpen ? revealOverPanelView(data, l, extras, { edition: ed!, labels: { fresh: t('ui.new_edition'), hint: t('ui.tap_continue') } }, n) : resultExtrasView(data, l, extras, n);

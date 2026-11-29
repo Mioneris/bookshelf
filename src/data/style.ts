@@ -76,6 +76,10 @@ export interface Theme {
   name: string;
   /** множитель луча без composer (off), 0…1; по умолчанию 1 (R-41) */
   beam_direct_k?: number;
+  /** R-44 п. 3 (v23): множитель окружения сцены в игре, на паузе и результате; нет ключа — 1 */
+  env_k?: number;
+  /** R-44 п. 3 (v23): порог bloom в игре, на паузе и результате; нет ключа — render3d.post.bloom.threshold */
+  bloom_threshold?: number;
   family: string;
   wall_pattern: string;
   wall_file?: string;

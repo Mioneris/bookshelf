@@ -1,4 +1,4 @@
-import { Group, Matrix4 } from 'three';
+import { CanvasTexture, Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { config } from '../data/config';
 import { style } from '../data/style';
 import { Match } from '../domain/match';
@@ -15,6 +15,7 @@ import type { AdsPort } from '../platform/ports';
 import { splitRewardLabel } from '../layout/hud';
 import { requestReward } from './rewards';
 import { DEPTH, U } from '../scene/coords';
+import { smootherstep } from '../scene/flight';
 import { Fx, Glow } from '../scene/fx';
 import { Hud, type HudGoal, type HudState } from '../scene/hud';
 import { trayScreenRect } from '../data/trayScreen';
@@ -26,7 +27,9 @@ import { backOf, buildSpecs, neatSlots, toShelfSlots } from './specs';
 import type { ThemeId } from '../data/style';
 
 const PXU = style.geometry.px_per_u;
-const HAND_DEPTH = style.render3d.depth_u.hand_drag;
+interface InHandV23 { lift_ms: number; from_depth_u: { shelf: number; tray: number }; scale_from: number; scale_to: number; shadow: { offset_px: [number, number]; alpha: number; blur_px: number; depth_u: number } }
+const IHV = (style.geometry as unknown as { in_hand_v23?: InHandV23 }).in_hand_v23;
+const HAND_DEPTH = (style.render3d.depth_u as { hand_front_v23?: number }).hand_front_v23 ?? style.render3d.depth_u.hand_drag;
 
 /** Намерения игрока, которые решает оболочка (поток экранов, сейв, розыгрыш). */
 export interface PlayEvents {
@@ -90,6 +93,9 @@ export class Play {
   private glow!: Glow;
   private readonly motion: MotionShake;
   private readonly hintLines = new Group();
+  private liftAt = 0;
+  private liftFrom = 0;
+  private handShadow: Mesh | null = null;
   private hintGroups: Group[] = [];
   private pointer: { x: number; y: number; id: number } | null = null;
   private down: Btn | null = null;
@@ -389,7 +395,7 @@ export class Play {
     const x = from[0] + (to[0] - from[0]) * ease;
     const y = from[1] + (to[1] - from[1]) * ease;
     const D = style.render3d.depth_u;
-    this.handModel.matrix.copy(st.layerMatrix([x, y], D.hand_drag + D.tutorial_hand_lift, (l.zoneScale * style.ui.icons.use_px.hand) / style.ui.icons.size_px));
+    this.handModel.matrix.copy(st.layerMatrix([x, y], (D as { tutorial_hand_front_v23?: number }).tutorial_hand_front_v23 ?? D.hand_drag + D.tutorial_hand_lift, (l.zoneScale * style.ui.icons.use_px.hand) / style.ui.icons.size_px));
     this.handModel.matrixWorldNeedsUpdate = true;
   }
   /** Следующий слот по порядку эталона, бесплатно, пока книги остались в лотке. Решено Ильясом 17.11.2026: подсветка по одному по порядку, следующая — после постановки предыдущей. */
@@ -423,6 +429,7 @@ export class Play {
     if (this.lastOrient && this.lastOrient !== g.layout.orientation && m.hand !== null) this.cancelGesture();
     this.lastOrient = g.layout.orientation;
     if (m.hand !== null && this.pointer) this.updateHand();
+    else if (this.handShadow) this.handShadow.visible = false;
     this.fx.update(dt);
     this.glow.update(dt, g.layout);
     if (this.markHeld && m.hand === null) this.clearHints();
@@ -627,6 +634,8 @@ export class Play {
     this.deps.events.cue('book_grab');
     if (this.firstGrabAt === null) this.firstGrabAt = this.deps.now();
     this.clearHints();
+    this.liftAt = this.clockMs;
+    this.liftFrom = IHV ? (fromShelf ? IHV.from_depth_u.shelf : IHV.from_depth_u.tray) : HAND_DEPTH;
     if (!fromShelf) this.game.hideFromTray(id);
     else this.relayoutShelf(id);
     this.updateHand();
@@ -653,10 +662,51 @@ export class Play {
     const box = this.game.items!.boxOf(id);
     const rot = style.geometry.in_hand.rot_deg;
     const sc = style.geometry.in_hand.scale;
-    const m = this.game.stage.layerMatrix([p.x / l.k, p.y / l.k], HAND_DEPTH, l.worldScale * sc);
+    let depth = HAND_DEPTH;
+    let scl = sc;
+    let lift = 1;
+    if (IHV) {
+      lift = smootherstep((this.clockMs - this.liftAt) / IHV.lift_ms);
+      depth = this.liftFrom + (HAND_DEPTH - this.liftFrom) * lift;
+      scl = IHV.scale_from + (IHV.scale_to - IHV.scale_from) * lift;
+    }
+    this.placeHandShadow(p.x / l.k, p.y / l.k, lift, box, rot, scl);
+    const m = this.game.stage.layerMatrix([p.x / l.k, p.y / l.k], depth, l.worldScale * scl);
     m.multiply(new Matrix4().makeRotationZ((rot * Math.PI) / 180));
     m.multiply(new Matrix4().makeTranslation(0, -(box[1] / 2) * U, 0));
     return m;
+  }
+
+  /** Тень книги в руке: мягкое пятно позади книги, со смещением и прозрачностью по ходу выезда (in_hand_v23.shadow) */
+  private placeHandShadow(xPx: number, yPx: number, lift: number, box: [number, number, number], rotDeg: number, scl: number): void {
+    if (!IHV) return;
+    const st = this.game.stage;
+    if (!this.handShadow) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d')!;
+      const gr = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(0,0,0,1)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 64, 64);
+      const mat = new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false });
+      this.handShadow = new Mesh(new PlaneGeometry(1, 1), mat);
+      this.handShadow.matrixAutoUpdate = false;
+      this.hintLines.add(this.handShadow);
+    }
+    const sh = IHV.shadow;
+    const mat = this.handShadow.material as MeshBasicMaterial;
+    mat.opacity = sh.alpha * lift;
+    const l = st.layout!;
+    const w = (box[0] + 2 * sh.blur_px / PXU) * U * scl;
+    const h = (box[1] + 2 * sh.blur_px / PXU) * U * scl;
+    const m = st.layerMatrix([xPx + sh.offset_px[0] * l.zoneScale, yPx + sh.offset_px[1] * l.zoneScale], sh.depth_u, l.worldScale);
+    m.multiply(new Matrix4().makeRotationZ((rotDeg * Math.PI) / 180));
+    m.multiply(new Matrix4().makeScale(w, h, 1));
+    this.handShadow.matrix.copy(m);
+    this.handShadow.matrixWorldNeedsUpdate = true;
+    this.handShadow.visible = true;
   }
 
   private updateHand(): void {

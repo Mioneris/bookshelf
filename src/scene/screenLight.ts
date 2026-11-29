@@ -35,3 +35,8 @@ export function resolveScreenLight(screens: Record<string, ScreenLightEntry>, mo
   const e: ScreenLightEntry | undefined = mode === 'menu' ? screens['menu'] : mode === 'result' ? screens['result'] : mode === 'pause' ? (screens['pause'] ?? { ...screens['result'], bloom: 0, lamp: true }) : undefined;
   return { light: e?.light ?? 1, beam: e?.beam ?? 1, bloom: e?.bloom ?? 1, hemisphere: e?.hemisphere ?? 1, env: e?.env ?? 1, lamp: e?.lamp !== false };
 }
+
+/** Свет светлой темы (R-44 п. 3, v23): env_k и bloom_threshold читаются только на экране игры; на паузе, результате и в меню — база. */
+export function resolveThemeLight(theme: { env_k?: number; bloom_threshold?: number }, mode: ScreenMode, baseThreshold: number): { envK: number; bloomThreshold: number } {
+  return mode === 'game' ? { envK: theme.env_k ?? 1, bloomThreshold: theme.bloom_threshold ?? baseThreshold } : { envK: 1, bloomThreshold: baseThreshold };
+}

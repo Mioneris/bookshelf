@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveScreenLight } from '../../src/scene/screenLight';
+import { resolveScreenLight, resolveThemeLight } from '../../src/scene/screenLight';
 import { style } from '../../src/data/style';
 
 type E = { light?: number; lamp?: boolean };
@@ -31,5 +31,25 @@ describe('свет экранов (Ф2е)', () => {
   it('ключи R-19 читаются: своя запись паузы и множители', () => {
     const s = { ...screens, pause: { bloom: 0.2, hemisphere: 0.5, env: 0.4 } } as never;
     expect(resolveScreenLight(s, 'pause')).toMatchObject({ bloom: 0.2, hemisphere: 0.5, env: 0.4, light: 1 });
+  });
+});
+
+describe('R-44 п. 3: env_k и bloom_threshold светлых тем — только на экране игры', () => {
+  const themes = (style.themes as unknown as Record<string, { env_k?: number; bloom_threshold?: number }>);
+  const base = style.render3d.post.bloom.threshold;
+  const LIGHT = ['wood_light', 'kids_rainbows', 'kids_unicorns'];
+  const DARK = ['wood', 'study_panels', 'study_graphite'];
+  const others = ['result', 'pause', 'menu', 'collection', 'loading'] as const;
+  it('светлые темы: на экране игры env_k 0,7 и порог 1,6', () => {
+    for (const id of LIGHT) expect(resolveThemeLight(themes[id]!, 'game', base)).toEqual({ envK: 0.7, bloomThreshold: 1.6 });
+  });
+  it('светлые темы на паузе, результате и в меню — база: множитель 1, порог из render3d.post.bloom', () => {
+    for (const id of LIGHT) for (const m of others) expect(resolveThemeLight(themes[id]!, m, base)).toEqual({ envK: 1, bloomThreshold: base });
+  });
+  it('тёмные темы без ключей: на всех экранах без изменений', () => {
+    for (const id of DARK) {
+      expect(themes[id]!.env_k).toBeUndefined();
+      for (const m of ['game', ...others] as const) expect(resolveThemeLight(themes[id]!, m, base)).toEqual({ envK: 1, bloomThreshold: base });
+    }
   });
 });

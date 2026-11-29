@@ -539,11 +539,13 @@ function checkShotsThresholds() {
   const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   check('config.json: release.shots.burn_level — число 1…255', num(sh?.burn_level, 1, 255), JSON.stringify(sh?.burn_level));
   check('config.json: release.shots.burn_max — число 0…1', num(sh?.burn_max, 0, 1), JSON.stringify(sh?.burn_max));
+  check('config.json: release.shots.haze_level — целое 1…255', Number.isInteger(sh?.haze_level) && num(sh?.haze_level, 1, 255), JSON.stringify(sh?.haze_level));
+  check('config.json: release.shots.haze_max — число 0…1', num(sh?.haze_max, 0, 1), JSON.stringify(sh?.haze_max));
   check('config.json: release.shots.contrast_min — число ≥ 1', num(sh?.contrast_min, 1, Infinity), JSON.stringify(sh?.contrast_min));
   check('config.json: release.shots.diff_level — целое 1…255', Number.isInteger(sh?.diff_level) && num(sh?.diff_level, 1, 255), JSON.stringify(sh?.diff_level));
   const src = readFileSync(join(root, 'tools/shots.mjs'), 'utf8');
   check('tools/shots.mjs читает release.shots из config.json', /release\.shots/.test(src) && /config\.json/.test(src));
-  const dup = [/\bBURN\s*=\s*\d/, /burn_max\s*[:=]\s*[\d.]/, /contrast_min\s*[:=]\s*[\d.]/, /DIFF_LEVEL\s*=\s*Number\(val\('--level',\s*'?\d/, /diff_level\s*[:=]\s*\d/, /burn_level\s*[:=]\s*\d/].filter((re) => re.test(src));
+  const dup = [/\bBURN\s*=\s*\d/, /burn_max\s*[:=]\s*[\d.]/, /contrast_min\s*[:=]\s*[\d.]/, /DIFF_LEVEL\s*=\s*Number\(val\('--level',\s*'?\d/, /diff_level\s*[:=]\s*\d/, /burn_level\s*[:=]\s*\d/, /\bHI\s*=\s*\d/, /haze_max\s*[:=]\s*[\d.]/, /haze_level\s*[:=]\s*\d/].filter((re) => re.test(src));
   check('tools/shots.mjs: порогов константами нет', dup.length === 0, dup.map(String).join(' '));
 }
 

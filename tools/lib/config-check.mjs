@@ -180,6 +180,8 @@ export function checkConfig(config, style) {
     if (obj(sh, 'release.shots')) {
       num(sh, 'burn_level', 'release.shots', { int: true, min: 1, max: 255 });
       num(sh, 'burn_max', 'release.shots', { min: 0, max: 1 });
+      num(sh, 'haze_level', 'release.shots', { int: true, min: 1, max: 255 }); // v13 (R-44): порог дымки
+      num(sh, 'haze_max', 'release.shots', { min: 0, max: 1 }); // v13 (R-44): доля ≥ haze_level на полке и стене
       num(sh, 'contrast_min', 'release.shots', { min: 1 });
       num(sh, 'diff_level', 'release.shots', { int: true, min: 1, max: 255 }); // v9: порог сравнения кадров
     }
@@ -256,10 +258,38 @@ export function checkLightKeys(style) {
     if (v === undefined) return;
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) e.push(`style.json → ${where}: ${JSON.stringify(v)} — нужно число 0…1`);
   };
+  const range = (where, v, lo, hi) => {
+    if (v === undefined) return;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi) e.push(`style.json → ${where}: ${JSON.stringify(v)} — нужно число ${lo}…${hi}`);
+  };
+  // R-44 (v23): глубины руки, выезд, влёт — числа в границах; внутри блока in_hand_v23 / place_v23 ключи обязательны
+  const need23 = (where, v, lo, hi) => (v === undefined ? e.push(`style.json → ${where}: нет ключа`) : range(where, v, lo, hi));
+  const dv = style?.render3d?.depth_u;
+  for (const k of ['hand_front_v23', 'tutorial_hand_front_v23']) range(`render3d.depth_u.${k}`, dv?.[k], 0, 1000);
+  for (const k of ['hand_front_v23', 'tutorial_hand_front_v23']) if (typeof dv?.[k] === 'number' && typeof dv?.tray_front === 'number' && dv[k] <= dv.tray_front) e.push(`style.json → render3d.depth_u.${k}: ${dv[k]} — нужно впереди tray_front ${dv.tray_front}`);
+  const ih = style?.geometry?.in_hand_v23;
+  if (ih !== undefined) {
+    need23('geometry.in_hand_v23.lift_ms', ih.lift_ms, 1, 2000);
+    need23('geometry.in_hand_v23.from_depth_u.shelf', ih.from_depth_u?.shelf, 0, 1000);
+    need23('geometry.in_hand_v23.from_depth_u.tray', ih.from_depth_u?.tray, 0, 1000);
+    need23('geometry.in_hand_v23.scale_from', ih.scale_from, 0.1, 3);
+    need23('geometry.in_hand_v23.scale_to', ih.scale_to, 0.1, 3);
+    for (const [k, [lo, hi]] of Object.entries({ alpha: [0, 1], blur_px: [0, 100], depth_u: [0, 1000] })) need23(`geometry.in_hand_v23.shadow.${k}`, ih.shadow?.[k], lo, hi);
+    if (!Array.isArray(ih.shadow?.offset_px) || ih.shadow.offset_px.length !== 2 || !ih.shadow.offset_px.every((v) => typeof v === 'number' && Number.isFinite(v))) e.push('style.json → geometry.in_hand_v23.shadow.offset_px: нужны два числа');
+  }
+  const pl = style?.motion?.place_v23;
+  if (pl !== undefined) {
+    need23('motion.place_v23.flight_ms', pl.flight_ms, 1, 3000);
+    need23('motion.place_v23.z_until', pl.z_until, 0.01, 1);
+    need23('motion.place_v23.arc_px', pl.arc_px, 0, 200);
+    need23('motion.place_v23.stomp_amp', pl.stomp_amp, 0, 1);
+  }
   for (const [id, t] of Object.entries(style?.themes ?? {})) {
     if (id === 'note' || !t || typeof t !== 'object') continue;
     num(`themes.${id}.exposure`, t.exposure);
     unit(`themes.${id}.beam_direct_k`, t.beam_direct_k); // R-41: луч без composer
+    range(`themes.${id}.env_k`, t.env_k, 0.1, 1); // R-44 п. 3 (v23): окружение светлых тем
+    range(`themes.${id}.bloom_threshold`, t.bloom_threshold, 1, 4); // R-44 п. 3 (v23): порог bloom светлых тем
   }
   for (const [id, p] of Object.entries(style?.render3d?.profiles ?? {})) {
     if (p && typeof p === 'object' && p.layers !== undefined && typeof p.layers !== 'boolean') e.push(`style.json → render3d.profiles.${id}.layers: нужен boolean`); // R-43
