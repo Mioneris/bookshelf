@@ -446,6 +446,7 @@ export interface ResultExtrasState {
 }
 
 interface ResultLayout {
+  panel: Rect;
   divider: Rect;
   chance: [number, number];
   rare_buttons: Rect[];
@@ -456,6 +457,28 @@ interface ResultLayout {
   one_star_v23?: { model: string; zone: Rect; scale: number; model_bottom_px: number; name_bottom_px: number; lift_u: number; font: 'rare_name'; lines_max: number; text_id: string };
   /** «Крупно» (R-33): масштаб и места от опорного экрана */
   reveal_v20: { scale: number; model_dy_px: number; fresh_above_px: number; name_dy_px: number; hint_dy_px: number };
+}
+
+/** Высота строки подписи — как в рисовании текста (scene/ui.ts: размер × 1,25). */
+export const TEXT_LINE_K = 1.25;
+
+/**
+ * R-44 п. 4, Ф3и-1: места силуэта и подписи ★1 (px опорной группы). Зазор подписи до нижнего края карточки не меньше
+ * отступа блока редкого от низа карточки (низ карточки − низ зоны блока: полей для него в style.json нет, вопрос «Стилю» в отчёте Ф3и).
+ * Подпись считается на lines_max строк; силуэт стоит не ниже верха подписи.
+ */
+export function oneStarPlacement(
+  panel: Rect,
+  O: { zone: Rect; model_bottom_px: number; name_bottom_px: number; lines_max: number },
+  fontSize: number,
+): { gap: number; textCy: number; textTop: number; textBottom: number; modelBottom: number } {
+  const zoneBottom = O.zone[1] + O.zone[3];
+  const gap = Math.max(0, panel[1] + panel[3] - zoneBottom);
+  const textH = O.lines_max * fontSize * TEXT_LINE_K;
+  const textCy = Math.min(zoneBottom - O.name_bottom_px, panel[1] + panel[3] - gap - textH / 2);
+  const textTop = textCy - textH / 2;
+  const modelBottom = Math.min(zoneBottom - O.model_bottom_px, textTop);
+  return { gap, textCy, textTop, textBottom: textCy + textH / 2, modelBottom };
 }
 
 /** Блок редкого и «В меню» на панели результата; звёзды, чипы, «Дальше» и «Ещё раз» рисует Hud (Ф2в). */
@@ -476,9 +499,10 @@ export function resultExtrasView(data: LayoutData, l: GameLayout, st: ResultExtr
   } else if (st.phase === 'none' && st.oneStar && r.one_star_v23) {
     // R-44 п. 4: ★1 — вместо пустого блока силуэт «?» и подпись (geometry.layouts.<о>.result.one_star_v23)
     const O = r.one_star_v23;
-    const [mx, my] = f.p(O.zone[0] + O.zone[2] / 2, O.zone[1] + O.zone[3] - O.model_bottom_px);
+    const P = oneStarPlacement(r.panel, O, n.font[O.font]);
+    const [mx, my] = f.p(O.zone[0] + O.zone[2] / 2, P.modelBottom);
     b.model({ model: O.model, cx: mx, cy: my, depth: d + O.lift_u, scale: O.scale });
-    const [nx, ny] = f.p(O.zone[0] + O.zone[2] / 2, O.zone[1] + O.zone[3] - O.name_bottom_px);
+    const [nx, ny] = f.p(O.zone[0] + O.zone[2] / 2, P.textCy);
     b.v.texts.push({ text: st.oneStar, cx: nx, cy: ny, size: n.font[O.font] * f.zs, weight: 700, color: n.colors.ink, maxW: O.zone[2] * f.zs });
   } else if (st.phase === 'revealed') {
     // блок редкого после показа «Крупно» — geometry.layouts.<о>.result.rare_kept (R-33)

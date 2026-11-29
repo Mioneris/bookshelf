@@ -2,6 +2,7 @@ import { BufferGeometry, CanvasTexture, Group, LinearFilter, Material, Matrix4, 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameLayout } from '../layout/layout';
 import type { HitEl, ModelEl, RectEl, TextEl, View } from '../layout/view';
+import { TEXT_LINE_K } from '../layout/screens';
 import { PX } from './coords';
 import type { Stage } from './stage';
 
@@ -216,7 +217,7 @@ export class UiKit {
       ctx.fillStyle = t.color;
       ctx.textAlign = t.align ?? 'center';
       const lines = t.maxW ? wrap(ctx, t.text, t.maxW) : [t.text];
-      const lh = t.size * 1.25;
+      const lh = t.size * TEXT_LINE_K;
       lines.forEach((line, i) => ctx.fillText(line, t.cx, t.cy + (i - (lines.length - 1) / 2) * lh));
     }
     ctx.globalAlpha = 1;

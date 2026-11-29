@@ -193,6 +193,75 @@ async function setup(page, scene) {
   }, { scene, DET });
 }
 
+
+// Ф3и-3: книга в движении. Встряска, раскладка, поиск книги лучом (pickBody по сетке экрана) и настоящее касание мышью (Playwright → PointerEvent на холсте);
+// время — только detAdvance (в det-режиме), поэтому кадр на нужной доле выезда и влёта один и тот же при каждом прогоне. Новых хуков в игре нет: читаются
+// те же __game/__play (dev и build:measure), private-поля — напрямую, как в setup().
+async function prepareTray(page, sc) {
+  await page.evaluate(async ({ sc, DET }) => {
+    const play = window.__play, game = window.__game;
+    const wait = (ms) => (DET ? Promise.resolve(game.detAdvance(ms)) : new Promise((r) => setTimeout(r, ms)));
+    if (sc.theme) await game.setTheme(sc.theme);
+    if (sc.level !== 1) play.tutorial = false;
+    play.shake();
+    await wait(4000);
+  }, { sc, DET });
+}
+/** Верхняя из видимых книг лотка (луч камеры по сетке экрана): css px. */
+const FIND_BOOK = `(() => {
+  const g = window.__game, play = window.__play, l = g.layout, [W, H] = l.window;
+  const ids = new Set(play.match.trayIds);
+  let best = null;
+  for (let y = 4; y < H; y += 6) for (let x = 4; x < W; x += 6) {
+    const id = g.pickBody(x * l.k, y * l.k);
+    if (id !== null && ids.has(id) && (!best || y < best.y - 1 || (Math.abs(y - best.y) <= 1 && Math.abs(x - W / 2) < Math.abs(best.x - W / 2))) && y > 0) best = { id, x: x * l.k, y: y * l.k };
+  }
+  return best;
+})()`;
+async function driveBook(page, sc) {
+  await prepareTray(page, sc);
+  const book = await page.evaluate(FIND_BOOK);
+  if (!book) throw new Error('книга в лотке не найдена лучом');
+  const to = await page.evaluate(() => { // место постановки: ярус первой цели, x — середина полки (путь не нулевой)
+    const play = window.__play, l = window.__game.layout, sh = l.zones.shelf;
+    const m = play.match;
+    const hint = m.tutorialHints(1)[0];
+    const pos = hint ? (play.hints.length ? play.hintPos(0) : null) : null;
+    const hp = pos ?? [sh[0] + sh[2] / 2, sh[1] + sh[3] * 0.5];
+    return { hx: hp[0] * l.k, hy: hp[1] * l.k, dx: (sh[0] + sh[2] / 2) * l.k };
+  });
+  await page.mouse.move(book.x, book.y);
+  await page.mouse.down();
+  if (sc.kind === 'fly') {
+    await adv(page, LIFT_MS + 20);
+    await page.mouse.move(to.dx, to.hy, { steps: 4 });
+    await frames(page, 2);
+    await page.mouse.up();
+    await adv(page, PLACE_MS * sc.frac); // доля пути влёта; кадр — без добавочных кадров (measure nFrames 0)
+  } else {
+    await adv(page, LIFT_MS); // книга выехала до конца: t = lift_ms
+    if (sc.at === 'shelf') {
+      await page.mouse.move(to.hx, to.hy, { steps: 3 });
+      await frames(page, 1);
+    }
+  }
+}
+const IN_HAND = JSON.parse(readFileSync(join(root, 'assets/style.json'), 'utf8'));
+const LIFT_MS = IN_HAND.geometry.in_hand_v23.lift_ms; // числа — из данных стиля, в стенде их нет
+const HAND_PERIOD_MS = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')).tutorial.hand_period_ms;
+const PLACE_MS = IN_HAND.motion.place_v23.flight_ms;
+
+
+// рука обучения (ур. 1): призрачная рука идёт от лотка к первой цели; кадр — на 0,25 периода (рука у ящика), часы партии — play.clockMs
+async function tutHand(page, sc) {
+  await prepareTray(page, sc);
+  await page.evaluate(({ T }) => {
+    const play = window.__play, game = window.__game;
+    const at = 0.25 * T, cur = play.clockMs % T;
+    game.detAdvance(((at - cur) + T) % T);
+  }, { T: HAND_PERIOD_MS });
+}
+
 // режимы диагноза: что отключить (в странице; private-поля читаются напрямую)
 const KILL = {
   base: () => {},
@@ -240,11 +309,11 @@ const SAFE_PROBE = `(() => {
   return { safe: [sx, sy, sw, sh_], window: l.window, checked: items.length, outside: out.map((o) => ({ name: o.name, r: o.r.map((v) => Math.round(v * 10) / 10) })) };
 })()`;
 
-async function measure(page, shotsPage, name, win, mode) {
+async function measure(page, shotsPage, name, win, mode, nFrames = 4) {
   if (mode !== 'base') {
     await page.evaluate(`(() => { const st = window.__game.stage, play = window.__play; (${KILL[mode].toString()})(st, play); })()`);
   }
-  await frames(page, 4);
+  if (nFrames > 0) await frames(page, nFrames);
   const safeCheck = SAFE_ON ? await page.evaluate(SAFE_PROBE) : null;
   const png = await page.screenshot({ type: 'png' });
   writeFileSync(join(outDir, `${tag}-${name}-${win}${SIZE ? "-" + SIZE.join("x") : ""}${mode === 'base' ? '' : '-' + mode}.png`), png);
@@ -264,7 +333,7 @@ async function measure(page, shotsPage, name, win, mode) {
     return { text: t.text, color: hex(t.color), rect: [x, t.cy - h / 2, w, h] };
   });
   const regions = { plaques: [...info.hits, ...textRects.map((t) => [t.rect[0] - 10, t.rect[1] - 8, t.rect[2] + 20, t.rect[3] + 16])] };
-  if (name.startsWith('game_')) { // и game_<тема>@t…
+  if (name.startsWith('game_')) { // и game_<тема>@t…, game_hand_…, game_fly_…
     const s = info.shelf;
     regions.shelf = [s]; // доски и книги в зоне полки (раздельно не разделить без ID-прохода — см. отчёт)
     regions.wall = [[0, 0, W, s[1]], [0, s[1], s[0], s[3]], [s[0] + s[2], s[1], W - s[0] - s[2], s[3]]];
@@ -291,6 +360,11 @@ const SCENES = [
   { name: 'collection_kids_rainbows', q: 'fresh=1&screen=collection', kind: 'collection', theme: 'kids_rainbows', contrastKnown: ['Play'] },
   // Ф3ж: база кадров до правок — ур. 1, 3, 8 до и после встряски (в имени окно: --size WxH; тег — --tag)
   ...[1, 3, 8].flatMap((l) => [{ name: `lvl${l}_start`, q: `fresh=1&level=${l}`, kind: 'game' }, { name: `lvl${l}_shaken`, q: `fresh=1&level=${l}`, kind: 'shaken', settle: 4000 }]),
+  // Ф3и-3: книга в движении. «В руке» — выехала до конца (t = lift_ms): над ящиком и над полкой; ур. 1 (рука обучения) и ур. 3; «влёт» — доли пути 0,25 / 0,5 / 0,75
+  ...[1, 3].flatMap((l) => ['wood', 'kids_unicorns'].map((t) => ({ name: `game_hand_l${l}_${t}_tray`, q: `fresh=1&level=${l}`, kind: 'hand', level: l, theme: t, at: 'tray', nFrames: 0 }))),
+  ...[1, 3].map((l) => ({ name: `game_hand_l${l}_wood_shelf`, q: `fresh=1&level=${l}`, kind: 'hand', level: l, theme: 'wood', at: 'shelf', nFrames: 0 })),
+  ...[0.25, 0.5, 0.75].map((f) => ({ name: `game_fly_wood_f${f * 100}`, q: 'fresh=1&level=1', kind: 'fly', level: 1, theme: 'wood', frac: f, nFrames: 0 })),
+  { name: 'game_tuthand_l1_wood', q: 'fresh=1&level=1', kind: 'tuthand', level: 1, theme: 'wood', nFrames: 0 },
   { name: 'pause', q: 'fresh=1&level=2', kind: 'pause' },
   { name: 'consent', q: 'fresh=1&level=2', kind: 'consent' },
 ];
@@ -315,8 +389,10 @@ for (const sc of SCENES) {
       const { ctx, page } = await openScene(browser, origin, size, sc.q, win);
       try {
         if (profile) await page.evaluate((p) => window.__game.setProfile(p, true), profile);
-        await setup(page, sc);
-        const r = await measure(page, shotsPage, sc.name, win, mode);
+        if (sc.kind === 'hand' || sc.kind === 'fly') await driveBook(page, sc);
+        else if (sc.kind === 'tuthand') await tutHand(page, sc);
+        else await setup(page, sc);
+        const r = await measure(page, shotsPage, sc.name, win, mode, sc.nFrames ?? 4);
         const knownTexts = sc.contrastKnown ?? []; // тексты с известным отступлением (только они, не вся сцена)
         const ordinary = r.texts.filter((t) => !knownTexts.includes(t.text));
         const knownLow = r.texts.filter((t) => knownTexts.includes(t.text) && t.contrast < SHOTS.contrast_min);
