@@ -329,3 +329,35 @@ P3 без фазы (страховка лотка, `freeze_ms` 0,03 %) закр�
 - Коммиты fix(f3zh): …, пуш в main, хэш; check, pack, audit:release зелёные, размер архива в отчёт.
 - «Проверь сам»: ур. 1 и 3 в ландшафте на ноутбуке и в квадратном окне (npm run dev -- --host, адреса): рука стартует из ящика, ящик целиком в кадре, «Готово» без трёх звёзд даёт звук отказа и плашку, баннер «Теперь два яруса» целый; если R-44 готов — выезд книги и влёт без подскока. Хэш и фраза «гейт Ф3ж».
 ```
+
+## Шаг 10 · Ф3з — R-44 в коде · ⚙️ · после шага 9 (выдан 29.11.2026)
+
+```text
+Ты — Claude Code, фаза Ф3з «R-44 в коде» игры «Переплёт» (Shelf Shake), репо Mioneris/bookshelf, ветка main. Ф3ж принята (eb2cd1c), R-44 «Стиль» принята: assets/style.json v23 (только добавления). config.json v13 (штаб): physics.hz 120 (замер перекрытий, решение Ильяса), release.shots.haze_level 235 и haze_max 0,08. Задача: код для находок Ф3е-3, 4, 7, 8.
+
+1. ПРОЧИТАЙ
+- CLAUDE.md, docs/workflow.md (§5, §10–§12), docs/commands.md, reports/TEMPLATE.md, reports/F3zh.md.
+- docs/plan.md: блок Ф3з, Реестр долгов, группа «е». docs/requests/to-style.md: R-44, «Ответ исполнителя» (п. 1, 4, 5, 10). docs/STYLE.md: раздел «Находки Ф3е (v23)».
+- Ключи v23 в assets/style.json: render3d.depth_u.hand_front_v23 (249) и tutorial_hand_front_v23 (196), front_note_v23; geometry.in_hand_v23 (выезд книги: lift_ms, from_depth_u, scale_from/to, тень); motion.place_v23 (влёт: flight_ms 320, z_until 0,55, arc_px 0, stomp_amp 0); themes.{wood_light,kids_rainbows,kids_unicorns}.env_k 0,7 и bloom_threshold 1,6, render3d.light.light_theme_note; <раскладка>.result.one_star_v23 (карточка ★1, поле text_id). Прежние ключи (hand_drag, tutorial_hand_lift, motion.place) не удалять: старый код их читал.
+
+2. ПОРЯДОК
+Сначала план шагов и «ок» Ильяса. Основа — r44/code.patch «Стиля»: репо Mioneris/game_lab_style, путь projects/bookshelf/r44/code.patch (подключи на чтение; не получилось — вопрос в отчёт, не пиши по памяти). Патч сделан поверх main с Ф3ж: применяй git apply --3way, прочитай каждый кусок, чужое не затирай. Проверь, что патч не читает env_k на паузе и результате (ошибка v23 «Стиля» исправлена до сдачи — убедись по коду и кадру).
+
+3. ЧТО МОЖНО, ЧТО НЕЛЬЗЯ
+- Нельзя править: assets/**, config.json, LICENSES.md, CLAUDE.md, .claude/**, docs/** кроме docs/commands.md, существующие ключи locales/**, reports/F*-answers.md. Новые ключи locales/{ru,en}.json (ui.result_one_star) — можно, это новые строки.
+- Нужно число, которого нет в данных, — вопрос в отчёт (заявка «Стилю» или штабу), не в код.
+
+4. ШАГИ
+0) git pull; config.json version ≥ 13, style.json version 23 — иначе стоп. npm ci && npm run check до правок — зелёный. База кадров shots до правок (все темы, обе раскладки, меню, игра, результат ★1–★3).
+1) Ф3е-3 и Ф3е-4: выезд взятой книги к камере (lift_ms, smootherstep, масштаб, тень), глубина hand_front_v23, рука обучения на tutorial_hand_front_v23; постановка и возврат на место — влёт спереди без дуги и притопа (motion.place_v23). Тесты: порядок глубин (книга в руке впереди tray_front 189; рука обучения впереди ящика), траектория влёта (arc_px 0, z приходит к book_spine к доле z_until).
+2) Ф3е-7: env_k и bloom_threshold светлых тем применяются только на экране игры (applyScreenLight в патче). Тест: тёмные темы и пауза/результат без изменений (0 отличий shots).
+3) Ф3е-8: карточка ★1 «Намёк на редкое»: силуэт «?» и подпись ui.result_one_star (RU «Со 2-й звезды — шанс на редкое издание», EN «From 2 stars: a chance at a rare edition») на месте блока rare_kept при ★1; обе раскладки; тест раскладки на списке окон.
+4) check:data (tools/lib/config-check.mjs и схема style): env_k 0,1…1, bloom_threshold 1…4, in_hand_v23, place_v23, depth_u.*_v23 — числовые, в границах. Стенд tools/shots.mjs: доля ≥ haze_level на полке и стене не выше haze_max (config.json → release.shots); константы в стенде не дублировать; audit:release проверяет ключи haze_* (как burn_*). Запиши в docs/commands.md.
+5) Проверки: npm ci && npm run check, npm run pack, npm run audit:release; shots: вне правок 0 отличий от базы; кадры «до / после» по светлым темам (доля ≥ 235) в отчёт.
+6) physics.hz 120 уже в config.json: замерь на стенде время шага и «Вызовы кадра» на куче, цифры в отчёт; устройства — на Ильясе.
+
+5. ВЫХОД
+- reports/F3z.md по TEMPLATE: находка → правка → тест; цифры шагов 4–6; что не воспроизвелось.
+- Коммиты feat(f3z): …, пуш в main, хэш; check, pack, audit:release зелёные, размер архива в отчёт.
+- Последнее сообщение — «Проверь сам»: что открыть (ур. 1 и 3, ландшафт и портрет, светлая и детская темы, ★1), на что смотреть (книга выезжает и влетает без подскока, пересвета нет, карточка ★1 не пустая), хэш.
+```

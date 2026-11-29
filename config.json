@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "geometry": {
     "thickness_u": [
       24,
@@ -79,7 +79,7 @@
   },
   "physics": {
     "engine": "rapier3d",
-    "hz": 60,
+    "hz": 120,
     "m_per_u": 0.004,
     "solver_iters": 4,
     "ccd": false,
@@ -634,6 +634,8 @@
     "shots": {
       "burn_level": 250,
       "burn_max": 0.02,
+      "haze_level": 235,
+      "haze_max": 0.08,
       "contrast_min": 4.5,
       "diff_level": 8
     }
