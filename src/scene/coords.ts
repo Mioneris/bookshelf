@@ -14,5 +14,8 @@ export function depthFactor(depthU: number): number {
   return (CAMERA_DISTANCE_U + DEPTH.shelf_front - depthU) / CAMERA_DISTANCE_U;
 }
 
+/** Глубина баннера цели: перед передней стенкой ящика (tray_front) + lift_u, иначе стенка режет плашку (Ф3е-9). */
+export const goalBannerDepthU = (): number => DEPTH.tray_front + style.geometry.layouts.goal_banner.lift_u;
+
 export const px2x = (x: number): number => x * PX;
 export const px2y = (y: number): number => -y * PX;
