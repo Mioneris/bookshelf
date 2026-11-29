@@ -21,7 +21,7 @@ import { Hud, type HudGoal, type HudState } from '../scene/hud';
 import { trayScreenRect } from '../data/trayScreen';
 import { Game, layoutData } from './game';
 import { handProgress, inRect, nearTimeline, pickOnTier, tierAtY, type PickItem } from './inputMath';
-import { CUE_BED, CUE_DUST, CUE_FINALE, CUE_PLACE, finaleChimeAtMs } from '../audio/cues';
+import { CUE_BED, CUE_DUST, CUE_FINALE, CUE_PLACE, CUE_REFUSE, finaleChimeAtMs } from '../audio/cues';
 import { MotionShake } from './shake';
 import { backOf, buildSpecs, neatSlots, toShelfSlots } from './specs';
 import type { ThemeId } from '../data/style';
@@ -279,8 +279,8 @@ export class Play {
       return;
     }
     if (r.kind === 'almost') {
-      // Ф3е-6: < 1★ — звук отказа (слот book_return: отдельного файла нет, TODO(gate)), плашка и подсветка целей; правила не меняются
-      if (byButton) this.deps.events.cue('book_return');
+      // Ф3е-6: < 1★ — звук отказа (слот audio.refuse_sound), плашка и подсветка целей; правила не меняются
+      if (byButton) this.deps.events.cue(CUE_REFUSE);
       this.highlight = new Set(r.missing);
       ({ bannerUntil: this.bannerUntil, highlightUntil: this.highlightUntil } = nearTimeline(this.clockMs, config.ui.near_banner_ms, config.ui.near_highlight_ms));
       return;

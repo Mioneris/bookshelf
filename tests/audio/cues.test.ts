@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { config } from '../../src/data/config';
 import { style } from '../../src/data/style';
 import { mulberry32 } from '../../src/domain/rng';
-import { CUE_BED, CUE_DUST, CUE_FINALE, CUE_PLACE, SoundCues, finaleChimeAtMs } from '../../src/audio/cues';
+import { CUE_BED, CUE_DUST, CUE_FINALE, CUE_PLACE, CUE_REFUSE, SoundCues, finaleChimeAtMs } from '../../src/audio/cues';
 import { HeapVoices } from '../../src/audio/heapVoices';
 
 const A = config.audio;
@@ -113,6 +113,26 @@ describe('финал (finale_glow)', () => {
       expect(cues.resolve(CUE_DUST, 0)).not.toBeNull();
       expect(cues.resolve(CUE_DUST, A.min_gap_ms.dust_puff - 1)).toBeNull();
       expect(cues.resolve(CUE_DUST, A.min_gap_ms.dust_puff)).not.toBeNull();
+    });
+  });
+
+  describe('отказ «Готово» (Ф3к, audio.refuse_sound)', () => {
+    it('слот и усиление из config; слот есть в audio.sfx', () => {
+      const p = make().cues.resolve(CUE_REFUSE, 0)!;
+      expect(p.slot).toBe(A.refuse_sound);
+      expect(p.gain).toBe(A.refuse_gain);
+      expect(A.sfx).toContain(A.refuse_sound);
+    });
+    it('повтор в пределах min_gap_ms.button_refuse молчит, после зазора играет', () => {
+      const { cues } = make(1, 50);
+      expect(cues.resolve(CUE_REFUSE, 0)).not.toBeNull();
+      expect(cues.resolve(CUE_REFUSE, A.min_gap_ms.button_refuse - 1)).toBeNull();
+      expect(cues.resolve(CUE_REFUSE, A.min_gap_ms.button_refuse)).not.toBeNull();
+    });
+    it('один голос: пока звучит, второй не стартует', () => {
+      const { cues } = make(1, 5000);
+      expect(cues.resolve(CUE_REFUSE, 0)).not.toBeNull();
+      expect(cues.resolve(CUE_REFUSE, A.min_gap_ms.button_refuse)).toBeNull();
     });
   });
 });

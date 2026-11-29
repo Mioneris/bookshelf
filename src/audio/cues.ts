@@ -15,6 +15,8 @@ export const CUE_PLACE = 'place';
 export const CUE_FINALE = 'finale_glow';
 /** Рывок встряски: шорох пыли (audio.dust_sound). */
 export const CUE_DUST = 'dust';
+/** Отказ «Готово» до первой звезды (audio.refuse_sound). */
+export const CUE_REFUSE = 'refuse';
 /** Сыпучий фон кучи на старте падения (heap_bed). */
 export const CUE_BED = 'heap_bed';
 
@@ -27,6 +29,9 @@ export interface CueConfig {
   dust_sound: string;
   dust_gain: number;
   bed_gain: number;
+  /** слот отказа «Готово»: button_refuse */
+  refuse_sound: string;
+  refuse_gain: number;
   min_gap_ms: { finale_glow: number };
 }
 
@@ -49,6 +54,7 @@ export class SoundCues {
       return this.voices.place(kind as HeapKind, this.cfg.place_gain, t);
     }
     if (name === CUE_DUST) return this.voices.single(this.cfg.dust_sound as SingleKind, this.cfg.dust_gain, t);
+    if (name === CUE_REFUSE) return this.voices.single(this.cfg.refuse_sound as SingleKind, this.cfg.refuse_gain, t);
     if (name === CUE_BED) return this.voices.single('heap_bed', this.cfg.bed_gain, t);
     if (name === CUE_FINALE) {
       if (t - this.lastFinale < this.cfg.min_gap_ms.finale_glow) return null;
