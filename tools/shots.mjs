@@ -34,7 +34,10 @@ const DIFF_LEVEL = Number(val('--level', SHOTS.diff_level));
 const BURN = SHOTS.burn_level; // порог «выжжено»: все каналы ≥ BURN из 255 (config.json → release.shots.burn_level)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const THEMES = ['wood', 'wood_light', 'study_panels', 'study_graphite', 'kids_rainbows', 'kids_unicorns'];
-const WINDOWS = { portrait: [360, 640], landscape: [712, 360] };
+// Ф3ж: --size WxH — одно произвольное окно вместо пары 360×640 / 712×360 (раскладка по соотношению сторон: ширина > высоты — ландшафт)
+const SIZE_ARG = val('--size', null);
+const SIZE = SIZE_ARG && /^\d+x\d+$/.test(SIZE_ARG) ? SIZE_ARG.split('x').map(Number) : null;
+const WINDOWS = SIZE ? { [SIZE[0] > SIZE[1] ? 'landscape' : 'portrait']: SIZE } : { portrait: [360, 640], landscape: [712, 360] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- сравнение кадров: PNG двух тегов попиксельно (канал отличается больше DIFF_LEVEL из 255)
@@ -178,6 +181,12 @@ async function setup(page, scene) {
       owned.push('wood_1', 'wood_2', 'wood_3', 'wood_4', 'study_1', 'study_3');
       await wait(300);
     }
+    if (scene.kind === 'shaken') {
+      // Ф3ж: «после встряски» — встряска, выпуск и переезд ящика в «работу» (ландшафт); кадр базы до/после правок
+      play.tutorial = false;
+      play.shake();
+      await wait(scene.settle);
+    }
     if (scene.kind === 'pause') sh.events.pause();
     if (scene.kind === 'consent') { sh.flow.send({ t: 'pause' }); sh.flow.send({ t: 'restart' }); }
     await wait(500);
@@ -238,7 +247,7 @@ async function measure(page, shotsPage, name, win, mode) {
   await frames(page, 4);
   const safeCheck = SAFE_ON ? await page.evaluate(SAFE_PROBE) : null;
   const png = await page.screenshot({ type: 'png' });
-  writeFileSync(join(outDir, `${tag}-${name}-${win}${mode === 'base' ? '' : '-' + mode}.png`), png);
+  writeFileSync(join(outDir, `${tag}-${name}-${win}${SIZE ? "-" + SIZE.join("x") : ""}${mode === 'base' ? '' : '-' + mode}.png`), png);
   const info = await page.evaluate(() => {
     const g = window.__game, sh = window.__shell, kit = sh.kit, l = g.layout;
     const v = kit.lastView;
@@ -280,6 +289,8 @@ const SCENES = [
   // известное отступление (предел палитры R-19, принято Ильясом 25.11.2026, STYLE «Свет экранов и плашек»): помечен только текст «Play» этой сцены
   { name: 'collection', q: 'fresh=1&screen=collection', kind: 'collection' },
   { name: 'collection_kids_rainbows', q: 'fresh=1&screen=collection', kind: 'collection', theme: 'kids_rainbows', contrastKnown: ['Play'] },
+  // Ф3ж: база кадров до правок — ур. 1, 3, 8 до и после встряски (в имени окно: --size WxH; тег — --tag)
+  ...[1, 3, 8].flatMap((l) => [{ name: `lvl${l}_start`, q: `fresh=1&level=${l}`, kind: 'game' }, { name: `lvl${l}_shaken`, q: `fresh=1&level=${l}`, kind: 'shaken', settle: 4000 }]),
   { name: 'pause', q: 'fresh=1&level=2', kind: 'pause' },
   { name: 'consent', q: 'fresh=1&level=2', kind: 'consent' },
 ];
