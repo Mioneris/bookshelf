@@ -1,4 +1,4 @@
-Снимок на коммите `c7995b7` (29.11.2026 20:51). Канон: Mioneris/bookshelf/docs/hq-context.md, ветка `main`.
+Снимок на коммите `85da25f` (29.11.2026 21:12). Канон: Mioneris/bookshelf/docs/hq-context.md, ветка `main`.
 
 # Переплёт — сводка штаба
 
