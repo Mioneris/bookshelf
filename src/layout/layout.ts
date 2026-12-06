@@ -19,6 +19,8 @@ export interface GameZonesData {
   tray: Rect;
   buttons: Rect;
   lamp_pivot_x: number;
+  /** R-46 (v24): подвес лампы рабочего положения ландшафта — середина просвета стеллаж—ящик; нет ключа — lamp_pivot_x */
+  lamp_pivot_x_v24?: number;
 }
 /** Раскладка «ящик перед кромкой досок» (R-20, v12): зоны уже в масштабе мира; world_scale множит размер мира сверх zoneScale. */
 export interface GameV12Data extends GameZonesData {
@@ -194,7 +196,7 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   const L = data.layouts.lamp;
   const pivotY = safe[1];
   const cord = Math.min(L.cord_max_px, Math.max(L.cord_min_px, zones.shelf[1] - L.gap_to_shelf_px - pivotY));
-  const lamp = { pivotX: safe[0] + lampDx + o.game.lamp_pivot_x * zoneScale, pivotY, cord };
+  const lamp = { pivotX: safe[0] + lampDx + (o.game.lamp_pivot_x_v24 ?? o.game.lamp_pivot_x) * zoneScale, pivotY, cord };
 
   const eyeAbovePx = v12.eye_above_shelf_px * zoneScale;
   const worldScale = zoneScale * (v12.world_scale);

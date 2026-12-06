@@ -284,6 +284,31 @@ export function checkLightKeys(style) {
     need23('motion.place_v23.arc_px', pl.arc_px, 0, 200);
     need23('motion.place_v23.stomp_amp', pl.stomp_amp, 0, 1);
   }
+  // R-46 (v24): подвес лампы «работы» ландшафта — между правым краем стеллажа и левым краем ящика; путь переезда — внутри 307…339
+  const lw = style?.geometry?.layouts?.landscape?.game_v12_work;
+  const lk = style?.geometry?.layouts?.landscape?.slide?.keyframes_lamp_v24;
+  if (lw?.lamp_pivot_x_v24 !== undefined) {
+    const px = lw.lamp_pivot_x_v24;
+    const sh = lw.shelf;
+    const tr = lw.tray;
+    if (typeof px !== 'number' || !Number.isFinite(px)) e.push(`style.json → geometry.layouts.landscape.game_v12_work.lamp_pivot_x_v24: ${JSON.stringify(px)} — нужно число`);
+    else if (Array.isArray(sh) && Array.isArray(tr) && !(px > sh[0] + sh[2] && px < tr[0])) e.push(`style.json → geometry.layouts.landscape.game_v12_work.lamp_pivot_x_v24: ${px} — нужно между правым краем стеллажа ${sh[0] + sh[2]} и левым краем ящика ${tr[0]}`);
+  }
+  if (lk !== undefined) {
+    const from = style?.geometry?.layouts?.landscape?.game_v12?.lamp_pivot_x;
+    const to = lw?.lamp_pivot_x_v24 ?? lw?.lamp_pivot_x;
+    const w = 'geometry.layouts.landscape.slide.keyframes_lamp_v24';
+    if (!Array.isArray(lk) || lk.length < 2) e.push(`style.json → ${w}: нужен массив из ≥ 2 точек`);
+    else {
+      lk.forEach((p, i) => {
+        if (typeof p?.t !== 'number' || !(p.t >= 0 && p.t <= 1)) e.push(`style.json → ${w}[${i}].t: ${JSON.stringify(p?.t)} — нужно число 0…1`);
+        else if (i > 0 && !(p.t > lk[i - 1].t)) e.push(`style.json → ${w}[${i}].t: ${p.t} — t должен возрастать`);
+        if (typeof p?.lamp_pivot_x !== 'number' || !Number.isFinite(p.lamp_pivot_x)) e.push(`style.json → ${w}[${i}].lamp_pivot_x: нужно число`);
+        else if (typeof from === 'number' && typeof to === 'number' && (p.lamp_pivot_x < Math.min(from, to) - 1e-6 || p.lamp_pivot_x > Math.max(from, to) + 1e-6)) e.push(`style.json → ${w}[${i}].lamp_pivot_x: ${p.lamp_pivot_x} — вне ${from}…${to}`);
+      });
+      if (lk[0]?.t !== 0 || lk[lk.length - 1]?.t !== 1) e.push(`style.json → ${w}: t должен идти от 0 до 1`);
+    }
+  }
   for (const [id, t] of Object.entries(style?.themes ?? {})) {
     if (id === 'note' || !t || typeof t !== 'object') continue;
     num(`themes.${id}.exposure`, t.exposure);

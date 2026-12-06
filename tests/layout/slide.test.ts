@@ -6,9 +6,9 @@ import { SlideMachine, slideLayout, slideProgress, smootherstep } from '../../sr
 
 const data = { ref_screen: styleJson.geometry.ref_screen, layouts: styleJson.geometry.layouts } as unknown as LayoutData;
 const land = styleJson.geometry.layouts.landscape as unknown as {
-  slide: { forward_ms: number; reverse_ms: number; progress: { tray_y_until: number; tray_x_from: number; tray_x_span: number }; keyframes_ref_712x360: Record<string, unknown>[] };
+  slide: { forward_ms: number; reverse_ms: number; progress: { tray_y_until: number; tray_x_from: number; tray_x_span: number }; keyframes_ref_712x360: Record<string, unknown>[]; keyframes_lamp_v24: { t: number; lamp_pivot_x: number }[] };
   game_v12: { world: { tray_x_px: number } };
-  game_v12_work: { world: { tray_x_px: number } };
+  game_v12_work: { world: { tray_x_px: number }; lamp_pivot_x_v24: number };
 };
 const P = land.slide.progress;
 const shake = (w: number, h: number, i = { top: 0, right: 0, bottom: 0, left: 0 }): GameLayout => computeGameLayout(data, w, h, i, 'shake', slideContext);
@@ -83,7 +83,8 @@ describe('положения ландшафта', () => {
     expect(a.eyeAbovePx).toBeCloseTo(17.7, 9);
     expect(b.eyeAbovePx).toBeCloseTo(25.2, 9);
     expect(a.lamp.pivotX).toBeCloseTo(307, 9);
-    expect(b.lamp.pivotX).toBeCloseTo(173, 9);
+    // R-46 (v24): лампа «работы» посередине просвета стеллаж—ящик (было 173 — над стеллажом)
+    expect(b.lamp.pivotX).toBeCloseTo(land.game_v12_work.lamp_pivot_x_v24, 9);
     expect(a.lamp.cord).toBe(55);
     expect(b.lamp.cord).toBe(55);
     // ось ящика: в «встряске» на оси стеллажа, в «работе» — из данных (±1 px мира)
@@ -153,7 +154,9 @@ describe('концы пути и keyframes', () => {
       near(l.zones.shelf, kf.shelf as number[], 1.5, where + ' shelf');
       near(l.zones.top_bar, kf.top_bar as number[], 1.5, where + ' top_bar');
       near(l.zones.buttons, kf.buttons as number[], 1.5, where + ' buttons');
-      expect(Math.abs(l.lamp.pivotX - (kf.lamp_pivot_x as number)), where + ' lamp').toBeLessThan(1.5);
+      // R-46 (v24): подвес лампы — из slide.keyframes_lamp_v24 (те же t)
+      const kl = land.slide.keyframes_lamp_v24.find((x) => x.t === t)!;
+      expect(Math.abs(l.lamp.pivotX - kl.lamp_pivot_x), where + ' lamp').toBeLessThan(1.5);
       near(l.zones.tray, kf.tray as number[], 0.5, where + ' tray');
     }
   });
@@ -167,6 +170,31 @@ describe('концы пути и keyframes', () => {
           for (const [name, r] of Object.entries(l.zones)) expect(inside(r as Rect, win, 0.6), `${name} t=${i / 20}`).toBe(true);
           expect(overlap(l.zones.tray, l.zones.top_bar), `tray/top_bar t=${i / 20}`).toBe(false);
           expect(overlap(l.zones.tray, l.zones.buttons), `tray/buttons t=${i / 20}`).toBe(false);
+        }
+      });
+    }
+  }
+});
+
+describe('R-46 (v24): лампа «работы» посередине просвета стеллаж—ящик', () => {
+  for (const ins of INSETS) {
+    for (const [w, h] of WINDOWS) {
+      it(`${w}×${h}, ${JSON.stringify(ins)}`, () => {
+        if (w <= h) return;
+        const l = work(w, h, ins);
+        const shelfR = l.zones.shelf[0] + l.zones.shelf[2];
+        const trayL = l.zones.tray[0];
+        // подвес — в середине просвета: по зонам 337,3, по видимым габаритам (стойка и стенка с перспективой) 338,9 — в данных 339;
+        // плафон (55–57 px) шире просвета (50,6), поровну заходит на стойку стеллажа и стенку ящика, не на книги (замер — R-46 в репо «Стиля»)
+        expect(l.lamp.pivotX).toBeGreaterThan(shelfR);
+        expect(l.lamp.pivotX).toBeLessThan(trayL);
+        expect(Math.abs(l.lamp.pivotX - (shelfR + trayL) / 2), `pivot ${l.lamp.pivotX} vs ${shelfR}…${trayL}`).toBeLessThan(2 * l.zoneScale);
+        // по пути подвес не уходит левее, чем на «встряске», и не правее «работы» (лампа не пересекает стеллаж)
+        const a = shake(w, h, ins).lamp.pivotX;
+        for (let i = 0; i <= 20; i++) {
+          const p = mid(i / 20, w, h, ins).lamp.pivotX;
+          expect(p).toBeGreaterThanOrEqual(Math.min(a, l.lamp.pivotX) - 1e-6);
+          expect(p).toBeLessThanOrEqual(Math.max(a, l.lamp.pivotX) + 1e-6);
         }
       });
     }
