@@ -1,5 +1,5 @@
 {
-  "version": 27,
+  "version": 28,
   "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material. v8 (16.11.2026, R-14): плоские SVG интерфейса (14) и редких (13) перенесены в assets/archive/ui/ и assets/archive/rare/ (игра их не читает, pack не берёт); в render3d.budgets записано принятое исключение по треугольникам редких: rare_tris 402, rare_silhouette_tris 218. v9 (16.11.2026, R-16): render3d.shadow — type PCFShadowMap и radius 1,5 (под three 0.187, демо Ильяса принималось на 0.180.0); render3d.budgets.item_tris_exceptions {item_headphones: 760}; в models/catalog.json у деталей стеллажа shelf_* — size_u и bounds_u (замер GLB). v10 (17.11.2026, R-17): две кнопки награды на экране игры («Реклама: подсказка», «Реклама: ещё встряска») — три кнопки в ряд в обеих раскладках; геометрия — geometry.layouts.<ориентация>.game.slots, подпись — geometry.layouts.buttons; три новые модели в ui.glb (ui_button_surface_104, ui_button_surface_112, ui_button_accent_112; ui.glb 53 модели). v11 (17.11.2026, R-19): пересвет интерфейса и светлых тем на коде Ф2е — env плашек и чипа, множители общего света экранов (hemisphere, env), запись pause, ambient детских тем. Порог bloom 1,0 не менялся: после Ф2е интерфейс вне bloom, а порог выше 1,0 тускнит тёмные темы (книги −7…−15 %). v12 (17.11.2026, R-20): ящик на 69…189 u (глубина 120 u, перёд 189 u) — render3d.depth_u.tray_front 62 → 189; новые раскладки «ящик перед кромкой досок» (портрет, масштаб мира 0,84) и «ящик под стеллажом» (ландшафт, масштаб мира 0,59) лежат рядом с действующими как geometry.layouts.<ориентация>.game_v12 — код переключает `game` → `game_v12` вместе с физикой падения (R-16 штаба). v13 (17.11.2026, R-22 и R-21): ландшафт — рабочее положение `game_v12_work` (мир 0,84, ящик на 69…189 u справа от стеллажа) и переезд `slide` между `game_v12` и `game_v12_work`; у обоих положений ландшафта явно записан x глаза камеры (`eye_x`); `motion.finale.glow_by_stars`. Действующие `game` не тронуты. v14 (17.11.2026, R-23): `geometry.layouts.landscape.slide` — исправлены слова про физику и старт переезда: переезд начинается в `shake.fall_ms`, физика во время переезда идёт (не на паузе), ввод закрыт до конца переезда; числа и кривая не менялись. v15 (17.11.2026, R-24): числовые ключи вместо чисел в строках и в коде — `geometry.layouts.landscape.slide.progress.tray_y_until|tray_x_from|tray_x_span`, `motion.finale.warm_gain`, честный `warm_blend`; `render3d.tray.depth_u` помечен устаревшим (`depth_u_v12` 120 = `config.json → tray.depth_u`). Картинка не меняется. v16 (18.11.2026, R-26, R-27, R-28): `render3d.tray.below_shelf_u` 222; `ui.ink` #452F21 (контраст подписей меню ≥ 4,5); ящик «работы» — ширина по переду (338,8, как в коде); устаревшие `layouts.<о>.game` (зоны) и `landscape.extra_w` помечены; `render3d.tray.depth_u` убран (глубина — `config.json → tray.depth_u`). v17 (18.11.2026, R-30 п. 1): числа вида из кода — в данные, значения прежние (картинка та же): `render3d.depth_u.hand_drag|tutorial_hand_lift|fx`, `motion.fx` (лимит, разбросы, спрайт), `motion.finale.warm_depth_u|warm_size_k`, `motion.ui` (пульс, звезда), `ui.font.sizes` (кегли экранов), `ui.on_dim`, `geometry.layouts.panel_content|level_tile|goal_banner|near_banner|goal_chip|collection_zoom`, `<о>.result.rare_reveal` (временно, до макета R-30 п. 2а). v18 (18.11.2026, R-31, R-33): удалены устаревшие `geometry.layouts.<о>.game`, `landscape.extra_w`, `render3d.tray.depth_u_v12` (код с Ф2и их не читает; `portrait.extra_w` остаётся); показ выпавшего издания «Крупно» — `geometry.layouts.result_reveal` + `<о>.result.reveal`, прежний `rare_reveal` → `<о>.result.rare_kept` (блок после закрытия); `ui.font.sizes.reveal_fresh` 18; мелочь «Моей полки» по теме — `geometry.layouts.collection_trinkets`. v19 (24.11.2026, R-34): остаток чисел вида из кода — ступени глубины `render3d.ui.steps`, отступ чипов `geometry.layouts.top_bar.chip_inset_px`, подъём метки подсказки `geometry.layouts.slot_hint.lift_px`, плашка «Моей полки» `<о>.collection.plaque_x_px|plaque_below_px|plaque_row_dy_px` обязательны в обеих раскладках; значения прежние, картинка та же. v20 (25.11.2026, R-35): «Моя полка» — заголовок на плашке `<о>.collection.title_plaque` (ui_plaque, `ui.font.sizes.screen_title_plaque` 15), провод лампы короче (`<о>.collection.lamp_cord_px_v20` 14 / 8) — плафон над изданиями; «Крупно» — `<о>.result.reveal_v20` (подсказка в портрете под кнопками). Действующие `reveal` и `lamp_cord_px` не тронуты (их читает код до Ф3г): картинка меняется, когда код переключит ключи. v21 (26.11.2026, R-40): свет профилей lite и off — `themes.kids_rainbows.beam_direct_k` 0,5 и `themes.kids_unicorns.beam_direct_k` 0,3 (множитель луча в профилях без composer, описание — `render3d.beam.direct_k_note`); только добавления, картинка меняется, когда код прочитает ключ; full не меняется. v22 (27.11.2026, R-42): профиль lite строит composer со слоями без bloom — `render3d.profiles.<p>.layers` (full true, lite true, off false), описание — `render3d.post.layers_note`; только добавления, картинка меняется, когда код прочитает ключ (lite); full и off не меняются. v23 (29.11.2026, R-44): п. 1 — взятая книга идёт впереди переда ящика (`render3d.depth_u.hand_front_v23` 249, `tutorial_hand_front_v23` 196), выезд к камере `geometry.in_hand_v23` (140 мс, масштаб 1,0 → 1,14, тень) и влёт без подскока `motion.place_v23` (320 мс); п. 3 — светлые темы (светлое дерево, радуги, единороги): `themes.<id>.env_k` 0,7 и `bloom_threshold` 1,6, описание — `render3d.light.light_theme_note`; тёмные темы не тронуты; п. 4 — экран результата ★1: силуэт «?» и подпись в блоке редкого, `geometry.layouts.<о>.result.one_star_v23` (строка локали `ui.result_one_star` добавляет штаб/код); п. 2 и 5 решены кодом Ф3ж на прежних данных (ящик по опорной высоте полки, баннер на tray_front + lift_u), новых ключей нет. Только добавления; картинка меняется, когда код прочитает ключи. v24 (06.12.2026, R-46): лампа рабочего положения ландшафта посередине просвета стеллаж—ящик — `geometry.layouts.landscape.game_v12_work.lamp_pivot_x_v24` 339 (было 173, над стеллажом), переезд — `slide.lamp_v24`, `slide.keyframes_lamp_v24`. Только добавления; картинка меняется, когда код прочитает ключ. v25 (06.12.2026, R-47): п. 1 — лампа «работы» выше: `geometry.layouts.landscape.game_v12_work.lamp_cord_rule_v25` (шнур по верху ящика, низ плафона на 10 px выше), `slide.lamp_v25` (на переезде шнур не ниже верха ящика), `slide.keyframes_lamp_cord_v25`; п. 2 — пауза и согласие перед ящиком: `render3d.ui.overlay.dim_depth_u_v25` 252, `panel_depth_u_v25` 254. Только добавления; картинка меняется, когда код прочитает ключи. v26 (07.12.2026, R-49): п. 4 — знак оттенка «ранг + 1 черт» (`books.mark_v26`, модель shelf.glb пересобрана); п. 3 — свет стыков (`render3d.junction_v26`); п. 1–2 — HUD «Закладка» и пример цели (`ui.hud_v26`, `geometry.layouts.goal_chip_v26`); п. 5 — экран результата «гранёные звёзды + тетрадь» (`geometry.layouts.<о>.result_v26`). Только добавления; картинка меняется, когда код прочитает ключи (знак оттенка — уже в shelf.glb). v27 (07.12.2026, R-50): кнопка «Закладка», гранёные звёзды (ореол, лучи), лист тетради, подложка строки цели, знак «готово» и конфетти — модели ui.glb (`ui.models.hud_v27`, `ui.hud_v27`, `ui.materials_v27`, `geometry.layouts.<о>.result_v27`); ui_catalog.json +15 моделей. Только добавления; картинка меняется, когда код (Ф3о) соберёт HUD и результат из моделей по этим ключам.",
   "geometry": {
     "ref_screen": {
@@ -2384,7 +2384,8 @@
         0.62
       ],
       "light_power": 1.1,
-      "shelf": "common"
+      "shelf": "common",
+      "wood_v28": "tex"
     },
     "wood_light": {
       "name": "светлое дерево",
@@ -2412,7 +2413,14 @@
       "light_power": 1.0,
       "shelf": "common",
       "env_k": 0.7,
-      "bloom_threshold": 1.6
+      "bloom_threshold": 1.6,
+      "wood_v28": "tex",
+      "ambient_v28": [
+        0.54,
+        0.5,
+        0.47
+      ],
+      "light_power_v28": 1.15
     },
     "study_panels": {
       "name": "кабинет · панели",
@@ -2451,7 +2459,8 @@
         "top": "cornice",
         "top_px": 8,
         "overhang_u": 7
-      }
+      },
+      "wood_v28": "tex"
     },
     "study_graphite": {
       "name": "кабинет · графит",
@@ -2487,7 +2496,8 @@
         "board": "brass",
         "side": "frame",
         "overhang_u": 3
-      }
+      },
+      "wood_v28": "legacy"
     },
     "kids_rainbows": {
       "name": "детская · радуги",
@@ -2529,7 +2539,14 @@
       },
       "beam_direct_k": 0.5,
       "env_k": 0.7,
-      "bloom_threshold": 1.6
+      "bloom_threshold": 1.6,
+      "wood_v28": "tex",
+      "ambient_v28": [
+        0.57,
+        0.55,
+        0.58
+      ],
+      "light_power_v28": 0.9
     },
     "kids_unicorns": {
       "name": "детская · единороги",
@@ -2571,7 +2588,14 @@
       },
       "beam_direct_k": 0.3,
       "env_k": 0.7,
-      "bloom_threshold": 1.6
+      "bloom_threshold": 1.6,
+      "wood_v28": "tex",
+      "ambient_v28": [
+        0.57,
+        0.55,
+        0.6
+      ],
+      "light_power_v28": 0.9
     }
   },
   "lamp": {
@@ -3992,6 +4016,18 @@
       "themes": {
         "note": "один цвет на все шесть тем: свет лежит на корешках книг, а не на стене; пятно на доске у светлых тем слабее (см. таблицу r49/table.md)"
       }
+    },
+    "wood_v28": {
+      "note": "R-51 (v28, решение Ильяса 07.12.2026): текстура дерева вместо серой плитки shelf.glb — файлы рядом с моделями, грузит код. shelf.glb не менялся: тема с wood_v28 = legacy берёт прежние карты из него (кабинет «графит» остаётся как был). color — яркость волокна (оттенок задают themes.<тема>.board/side/back/tray, цвета тем не менялись), normal, rough (канал G). Плитка 512², бесшовная, волокно вдоль u; на стеллаже UV модели, на ящике — коробочная проекция по позиции: tray_tile_u и tray_back_tile_u — мир-единиц на плитку (боковые и дно / задняя стенка).",
+      "files": {
+        "color": "models/wood_v28_color.webp",
+        "normal": "models/wood_v28_normal.webp",
+        "rough": "models/wood_v28_rough.webp"
+      },
+      "normal_scale": 0.5,
+      "roughness": 1,
+      "tray_tile_u": 1.2,
+      "tray_back_tile_u": 0.9
     }
   }
 }
