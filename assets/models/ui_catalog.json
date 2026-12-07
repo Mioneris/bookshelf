@@ -1,5 +1,5 @@
 {
- "note": "Модели assets/models/ui.glb (R-13; генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: ui13.py). Размеры в u; tris — треугольники. Интерфейс и иконки: начало — центр лицевой грани, тело уходит назад на thick_u; иконки — в рамке 20 px (w_u × h_u), игра масштабирует. R-17 (17.11.2026): добавлены ui_button_surface_104, ui_button_surface_112, ui_button_accent_112 (генератор — ad_buttons.py); всего 53.",
+ "note": "Модели assets/models/ui.glb (R-13; генератор — Mioneris/game_lab_style, projects/bookshelf/pilot3d: ui13.py). Размеры в u; tris — треугольники. Интерфейс и иконки: начало — центр лицевой грани, тело уходит назад на thick_u; иконки — в рамке 20 px (w_u × h_u), игра масштабирует. R-17 (17.11.2026): добавлены ui_button_surface_104, ui_button_surface_112, ui_button_accent_112 (генератор — ad_buttons.py); всего 53. R-50 (07.12.2026): добавлены 15 моделей HUD «Закладка» и экрана результата (ui_hud_button, ui_star_*, ui_notebook_*, ui_goal_row_*, ui_goal_done, ui_confetti_*; генератор — Mioneris/game_lab_style, projects/bookshelf/r50/build_ui50.mjs); лицевая грань z = 0, тело в минус, размеры в u; z_front_u / z_back_u — границы по z; material — если не atlas2_flat. Всего 68.",
  "models": {
   "rare_wood_1": {
    "tris": 402,
@@ -383,6 +383,319 @@
    "w_u": 128.0,
    "h_u": 50.29,
    "thick_u": 14.0
+  },
+  "ui_hud_button": {
+   "tris": 285,
+   "kind": "ui",
+   "w_u": 36.57,
+   "h_u": 38.29,
+   "thick_u": 11.09,
+   "z_front_u": 0.34,
+   "z_back_u": -10.74
+  },
+  "ui_star_full": {
+   "tris": 78,
+   "kind": "ui",
+   "material": "atlas2_gold",
+   "w_u": 72.7,
+   "h_u": 69.14,
+   "thick_u": 20.28,
+   "z_front_u": 0,
+   "z_back_u": -20.28
+  },
+  "ui_star_empty": {
+   "tris": 78,
+   "kind": "ui",
+   "material": "atlas2_stone",
+   "w_u": 72.7,
+   "h_u": 69.14,
+   "thick_u": 20.28,
+   "z_front_u": 0,
+   "z_back_u": -20.28
+  },
+  "ui_star_halo": {
+   "tris": 30,
+   "kind": "ui",
+   "material": "atlas2_unlit",
+   "w_u": 78.22,
+   "h_u": 78.22,
+   "thick_u": 0,
+   "z_front_u": -15.44,
+   "z_back_u": -15.44
+  },
+  "ui_star_rays": {
+   "tris": 12,
+   "kind": "ui",
+   "material": "atlas2_glow",
+   "w_u": 165.71,
+   "h_u": 165.71,
+   "thick_u": 0,
+   "z_front_u": -15.89,
+   "z_back_u": -15.89
+  },
+  "ui_notebook_portrait": {
+   "tris": 126,
+   "kind": "ui",
+   "material": "atlas2_unlit",
+   "w_u": 347.43,
+   "h_u": 352,
+   "thick_u": 0.34,
+   "z_front_u": 0.34,
+   "z_back_u": 0
+  },
+  "ui_notebook_landscape": {
+   "tris": 122,
+   "kind": "ui",
+   "material": "atlas2_unlit",
+   "w_u": 512,
+   "h_u": 333.71,
+   "thick_u": 0.34,
+   "z_front_u": 0.34,
+   "z_back_u": 0
+  },
+  "ui_goal_row_portrait": {
+   "tris": 98,
+   "kind": "ui",
+   "material": "atlas2_unlit",
+   "w_u": 289.14,
+   "h_u": 29.71,
+   "thick_u": 2.51,
+   "z_front_u": 0,
+   "z_back_u": -2.51
+  },
+  "ui_goal_row_landscape": {
+   "tris": 98,
+   "kind": "ui",
+   "material": "atlas2_unlit",
+   "w_u": 198.86,
+   "h_u": 36.57,
+   "thick_u": 2.51,
+   "z_front_u": 0,
+   "z_back_u": -2.51
+  },
+  "ui_confetti_red": {
+   "tris": 58,
+   "kind": "ui",
+   "w_u": 8,
+   "h_u": 5.14,
+   "thick_u": 1.37,
+   "z_front_u": 0,
+   "z_back_u": -1.37
+  },
+  "ui_confetti_gold": {
+   "tris": 58,
+   "kind": "ui",
+   "w_u": 8,
+   "h_u": 5.14,
+   "thick_u": 1.37,
+   "z_front_u": 0,
+   "z_back_u": -1.37
+  },
+  "ui_confetti_teal": {
+   "tris": 58,
+   "kind": "ui",
+   "w_u": 8,
+   "h_u": 5.14,
+   "thick_u": 1.37,
+   "z_front_u": 0,
+   "z_back_u": -1.37
+  },
+  "ui_confetti_plum": {
+   "tris": 58,
+   "kind": "ui",
+   "w_u": 8,
+   "h_u": 5.14,
+   "thick_u": 1.37,
+   "z_front_u": 0,
+   "z_back_u": -1.37
+  },
+  "ui_confetti_green": {
+   "tris": 58,
+   "kind": "ui",
+   "w_u": 8,
+   "h_u": 5.14,
+   "thick_u": 1.37,
+   "z_front_u": 0,
+   "z_back_u": -1.37
+  },
+  "ui_goal_done": {
+   "tris": 126,
+   "kind": "ui",
+   "material": "atlas2_unlit",
+   "w_u": 18.29,
+   "h_u": 18.29,
+   "thick_u": 1.71,
+   "z_front_u": 0.57,
+   "z_back_u": -1.14
+  }
+ },
+ "atlas_tiles_r50": {
+  "note": "плитки атласа, дописанные R-50 (лосслес, принятые пиксели не тронуты): 32 × 32 px в строке y = tile_y; цвет и ORM (R = 255, G = шероховатость, B = металл) — colors; paper — вертикальный градиент листа 32 × 128 px",
+  "tile_px": 32,
+  "tile_y": 1424,
+  "x": {
+   "hud_ring": 8,
+   "hud_inner": 48,
+   "hud_ribbon": 88,
+   "star_body": 128,
+   "star_light": 168,
+   "star_dark": 208,
+   "star_hi": 248,
+   "starE_body": 288,
+   "starE_light": 328,
+   "starE_dark": 368,
+   "starE_hi": 408,
+   "glow_halo": 448,
+   "glow_ray": 488,
+   "nb_line": 528,
+   "nb_margin": 568,
+   "nb_hole": 608,
+   "nb_frame": 648,
+   "row_plate": 688,
+   "conf_red": 728,
+   "conf_gold": 768,
+   "conf_teal": 808,
+   "conf_plum": 848,
+   "conf_green": 888,
+   "done_check": 928
+  },
+  "paper": {
+   "x": 8,
+   "y": 1480,
+   "w": 32,
+   "h": 128,
+   "top": [
+    252,
+    249,
+    237
+   ],
+   "bot": [
+    238,
+    230,
+    210
+   ]
+  },
+  "colors": {
+   "hud_ring": [
+    "#FFF8EC",
+    0.62,
+    0
+   ],
+   "hud_inner": [
+    "#F3E6CF",
+    0.62,
+    0
+   ],
+   "hud_ribbon": [
+    "#C8553D",
+    0.6,
+    0
+   ],
+   "star_body": [
+    "#A06E1A",
+    0.5,
+    0.1
+   ],
+   "star_light": [
+    "#FFD35A",
+    0.5,
+    0
+   ],
+   "star_dark": [
+    "#D79A22",
+    0.5,
+    0
+   ],
+   "star_hi": [
+    "#FFE79A",
+    0.5,
+    0
+   ],
+   "starE_body": [
+    "#A99B86",
+    0.5,
+    0.02
+   ],
+   "starE_light": [
+    "#CFC3AF",
+    0.55,
+    0
+   ],
+   "starE_dark": [
+    "#B5A892",
+    0.55,
+    0
+   ],
+   "starE_hi": [
+    "#DDD2BF",
+    0.55,
+    0
+   ],
+   "glow_halo": [
+    "#FEE6A7",
+    0.9,
+    0
+   ],
+   "glow_ray": [
+    "#FFE08A",
+    0.9,
+    0
+   ],
+   "nb_line": [
+    "#A0BBC9",
+    0.9,
+    0
+   ],
+   "nb_margin": [
+    "#DB8275",
+    0.9,
+    0
+   ],
+   "nb_hole": [
+    "#C8BEAE",
+    0.9,
+    0
+   ],
+   "nb_frame": [
+    "#CEC4B4",
+    0.9,
+    0
+   ],
+   "row_plate": [
+    "#DFD6C5",
+    0.62,
+    0
+   ],
+   "conf_red": [
+    "#C8553D",
+    0.7,
+    0
+   ],
+   "conf_gold": [
+    "#E9B33A",
+    0.7,
+    0
+   ],
+   "conf_teal": [
+    "#3D8E9E",
+    0.7,
+    0
+   ],
+   "conf_plum": [
+    "#8E5AA8",
+    0.7,
+    0
+   ],
+   "conf_green": [
+    "#4E9A5B",
+    0.7,
+    0
+   ],
+   "done_check": [
+    "#FFFFFF",
+    0.7,
+    0
+   ]
   }
  }
 }

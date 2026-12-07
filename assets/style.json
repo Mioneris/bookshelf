@@ -1,6 +1,6 @@
 {
-  "version": 26,
-  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material. v8 (16.11.2026, R-14): плоские SVG интерфейса (14) и редких (13) перенесены в assets/archive/ui/ и assets/archive/rare/ (игра их не читает, pack не берёт); в render3d.budgets записано принятое исключение по треугольникам редких: rare_tris 402, rare_silhouette_tris 218. v9 (16.11.2026, R-16): render3d.shadow — type PCFShadowMap и radius 1,5 (под three 0.187, демо Ильяса принималось на 0.180.0); render3d.budgets.item_tris_exceptions {item_headphones: 760}; в models/catalog.json у деталей стеллажа shelf_* — size_u и bounds_u (замер GLB). v10 (17.11.2026, R-17): две кнопки награды на экране игры («Реклама: подсказка», «Реклама: ещё встряска») — три кнопки в ряд в обеих раскладках; геометрия — geometry.layouts.<ориентация>.game.slots, подпись — geometry.layouts.buttons; три новые модели в ui.glb (ui_button_surface_104, ui_button_surface_112, ui_button_accent_112; ui.glb 53 модели). v11 (17.11.2026, R-19): пересвет интерфейса и светлых тем на коде Ф2е — env плашек и чипа, множители общего света экранов (hemisphere, env), запись pause, ambient детских тем. Порог bloom 1,0 не менялся: после Ф2е интерфейс вне bloom, а порог выше 1,0 тускнит тёмные темы (книги −7…−15 %). v12 (17.11.2026, R-20): ящик на 69…189 u (глубина 120 u, перёд 189 u) — render3d.depth_u.tray_front 62 → 189; новые раскладки «ящик перед кромкой досок» (портрет, масштаб мира 0,84) и «ящик под стеллажом» (ландшафт, масштаб мира 0,59) лежат рядом с действующими как geometry.layouts.<ориентация>.game_v12 — код переключает `game` → `game_v12` вместе с физикой падения (R-16 штаба). v13 (17.11.2026, R-22 и R-21): ландшафт — рабочее положение `game_v12_work` (мир 0,84, ящик на 69…189 u справа от стеллажа) и переезд `slide` между `game_v12` и `game_v12_work`; у обоих положений ландшафта явно записан x глаза камеры (`eye_x`); `motion.finale.glow_by_stars`. Действующие `game` не тронуты. v14 (17.11.2026, R-23): `geometry.layouts.landscape.slide` — исправлены слова про физику и старт переезда: переезд начинается в `shake.fall_ms`, физика во время переезда идёт (не на паузе), ввод закрыт до конца переезда; числа и кривая не менялись. v15 (17.11.2026, R-24): числовые ключи вместо чисел в строках и в коде — `geometry.layouts.landscape.slide.progress.tray_y_until|tray_x_from|tray_x_span`, `motion.finale.warm_gain`, честный `warm_blend`; `render3d.tray.depth_u` помечен устаревшим (`depth_u_v12` 120 = `config.json → tray.depth_u`). Картинка не меняется. v16 (18.11.2026, R-26, R-27, R-28): `render3d.tray.below_shelf_u` 222; `ui.ink` #452F21 (контраст подписей меню ≥ 4,5); ящик «работы» — ширина по переду (338,8, как в коде); устаревшие `layouts.<о>.game` (зоны) и `landscape.extra_w` помечены; `render3d.tray.depth_u` убран (глубина — `config.json → tray.depth_u`). v17 (18.11.2026, R-30 п. 1): числа вида из кода — в данные, значения прежние (картинка та же): `render3d.depth_u.hand_drag|tutorial_hand_lift|fx`, `motion.fx` (лимит, разбросы, спрайт), `motion.finale.warm_depth_u|warm_size_k`, `motion.ui` (пульс, звезда), `ui.font.sizes` (кегли экранов), `ui.on_dim`, `geometry.layouts.panel_content|level_tile|goal_banner|near_banner|goal_chip|collection_zoom`, `<о>.result.rare_reveal` (временно, до макета R-30 п. 2а). v18 (18.11.2026, R-31, R-33): удалены устаревшие `geometry.layouts.<о>.game`, `landscape.extra_w`, `render3d.tray.depth_u_v12` (код с Ф2и их не читает; `portrait.extra_w` остаётся); показ выпавшего издания «Крупно» — `geometry.layouts.result_reveal` + `<о>.result.reveal`, прежний `rare_reveal` → `<о>.result.rare_kept` (блок после закрытия); `ui.font.sizes.reveal_fresh` 18; мелочь «Моей полки» по теме — `geometry.layouts.collection_trinkets`. v19 (24.11.2026, R-34): остаток чисел вида из кода — ступени глубины `render3d.ui.steps`, отступ чипов `geometry.layouts.top_bar.chip_inset_px`, подъём метки подсказки `geometry.layouts.slot_hint.lift_px`, плашка «Моей полки» `<о>.collection.plaque_x_px|plaque_below_px|plaque_row_dy_px` обязательны в обеих раскладках; значения прежние, картинка та же. v20 (25.11.2026, R-35): «Моя полка» — заголовок на плашке `<о>.collection.title_plaque` (ui_plaque, `ui.font.sizes.screen_title_plaque` 15), провод лампы короче (`<о>.collection.lamp_cord_px_v20` 14 / 8) — плафон над изданиями; «Крупно» — `<о>.result.reveal_v20` (подсказка в портрете под кнопками). Действующие `reveal` и `lamp_cord_px` не тронуты (их читает код до Ф3г): картинка меняется, когда код переключит ключи. v21 (26.11.2026, R-40): свет профилей lite и off — `themes.kids_rainbows.beam_direct_k` 0,5 и `themes.kids_unicorns.beam_direct_k` 0,3 (множитель луча в профилях без composer, описание — `render3d.beam.direct_k_note`); только добавления, картинка меняется, когда код прочитает ключ; full не меняется. v22 (27.11.2026, R-42): профиль lite строит composer со слоями без bloom — `render3d.profiles.<p>.layers` (full true, lite true, off false), описание — `render3d.post.layers_note`; только добавления, картинка меняется, когда код прочитает ключ (lite); full и off не меняются. v23 (29.11.2026, R-44): п. 1 — взятая книга идёт впереди переда ящика (`render3d.depth_u.hand_front_v23` 249, `tutorial_hand_front_v23` 196), выезд к камере `geometry.in_hand_v23` (140 мс, масштаб 1,0 → 1,14, тень) и влёт без подскока `motion.place_v23` (320 мс); п. 3 — светлые темы (светлое дерево, радуги, единороги): `themes.<id>.env_k` 0,7 и `bloom_threshold` 1,6, описание — `render3d.light.light_theme_note`; тёмные темы не тронуты; п. 4 — экран результата ★1: силуэт «?» и подпись в блоке редкого, `geometry.layouts.<о>.result.one_star_v23` (строка локали `ui.result_one_star` добавляет штаб/код); п. 2 и 5 решены кодом Ф3ж на прежних данных (ящик по опорной высоте полки, баннер на tray_front + lift_u), новых ключей нет. Только добавления; картинка меняется, когда код прочитает ключи. v24 (06.12.2026, R-46): лампа рабочего положения ландшафта посередине просвета стеллаж—ящик — `geometry.layouts.landscape.game_v12_work.lamp_pivot_x_v24` 339 (было 173, над стеллажом), переезд — `slide.lamp_v24`, `slide.keyframes_lamp_v24`. Только добавления; картинка меняется, когда код прочитает ключ. v25 (06.12.2026, R-47): п. 1 — лампа «работы» выше: `geometry.layouts.landscape.game_v12_work.lamp_cord_rule_v25` (шнур по верху ящика, низ плафона на 10 px выше), `slide.lamp_v25` (на переезде шнур не ниже верха ящика), `slide.keyframes_lamp_cord_v25`; п. 2 — пауза и согласие перед ящиком: `render3d.ui.overlay.dim_depth_u_v25` 252, `panel_depth_u_v25` 254. Только добавления; картинка меняется, когда код прочитает ключи. v26 (07.12.2026, R-49): п. 4 — знак оттенка «ранг + 1 черт» (`books.mark_v26`, модель shelf.glb пересобрана); п. 3 — свет стыков (`render3d.junction_v26`); п. 1–2 — HUD «Закладка» и пример цели (`ui.hud_v26`, `geometry.layouts.goal_chip_v26`); п. 5 — экран результата «гранёные звёзды + тетрадь» (`geometry.layouts.<о>.result_v26`). Только добавления; картинка меняется, когда код прочитает ключи (знак оттенка — уже в shelf.glb).",
+  "version": 27,
+  "note": "Данные стиля «Переплёт». Источник — docs/STYLE.md; генератор — Mioneris/game_lab_style, projects/bookshelf/ (pilot3d/style_v5.py, gen/). v5 (15.11.2026): 3D-вид под Three.js (R-7), книги-гибриды, журналы и комиксы (R-8, R-10), девять мелочей, доска стеллажа 12 px и шаг яруса 90, лоток 340×192 глубиной 62 u (R-9), шесть тем со своей стеной и формой стеллажа (R-11), блок render3d. Числа плоского вида v4 (SVG-корешки, свет по нормалям, спрайты лампы и луча) лежат в flat_v4: игра их не читает, они нужны генератору SVG (редкие издания, иконки) и как архив. v6 (15.11.2026, R-12): опорный ландшафт 712×360 — поля стеллажа, лотка и колонки не меньше 10 px; портрет, размеры предметов, камера и модели — как в v5. v7 (16.11.2026, R-13): редкие издания, силуэт «?», весь интерфейс и иконки — модели (assets/models/ui.glb, каталог ui_catalog.json); картинок-SVG игра не читает (assets/ui/*.svg и assets/rare/*.svg — архив). «Моя полка» — доска яруса 12 px настоящая; новые ключи rare.models, rare.view3d, ui.models, ui.icons, render3d.models.files, render3d.ui.overlay / screens / text_material. v8 (16.11.2026, R-14): плоские SVG интерфейса (14) и редких (13) перенесены в assets/archive/ui/ и assets/archive/rare/ (игра их не читает, pack не берёт); в render3d.budgets записано принятое исключение по треугольникам редких: rare_tris 402, rare_silhouette_tris 218. v9 (16.11.2026, R-16): render3d.shadow — type PCFShadowMap и radius 1,5 (под three 0.187, демо Ильяса принималось на 0.180.0); render3d.budgets.item_tris_exceptions {item_headphones: 760}; в models/catalog.json у деталей стеллажа shelf_* — size_u и bounds_u (замер GLB). v10 (17.11.2026, R-17): две кнопки награды на экране игры («Реклама: подсказка», «Реклама: ещё встряска») — три кнопки в ряд в обеих раскладках; геометрия — geometry.layouts.<ориентация>.game.slots, подпись — geometry.layouts.buttons; три новые модели в ui.glb (ui_button_surface_104, ui_button_surface_112, ui_button_accent_112; ui.glb 53 модели). v11 (17.11.2026, R-19): пересвет интерфейса и светлых тем на коде Ф2е — env плашек и чипа, множители общего света экранов (hemisphere, env), запись pause, ambient детских тем. Порог bloom 1,0 не менялся: после Ф2е интерфейс вне bloom, а порог выше 1,0 тускнит тёмные темы (книги −7…−15 %). v12 (17.11.2026, R-20): ящик на 69…189 u (глубина 120 u, перёд 189 u) — render3d.depth_u.tray_front 62 → 189; новые раскладки «ящик перед кромкой досок» (портрет, масштаб мира 0,84) и «ящик под стеллажом» (ландшафт, масштаб мира 0,59) лежат рядом с действующими как geometry.layouts.<ориентация>.game_v12 — код переключает `game` → `game_v12` вместе с физикой падения (R-16 штаба). v13 (17.11.2026, R-22 и R-21): ландшафт — рабочее положение `game_v12_work` (мир 0,84, ящик на 69…189 u справа от стеллажа) и переезд `slide` между `game_v12` и `game_v12_work`; у обоих положений ландшафта явно записан x глаза камеры (`eye_x`); `motion.finale.glow_by_stars`. Действующие `game` не тронуты. v14 (17.11.2026, R-23): `geometry.layouts.landscape.slide` — исправлены слова про физику и старт переезда: переезд начинается в `shake.fall_ms`, физика во время переезда идёт (не на паузе), ввод закрыт до конца переезда; числа и кривая не менялись. v15 (17.11.2026, R-24): числовые ключи вместо чисел в строках и в коде — `geometry.layouts.landscape.slide.progress.tray_y_until|tray_x_from|tray_x_span`, `motion.finale.warm_gain`, честный `warm_blend`; `render3d.tray.depth_u` помечен устаревшим (`depth_u_v12` 120 = `config.json → tray.depth_u`). Картинка не меняется. v16 (18.11.2026, R-26, R-27, R-28): `render3d.tray.below_shelf_u` 222; `ui.ink` #452F21 (контраст подписей меню ≥ 4,5); ящик «работы» — ширина по переду (338,8, как в коде); устаревшие `layouts.<о>.game` (зоны) и `landscape.extra_w` помечены; `render3d.tray.depth_u` убран (глубина — `config.json → tray.depth_u`). v17 (18.11.2026, R-30 п. 1): числа вида из кода — в данные, значения прежние (картинка та же): `render3d.depth_u.hand_drag|tutorial_hand_lift|fx`, `motion.fx` (лимит, разбросы, спрайт), `motion.finale.warm_depth_u|warm_size_k`, `motion.ui` (пульс, звезда), `ui.font.sizes` (кегли экранов), `ui.on_dim`, `geometry.layouts.panel_content|level_tile|goal_banner|near_banner|goal_chip|collection_zoom`, `<о>.result.rare_reveal` (временно, до макета R-30 п. 2а). v18 (18.11.2026, R-31, R-33): удалены устаревшие `geometry.layouts.<о>.game`, `landscape.extra_w`, `render3d.tray.depth_u_v12` (код с Ф2и их не читает; `portrait.extra_w` остаётся); показ выпавшего издания «Крупно» — `geometry.layouts.result_reveal` + `<о>.result.reveal`, прежний `rare_reveal` → `<о>.result.rare_kept` (блок после закрытия); `ui.font.sizes.reveal_fresh` 18; мелочь «Моей полки» по теме — `geometry.layouts.collection_trinkets`. v19 (24.11.2026, R-34): остаток чисел вида из кода — ступени глубины `render3d.ui.steps`, отступ чипов `geometry.layouts.top_bar.chip_inset_px`, подъём метки подсказки `geometry.layouts.slot_hint.lift_px`, плашка «Моей полки» `<о>.collection.plaque_x_px|plaque_below_px|plaque_row_dy_px` обязательны в обеих раскладках; значения прежние, картинка та же. v20 (25.11.2026, R-35): «Моя полка» — заголовок на плашке `<о>.collection.title_plaque` (ui_plaque, `ui.font.sizes.screen_title_plaque` 15), провод лампы короче (`<о>.collection.lamp_cord_px_v20` 14 / 8) — плафон над изданиями; «Крупно» — `<о>.result.reveal_v20` (подсказка в портрете под кнопками). Действующие `reveal` и `lamp_cord_px` не тронуты (их читает код до Ф3г): картинка меняется, когда код переключит ключи. v21 (26.11.2026, R-40): свет профилей lite и off — `themes.kids_rainbows.beam_direct_k` 0,5 и `themes.kids_unicorns.beam_direct_k` 0,3 (множитель луча в профилях без composer, описание — `render3d.beam.direct_k_note`); только добавления, картинка меняется, когда код прочитает ключ; full не меняется. v22 (27.11.2026, R-42): профиль lite строит composer со слоями без bloom — `render3d.profiles.<p>.layers` (full true, lite true, off false), описание — `render3d.post.layers_note`; только добавления, картинка меняется, когда код прочитает ключ (lite); full и off не меняются. v23 (29.11.2026, R-44): п. 1 — взятая книга идёт впереди переда ящика (`render3d.depth_u.hand_front_v23` 249, `tutorial_hand_front_v23` 196), выезд к камере `geometry.in_hand_v23` (140 мс, масштаб 1,0 → 1,14, тень) и влёт без подскока `motion.place_v23` (320 мс); п. 3 — светлые темы (светлое дерево, радуги, единороги): `themes.<id>.env_k` 0,7 и `bloom_threshold` 1,6, описание — `render3d.light.light_theme_note`; тёмные темы не тронуты; п. 4 — экран результата ★1: силуэт «?» и подпись в блоке редкого, `geometry.layouts.<о>.result.one_star_v23` (строка локали `ui.result_one_star` добавляет штаб/код); п. 2 и 5 решены кодом Ф3ж на прежних данных (ящик по опорной высоте полки, баннер на tray_front + lift_u), новых ключей нет. Только добавления; картинка меняется, когда код прочитает ключи. v24 (06.12.2026, R-46): лампа рабочего положения ландшафта посередине просвета стеллаж—ящик — `geometry.layouts.landscape.game_v12_work.lamp_pivot_x_v24` 339 (было 173, над стеллажом), переезд — `slide.lamp_v24`, `slide.keyframes_lamp_v24`. Только добавления; картинка меняется, когда код прочитает ключ. v25 (06.12.2026, R-47): п. 1 — лампа «работы» выше: `geometry.layouts.landscape.game_v12_work.lamp_cord_rule_v25` (шнур по верху ящика, низ плафона на 10 px выше), `slide.lamp_v25` (на переезде шнур не ниже верха ящика), `slide.keyframes_lamp_cord_v25`; п. 2 — пауза и согласие перед ящиком: `render3d.ui.overlay.dim_depth_u_v25` 252, `panel_depth_u_v25` 254. Только добавления; картинка меняется, когда код прочитает ключи. v26 (07.12.2026, R-49): п. 4 — знак оттенка «ранг + 1 черт» (`books.mark_v26`, модель shelf.glb пересобрана); п. 3 — свет стыков (`render3d.junction_v26`); п. 1–2 — HUD «Закладка» и пример цели (`ui.hud_v26`, `geometry.layouts.goal_chip_v26`); п. 5 — экран результата «гранёные звёзды + тетрадь» (`geometry.layouts.<о>.result_v26`). Только добавления; картинка меняется, когда код прочитает ключи (знак оттенка — уже в shelf.glb). v27 (07.12.2026, R-50): кнопка «Закладка», гранёные звёзды (ореол, лучи), лист тетради, подложка строки цели, знак «готово» и конфетти — модели ui.glb (`ui.models.hud_v27`, `ui.hud_v27`, `ui.materials_v27`, `geometry.layouts.<о>.result_v27`); ui_catalog.json +15 моделей. Только добавления; картинка меняется, когда код (Ф3о) соберёт HUD и результат из моделей по этим ключам.",
   "geometry": {
     "ref_screen": {
       "portrait": [
@@ -518,6 +518,210 @@
             "note": "плоские скруглённые пластинки со случайным углом, генератор seeded(7) = (s × 16807) mod 2147483647"
           },
           "note": "R-49 п. 5 (v26, выбор Ильяса 06–07.12.2026): макет r49/mock_lib.js → __mockResult (v.stars = solid, v.notebook = true, v.confetti = true; кадры solid_notebook_*). Прежние result.stars / chips / divider остаются: код ставит звёзды и строки по mid зоны, а не по cx."
+        },
+        "result_v27": {
+          "variant": "R1 + R3 (v26), модели ui.glb",
+          "zone": "как result_v26.zone: звёзды, строки, конфетти и кнопки — по mid зоны",
+          "stars": {
+            "models": {
+              "full": "ui_star_full",
+              "empty": "ui_star_empty",
+              "halo": "ui_star_halo",
+              "rays": "ui_star_rays"
+            },
+            "model_k_ref": 2.9,
+            "mid_scale": 1.0,
+            "side_scale": 0.6552,
+            "side_dy_px": 8,
+            "apex_px": 13.1,
+            "group_z_u": 3.0,
+            "rays_z_u": -0.3,
+            "note": "модели нарисованы в размере средней звезды (R = 29 px, k_mid = 2.9 из result_v26.stars); боковые — масштаб side_scale (= k_side / k_mid), поднимаются на side_dy_px. Вершина пирамиды в модели z = 0; на слое она стоит выше центра на apex_px × масштаб (z_px = apex_px × scale). Ореол — у каждой ★ (полная), лучи — только у средней при ★; ореол и звёзды — группа на depth + group_z_u (над листом), лучи — отдельно на depth + rays_z_u (позади листа: видны только за краем панели). Размеры стояли в px: R = 10 × k, ореол R × 1,18, лучи 12 × (полуширина 2,2, длина R × 2,5) — теперь внутри моделей."
+          },
+          "notebook": {
+            "model": "ui_notebook_portrait",
+            "z_u": 0.35,
+            "size_px": [
+              304,
+              308
+            ],
+            "material": "atlas2_unlit",
+            "note": "модель по центру панели результата (размер панели − 2 × 4 px) на depth + z_u; линейка, красное поле, дырки, рамка и градиент листа — в модели (плитки nb_*, paper); числа линий и дырок те же, что result_v26.notebook (линейка шаг 20, поле x 32). Над панелью на 0,35 u, штрихи — ещё на 0,25 px."
+          },
+          "rows": {
+            "plate": "ui_goal_row_portrait",
+            "plate_size_px": [
+              253,
+              26
+            ],
+            "plate_z_px": 2.2,
+            "plate_material": "atlas2_unlit",
+            "plate_color_note": "плитка row_plate #DFD6C5 = #F5EBD9 макета × 0,91 (макет светился сценой; без освещения цвет подобран по кадрам)",
+            "done": {
+              "model": "ui_goal_done",
+              "x_px_from_row_right": 17,
+              "z_px": 7.6
+            },
+            "note": "остальное — result_v26.rows (пример-мини-корешки book_*, название и процент на холсте, y строк); вместо холстового кружка с галочкой — модель ui_goal_done при ≥ 100 %, процент рисуется, когда модель скрыта. Подложка — модель, не коробка кодом."
+          },
+          "divider": {
+            "portrait": "не рисуется на листе",
+            "landscape": "остаётся (серая черта посередине)",
+            "note": "в принятом макете (solid_notebook_portrait_v3) черты нет — лист закрывал её; код прячет прежний делитель result.divider в портрете"
+          },
+          "confetti": {
+            "count": 20,
+            "when": "shown ≥ 3 (★★★)",
+            "z_u": 13,
+            "pieces": [
+              {
+                "model": "ui_confetti_red",
+                "k": 0.956,
+                "rot": 1.816,
+                "fx": 0.2106,
+                "fy": 0.3063
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 0.95,
+                "rot": 4.723,
+                "fx": 0.7551,
+                "fy": 0.228
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 1.098,
+                "rot": 5.129,
+                "fx": 0.242,
+                "fy": 0.1572
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 1.125,
+                "rot": 0.338,
+                "fx": 0.6839,
+                "fy": 0.1965
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 1.223,
+                "rot": 0.771,
+                "fx": 0.5131,
+                "fy": 0.3877
+              },
+              {
+                "model": "ui_confetti_red",
+                "k": 1.102,
+                "rot": 3.626,
+                "fx": 0.912,
+                "fy": 0.3815
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 0.908,
+                "rot": 5.257,
+                "fx": 0.3323,
+                "fy": 0.0641
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 0.918,
+                "rot": 1.852,
+                "fx": 0.9373,
+                "fy": 0.2341
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 1.19,
+                "rot": 0.368,
+                "fx": 0.2735,
+                "fy": 0.2355
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 0.976,
+                "rot": 1.212,
+                "fx": 0.909,
+                "fy": 0.023
+              },
+              {
+                "model": "ui_confetti_red",
+                "k": 0.91,
+                "rot": 4.173,
+                "fx": 0.9243,
+                "fy": 0.2162
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 0.871,
+                "rot": 1.781,
+                "fx": 0.3645,
+                "fy": 0.1781
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 0.961,
+                "rot": 3.856,
+                "fx": 0.2332,
+                "fy": 0.3807
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 1.101,
+                "rot": 3.989,
+                "fx": 0.6343,
+                "fy": 0.2168
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 1.063,
+                "rot": 5.901,
+                "fx": 0.3967,
+                "fy": 0.2975
+              },
+              {
+                "model": "ui_confetti_red",
+                "k": 0.953,
+                "rot": 2.202,
+                "fx": 0.3306,
+                "fy": 0.1644
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 1.209,
+                "rot": 0.698,
+                "fx": 0.8192,
+                "fy": 0.0326
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 0.853,
+                "rot": 0.489,
+                "fx": 0.9962,
+                "fy": 0.0924
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 0.906,
+                "rot": 2.871,
+                "fx": 0.5929,
+                "fy": 0.0579
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 1.249,
+                "rot": 5.593,
+                "fx": 0.8852,
+                "fy": 0.3813
+              }
+            ],
+            "place": {
+              "x": "panel.cx + (fx − 0,5) × 0,92 × panel.w",
+              "y": "panel.top + 6 + fy × 0,5 × panel.h"
+            },
+            "note": "пластинка 7 × 4,5 px; размер — масштабом k (от 0,59 до 1,07), поворот rot (рад), положение — по fx, fy на площади result_v26.confetti.area; цвет — модель (пять цветов). Числа получены из генератора seeded(7) макета, код их не пересчитывает."
+          },
+          "note": "R-50 (v27): экран результата из моделей ui.glb; числа и цвета — result_v26. Эталон сборки — r50/mock_models.js → __result50 (стенд игры); кадры — r50/sheets/."
         }
       },
       "landscape": {
@@ -1590,6 +1794,210 @@
             "note": "плоские скруглённые пластинки со случайным углом, генератор seeded(7) = (s × 16807) mod 2147483647"
           },
           "note": "R-49 п. 5 (v26, выбор Ильяса 06–07.12.2026): макет r49/mock_lib.js → __mockResult (v.stars = solid, v.notebook = true, v.confetti = true; кадры solid_notebook_*). Прежние result.stars / chips / divider остаются: код ставит звёзды и строки по mid зоны, а не по cx."
+        },
+        "result_v27": {
+          "variant": "R1 + R3 (v26), модели ui.glb",
+          "zone": "как result_v26.zone: звёзды, строки, конфетти и кнопки — по mid зоны",
+          "stars": {
+            "models": {
+              "full": "ui_star_full",
+              "empty": "ui_star_empty",
+              "halo": "ui_star_halo",
+              "rays": "ui_star_rays"
+            },
+            "model_k_ref": 2.9,
+            "mid_scale": 1.0,
+            "side_scale": 0.6552,
+            "side_dy_px": 8,
+            "apex_px": 13.1,
+            "group_z_u": 3.0,
+            "rays_z_u": -0.3,
+            "note": "модели нарисованы в размере средней звезды (R = 29 px, k_mid = 2.9 из result_v26.stars); боковые — масштаб side_scale (= k_side / k_mid), поднимаются на side_dy_px. Вершина пирамиды в модели z = 0; на слое она стоит выше центра на apex_px × масштаб (z_px = apex_px × scale). Ореол — у каждой ★ (полная), лучи — только у средней при ★; ореол и звёзды — группа на depth + group_z_u (над листом), лучи — отдельно на depth + rays_z_u (позади листа: видны только за краем панели). Размеры стояли в px: R = 10 × k, ореол R × 1,18, лучи 12 × (полуширина 2,2, длина R × 2,5) — теперь внутри моделей."
+          },
+          "notebook": {
+            "model": "ui_notebook_landscape",
+            "z_u": 0.35,
+            "size_px": [
+              448,
+              292
+            ],
+            "material": "atlas2_unlit",
+            "note": "модель по центру панели результата (размер панели − 2 × 4 px) на depth + z_u; линейка, красное поле, дырки, рамка и градиент листа — в модели (плитки nb_*, paper); числа линий и дырок те же, что result_v26.notebook (линейка шаг 22, поле x 36). Над панелью на 0,35 u, штрихи — ещё на 0,25 px."
+          },
+          "rows": {
+            "plate": "ui_goal_row_landscape",
+            "plate_size_px": [
+              174,
+              32
+            ],
+            "plate_z_px": 2.2,
+            "plate_material": "atlas2_unlit",
+            "plate_color_note": "плитка row_plate #DFD6C5 = #F5EBD9 макета × 0,91 (макет светился сценой; без освещения цвет подобран по кадрам)",
+            "done": {
+              "model": "ui_goal_done",
+              "x_px_from_row_right": 17,
+              "z_px": 7.6
+            },
+            "note": "остальное — result_v26.rows (пример-мини-корешки book_*, название и процент на холсте, y строк); вместо холстового кружка с галочкой — модель ui_goal_done при ≥ 100 %, процент рисуется, когда модель скрыта. Подложка — модель, не коробка кодом."
+          },
+          "divider": {
+            "portrait": "не рисуется на листе",
+            "landscape": "остаётся (серая черта посередине)",
+            "note": "в принятом макете (solid_notebook_portrait_v3) черты нет — лист закрывал её; код прячет прежний делитель result.divider в портрете"
+          },
+          "confetti": {
+            "count": 20,
+            "when": "shown ≥ 3 (★★★)",
+            "z_u": 13,
+            "pieces": [
+              {
+                "model": "ui_confetti_red",
+                "k": 0.956,
+                "rot": 1.816,
+                "fx": 0.2106,
+                "fy": 0.3063
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 0.95,
+                "rot": 4.723,
+                "fx": 0.7551,
+                "fy": 0.228
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 1.098,
+                "rot": 5.129,
+                "fx": 0.242,
+                "fy": 0.1572
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 1.125,
+                "rot": 0.338,
+                "fx": 0.6839,
+                "fy": 0.1965
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 1.223,
+                "rot": 0.771,
+                "fx": 0.5131,
+                "fy": 0.3877
+              },
+              {
+                "model": "ui_confetti_red",
+                "k": 1.102,
+                "rot": 3.626,
+                "fx": 0.912,
+                "fy": 0.3815
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 0.908,
+                "rot": 5.257,
+                "fx": 0.3323,
+                "fy": 0.0641
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 0.918,
+                "rot": 1.852,
+                "fx": 0.9373,
+                "fy": 0.2341
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 1.19,
+                "rot": 0.368,
+                "fx": 0.2735,
+                "fy": 0.2355
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 0.976,
+                "rot": 1.212,
+                "fx": 0.909,
+                "fy": 0.023
+              },
+              {
+                "model": "ui_confetti_red",
+                "k": 0.91,
+                "rot": 4.173,
+                "fx": 0.9243,
+                "fy": 0.2162
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 0.871,
+                "rot": 1.781,
+                "fx": 0.3645,
+                "fy": 0.1781
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 0.961,
+                "rot": 3.856,
+                "fx": 0.2332,
+                "fy": 0.3807
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 1.101,
+                "rot": 3.989,
+                "fx": 0.6343,
+                "fy": 0.2168
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 1.063,
+                "rot": 5.901,
+                "fx": 0.3967,
+                "fy": 0.2975
+              },
+              {
+                "model": "ui_confetti_red",
+                "k": 0.953,
+                "rot": 2.202,
+                "fx": 0.3306,
+                "fy": 0.1644
+              },
+              {
+                "model": "ui_confetti_gold",
+                "k": 1.209,
+                "rot": 0.698,
+                "fx": 0.8192,
+                "fy": 0.0326
+              },
+              {
+                "model": "ui_confetti_teal",
+                "k": 0.853,
+                "rot": 0.489,
+                "fx": 0.9962,
+                "fy": 0.0924
+              },
+              {
+                "model": "ui_confetti_plum",
+                "k": 0.906,
+                "rot": 2.871,
+                "fx": 0.5929,
+                "fy": 0.0579
+              },
+              {
+                "model": "ui_confetti_green",
+                "k": 1.249,
+                "rot": 5.593,
+                "fx": 0.8852,
+                "fy": 0.3813
+              }
+            ],
+            "place": {
+              "x": "mid + (fx − 0,5) × 0,34 × panel.w",
+              "y": "panel.top + 6 + fy × 0,55 × panel.h"
+            },
+            "note": "пластинка 7 × 4,5 px; размер — масштабом k (от 0,59 до 1,07), поворот rot (рад), положение — по fx, fy на площади result_v26.confetti.area; цвет — модель (пять цветов). Числа получены из генератора seeded(7) макета, код их не пересчитывает."
+          },
+          "note": "R-50 (v27): экран результата из моделей ui.glb; числа и цвета — result_v26. Эталон сборки — r50/mock_models.js → __result50 (стенд игры); кадры — r50/sheets/."
         }
       },
       "top_bar": {
@@ -2292,7 +2700,33 @@
       "bar_note": "дорожка — клон материала с opacity 0,45; заполнение растягивается по X (scale.x = доля) и сдвигается к левому краю",
       "insert_line": "ui_insert_line",
       "divider": "делитель панели результата — коробка кодом цвета ui.star_empty по layouts.<раскладка>.result.divider",
-      "button_accent": "ui_button_m (shelf.glb, прежняя акцентная 156×44 — оставлена для совместимости; новая — ui_button_accent_156)"
+      "button_accent": "ui_button_m (shelf.glb, прежняя акцентная 156×44 — оставлена для совместимости; новая — ui_button_accent_156)",
+      "hud_v27": {
+        "button": "ui_hud_button",
+        "star": {
+          "full": "ui_star_full",
+          "empty": "ui_star_empty",
+          "halo": "ui_star_halo",
+          "rays": "ui_star_rays"
+        },
+        "notebook": {
+          "portrait": "ui_notebook_portrait",
+          "landscape": "ui_notebook_landscape"
+        },
+        "goal_row": {
+          "portrait": "ui_goal_row_portrait",
+          "landscape": "ui_goal_row_landscape"
+        },
+        "goal_done": "ui_goal_done",
+        "confetti": [
+          "ui_confetti_red",
+          "ui_confetti_gold",
+          "ui_confetti_teal",
+          "ui_confetti_plum",
+          "ui_confetti_green"
+        ],
+        "note": "R-50 (v27): кнопка «Закладка», гранёные звёзды (ореол, лучи), лист тетради, подложка строки цели, знак «готово» и конфетти — модели ui.glb; код геометрию кнопок и звёзд не строит. Значки паузы и звука — прежние icon_pause / icon_sound / icon_mute (ui.hud_v27.button.icon)."
+      }
     },
     "icons": {
       "note": "Иконки — модели с толщиной (models/ui.glb), рамка size_px = прежний viewBox 100; игра масштабирует под место. Цвета — плитки атласа, перекрашивать не нужно. Исходник формы — прежние SVG v4 (assets/archive/ui/*.svg, архив).",
@@ -2330,6 +2764,10 @@
           48
         ],
         "hand": 44
+      },
+      "use_px_v27": {
+        "hud_button": 17,
+        "note": "R-50: значки паузы / звука / «без звука» на кнопке «Закладка» — прежние icon_*, масштаб 17 / 20 (макет R-49: значок на ≈ 15 % меньше рамки 20 px)"
       }
     },
     "ink_note": "R-27 (v16): было #4A3324. Номер на плитке уровня (24 px, 700) давал на стенде света 4,39 / 4,41 при пороге 4,5 (`config.json → release.shots.contrast_min`); #452F21 — тот же оттенок на 7 % темнее: 4,67 / 4,69, остальные подписи только темнее. Плашки, плитки и модели не менялись; значки в ui.glb остались #4A3324 (разница на глаз не видна).",
@@ -2446,6 +2884,76 @@
         },
         "note": "вместо иконки цели на чипе — 4 мини-корешка (hue, hgt) моделями book_t<hue>_h<hgt>_w24 в масштабе scale_k, низ по нижней кромке; шкала и процент сдвинуты вправо: goal_chip.bar_x_px 32 → 56 (ключ goal_chip_v26.bar_x_px). Состав примера — spec «Цель словами и примером»; уют — «плавный» ряд (1,2)(1,3)(2,3)(2,2)."
       }
+    },
+    "materials_v27": {
+      "note": "R-50 (v27): дополняет ui.models.note — материал atlas2_flat остаётся основным; пять новых материалов ui.glb (общая текстура атласа, новые плитки внизу атласа — assets/models/ui_catalog.json → atlas_tiles_r50). Код берёт их по имени из lib.materials и один раз ставит свойства; клонов не делает.",
+      "atlas2_unlit": {
+        "model_ext": "KHR_materials_unlit",
+        "toneMapped": false,
+        "models": [
+          "ui_notebook_portrait",
+          "ui_notebook_landscape",
+          "ui_star_halo",
+          "ui_goal_row_portrait",
+          "ui_goal_row_landscape",
+          "ui_goal_done"
+        ],
+        "why": "в макете R-49 лист тетради, холст строк и знак «готово» рисовались MeshBasic без тонмаппинга; цвет плитки = цвет на экране. Ореол — непрозрачный оттенок, подобранный по кадрам макета"
+      },
+      "atlas2_glow": {
+        "model_ext": "KHR_materials_unlit",
+        "alphaMode": "BLEND",
+        "alpha": 0.8,
+        "toneMapped": false,
+        "depthWrite": false,
+        "models": [
+          "ui_star_rays"
+        ],
+        "why": "лучи средней звезды полупрозрачные; стоят позади панели результата и видны только за её верхней кромкой (как в макете)"
+      },
+      "atlas2_gold": {
+        "emissiveFactor": [
+          0.025,
+          0.015,
+          0.0
+        ],
+        "models": [
+          "ui_star_full"
+        ],
+        "why": "материал звёзд в макете светился сильнее материалов атласа (на кадрах ≈ +20 %); небольшая эмиссия возвращает яркость, цвета плиток — прежние (result_v26.stars.filled)"
+      },
+      "atlas2_stone": {
+        "emissiveFactor": [
+          0.1,
+          0.09,
+          0.07
+        ],
+        "models": [
+          "ui_star_empty"
+        ],
+        "why": "то же для пустой звезды"
+      }
+    },
+    "hud_v27": {
+      "variant": "A «Закладка» (R-49, v26), модели",
+      "button": {
+        "model": "ui_hud_button",
+        "front_z_px": 9.4,
+        "note": "модель стоит лицевой гранью внутреннего диска на depth + front_z_px (как inner_depth_px v26); внутри модели: кольцо r16 ниже на 0,9 px, диск r12,4, ленточка выше диска на 0,3 px; цвета — v26 ui.hud_v26.button.colors (плитки hud_ring, hud_inner, hud_ribbon)",
+        "icon": {
+          "models": {
+            "pause": "icon_pause",
+            "sound": "icon_sound",
+            "mute": "icon_mute"
+          },
+          "size_px": 17,
+          "back_z_px": 9.4,
+          "note": "значок задней гранью на лицевой грани диска: z центра = back_z_px + толщина модели (1,6 px); цвет — плитка ink атласа"
+        }
+      },
+      "goal_example": "без изменений: ui.hud_v26.goal_example (мини-корешки прежними моделями book_*)",
+      "hidden_pieces": "как в v26: прежние круглые кнопки и значки (hud.pieces 0–4) не рисуются",
+      "note": "R-50 (v27): заменяет сборку кнопки геометрией кода (v26 ui.hud_v26.button.*_px) моделью ui_hud_button. Размеры, цвета и смещения те же. Эталон сборки — r50/mock_models.js → __hud50."
     }
   },
   "rare": {
