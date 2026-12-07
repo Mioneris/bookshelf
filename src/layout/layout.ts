@@ -21,6 +21,8 @@ export interface GameZonesData {
   lamp_pivot_x: number;
   /** R-46 (v24): подвес лампы рабочего положения ландшафта — середина просвета стеллаж—ящик; нет ключа — lamp_pivot_x */
   lamp_pivot_x_v24?: number;
+  /** R-47 (v25): шнур лампы рабочего положения ландшафта — по верху ящика: tray_top − above_tray_px − drop_px − pivotY, не короче min_px; нет ключа — прежнее правило */
+  lamp_cord_rule_v25?: { above_tray_px: number; drop_px: number; min_px: number };
 }
 /** Раскладка «ящик перед кромкой досок» (R-20, v12): зоны уже в масштабе мира; world_scale множит размер мира сверх zoneScale. */
 export interface GameV12Data extends GameZonesData {
@@ -195,7 +197,10 @@ export function computeGameLayout(data: LayoutData, w: number, h: number, insets
   // Лампа: ось маятника — верх безопасной зоны; шнур = верх стеллажа − gap, в пределах min…max.
   const L = data.layouts.lamp;
   const pivotY = safe[1];
-  const cord = Math.min(L.cord_max_px, Math.max(L.cord_min_px, zones.shelf[1] - L.gap_to_shelf_px - pivotY));
+  const rule = o.game.lamp_cord_rule_v25;
+  const cord = rule
+    ? Math.min(L.cord_max_px, Math.max(rule.min_px, zones.tray[1] - rule.above_tray_px - rule.drop_px - pivotY))
+    : Math.min(L.cord_max_px, Math.max(L.cord_min_px, zones.shelf[1] - L.gap_to_shelf_px - pivotY));
   const lamp = { pivotX: safe[0] + lampDx + (o.game.lamp_pivot_x_v24 ?? o.game.lamp_pivot_x) * zoneScale, pivotY, cord };
 
   const eyeAbovePx = v12.eye_above_shelf_px * zoneScale;
@@ -237,6 +242,8 @@ export interface SlideContext {
   wallU: number;
   backHU: number;
   pxPerU: number;
+  /** R-47 (v25): правило шнура лампы «работы»; на переезде шнур не ниже «верх ящика − above_tray_px − drop_px» (лампа не заходит в ящик на пути) */
+  lampCordRule?: { above_tray_px: number; drop_px: number; min_px: number };
 }
 /** Во сколько раз плоскость на глубине z (u) крупнее фасада на экране. */
 export function projFactor(c: SlideContext, z: number): number {

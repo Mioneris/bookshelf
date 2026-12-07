@@ -6,7 +6,7 @@ import { SlideMachine, slideLayout, slideProgress, smootherstep } from '../../sr
 
 const data = { ref_screen: styleJson.geometry.ref_screen, layouts: styleJson.geometry.layouts } as unknown as LayoutData;
 const land = styleJson.geometry.layouts.landscape as unknown as {
-  slide: { forward_ms: number; reverse_ms: number; progress: { tray_y_until: number; tray_x_from: number; tray_x_span: number }; keyframes_ref_712x360: Record<string, unknown>[]; keyframes_lamp_v24: { t: number; lamp_pivot_x: number }[] };
+  slide: { forward_ms: number; reverse_ms: number; progress: { tray_y_until: number; tray_x_from: number; tray_x_span: number }; keyframes_ref_712x360: Record<string, unknown>[]; keyframes_lamp_v24: { t: number; lamp_pivot_x: number }[]; keyframes_lamp_cord_v25: { t: number; cord_px: number }[] };
   game_v12: { world: { tray_x_px: number } };
   game_v12_work: { world: { tray_x_px: number }; lamp_pivot_x_v24: number };
 };
@@ -86,7 +86,9 @@ describe('положения ландшафта', () => {
     // R-46 (v24): лампа «работы» посередине просвета стеллаж—ящик (было 173 — над стеллажом)
     expect(b.lamp.pivotX).toBeCloseTo(land.game_v12_work.lamp_pivot_x_v24, 9);
     expect(a.lamp.cord).toBe(55);
-    expect(b.lamp.cord).toBe(55);
+    // R-47 (v25): шнур «работы» — по верху ящика (lamp_cord_rule_v25)
+    const rule = (land.game_v12_work as unknown as { lamp_cord_rule_v25: { above_tray_px: number; drop_px: number; min_px: number } }).lamp_cord_rule_v25;
+    expect(b.lamp.cord).toBeCloseTo(b.zones.tray[1] - rule.above_tray_px - rule.drop_px - b.lamp.pivotY, 6);
     // ось ящика: в «встряске» на оси стеллажа, в «работе» — из данных (±1 px мира)
     expect(a.trayWorld!.x).toBe(0);
     expect(Math.abs(b.trayWorld!.x - land.game_v12_work.world.tray_x_px)).toBeLessThan(1);
@@ -157,7 +159,21 @@ describe('концы пути и keyframes', () => {
       // R-46 (v24): подвес лампы — из slide.keyframes_lamp_v24 (те же t)
       const kl = land.slide.keyframes_lamp_v24.find((x) => x.t === t)!;
       expect(Math.abs(l.lamp.pivotX - kl.lamp_pivot_x), where + ' lamp').toBeLessThan(1.5);
+      // R-47 (v25): шнур лампы на переезде — из slide.keyframes_lamp_cord_v25 (те же t)
+      const kc = land.slide.keyframes_lamp_cord_v25.find((x) => x.t === t)!;
+      expect(Math.abs(l.lamp.cord - kc.cord_px), where + ' шнур').toBeLessThan(1.5);
       near(l.zones.tray, kf.tray as number[], 0.5, where + ' tray');
+    }
+  });
+  it('R-47 (v25): на переезде низ плафона выше верха идущего ящика на above_tray_px, пока шнур не упёрся в min_px', () => {
+    const rule = (land.game_v12_work as unknown as { lamp_cord_rule_v25: { above_tray_px: number; drop_px: number; min_px: number } }).lamp_cord_rule_v25;
+    for (const [w, h] of [[712, 360], [819, 440], [915, 412], [1280, 720], [1920, 1080], [1638, 792], [840, 540]] as [number, number][]) {
+      for (let i = 0; i <= 20; i++) {
+        const l = mid(i / 20, w, h);
+        if (l.orientation !== 'landscape') continue;
+        const limit = Math.max(rule.min_px, l.zones.tray[1] - rule.above_tray_px - rule.drop_px - l.lamp.pivotY);
+        expect(l.lamp.cord, `${w}×${h} t=${i / 20}`).toBeLessThanOrEqual(limit + 1e-6);
+      }
     }
   });
   for (const ins of INSETS) {

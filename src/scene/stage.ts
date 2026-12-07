@@ -535,7 +535,7 @@ export class Stage {
     this.lampPivot.position.set(eyeX + (px - eyeX) * f, eyeY + (py - eyeY) * f, DEPTH.lamp * U);
     this.lampPivot.scale.setScalar(f * zs);
     this.lampBody.position.set(0, -lampL.cord * PX / zs, 0);
-    const cordLen = (lampL.cord * PX) / zs;
+    const cordLen = Math.max(0, (lampL.cord * PX) / zs); // R-47: подвес выше верха окна — шнур не рисуется, модель висит на ножке
     this.cord.scale.set(0.012, cordLen, 0.012);
     this.cord.position.set(0, -cordLen / 2, 0);
   }

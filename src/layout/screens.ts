@@ -5,7 +5,7 @@ import { emptyView, type ModelEl, type TextEl, type View } from './view';
 /** Числа оформления из style.json, которые нужны видам (передаются параметром — слой не читает данные сам). */
 export interface UiNumbers {
   depth: { ui_face: number; book_spine: number; shelf_front: number };
-  overlay: { dim_depth_u: number; panel_depth_u: number; zoom_depth_u: number; dim_alpha: { pause: number; consent: number; zoom: number } };
+  overlay: { dim_depth_u: number; panel_depth_u: number; dim_depth_u_v25?: number; panel_depth_u_v25?: number; zoom_depth_u: number; dim_alpha: { pause: number; consent: number; zoom: number } };
   colors: { ink: string; on_accent: string; surface_dim: string };
   /** плитка уровня, px */
   tile: [number, number];
@@ -102,7 +102,10 @@ class B {
   }
 }
 
-const dimOf = (n: UiNumbers, kind: 'pause' | 'consent' | 'zoom'): View['dim'] => ({ alpha: n.overlay.dim_alpha[kind], depth: n.overlay.dim_depth_u });
+/** R-47 (v25): пауза и окна согласия — перед ящиком (перёд 189 u) и книгой в руке (249 u): затемнение и панель на *_v25; нет ключей — прежние глубины. */
+const dimDepth = (n: UiNumbers, kind: 'pause' | 'consent' | 'zoom'): number => (kind === 'zoom' ? undefined : n.overlay.dim_depth_u_v25) ?? n.overlay.dim_depth_u;
+const panelDepth = (n: UiNumbers): number => n.overlay.panel_depth_u_v25 ?? n.overlay.panel_depth_u;
+const dimOf = (n: UiNumbers, kind: 'pause' | 'consent' | 'zoom'): View['dim'] => ({ alpha: n.overlay.dim_alpha[kind], depth: dimDepth(n, kind) });
 
 // ---------- меню ----------
 export interface MenuState {
@@ -190,7 +193,7 @@ export function pauseView(data: LayoutData, l: GameLayout, st: PauseState, n: Ui
   const f = frameOf(data, l);
   const b = new B(f, n);
   b.v.dim = dimOf(n, 'pause');
-  const pd = n.overlay.panel_depth_u + n.panel_lift;
+  const pd = panelDepth(n) + n.panel_lift;
   const [pcx, pcy] = center(f.r(panel));
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });
   const [bw, bh] = n.panel.button;
@@ -215,7 +218,7 @@ export function confirmView(data: LayoutData, l: GameLayout, st: ConfirmState, n
   const f = frameOf(data, l);
   const b = new B(f, n);
   b.v.dim = dimOf(n, 'consent');
-  const pd = n.overlay.panel_depth_u + n.panel_lift;
+  const pd = panelDepth(n) + n.panel_lift;
   const pr = f.r(panel);
   const [pcx, pcy] = center(pr);
   b.model({ model: 'ui_panel_pause', cx: pcx, cy: pcy, depth: pd, scale: 1 / f.zs });

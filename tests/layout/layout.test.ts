@@ -7,7 +7,7 @@ const EPS = 1e-6;
 
 const WINDOWS: [number, number][] = [
   [360, 640], [412, 915], [360, 900], [640, 640], [568, 320],
-  [640, 360], [915, 412], [1280, 720], [1920, 1080], [2560, 1080],
+  [640, 360], [915, 412], [1280, 720], [1920, 1080], [2560, 1080], [712, 360], [1638, 792], [819, 440], [840, 540],
 ];
 
 const inside = (r: Rect, s: Rect): boolean => r[0] >= s[0] - EPS && r[1] >= s[1] - EPS && r[0] + r[2] <= s[0] + s[2] + EPS && r[1] + r[3] <= s[1] + s[3] + EPS;
@@ -26,8 +26,11 @@ function check(l: GameLayout, w: number, h: number): void {
   expect(l.extra[0]).toBeGreaterThanOrEqual(0);
   expect(l.extra[1]).toBeGreaterThanOrEqual(0);
   expect(l.zoneScale).toBeLessThanOrEqual(1);
-  expect(l.lamp.cord).toBeGreaterThanOrEqual(data.layouts.lamp.cord_min_px);
+  // R-47 (v25): в «работе» ландшафта шнур по верху ящика (lamp_cord_rule_v25), может быть короче cord_min_px (ножка лампы выше верха окна)
+  const rule = l.orientation === 'landscape' && l.position === 'work' ? (data.layouts.landscape as unknown as { game_v12_work: { lamp_cord_rule_v25?: { above_tray_px: number; drop_px: number; min_px: number } } }).game_v12_work.lamp_cord_rule_v25 : undefined;
+  expect(l.lamp.cord).toBeGreaterThanOrEqual(rule ? rule.min_px : data.layouts.lamp.cord_min_px);
   expect(l.lamp.cord).toBeLessThanOrEqual(data.layouts.lamp.cord_max_px);
+  if (rule) expect(l.lamp.cord, `низ плафона выше верха ящика ${w}×${h}`).toBeCloseTo(Math.min(data.layouts.lamp.cord_max_px, Math.max(rule.min_px, l.zones.tray[1] - rule.above_tray_px - rule.drop_px - l.lamp.pivotY)), 6);
 }
 
 describe('раскладка game', () => {
@@ -65,7 +68,8 @@ describe('раскладка game', () => {
     // Ф2з: ландшафт по умолчанию — «работа» (game_v12_work): мир 0,84, ящик справа между панелью и кнопками
     expect(l.zones.tray).toEqual([362.6, 89.8, 338.8, 206]);
     expect(minMargin(l)).toBeGreaterThanOrEqual(data.layouts.safe.min_margin_px);
-    expect(l.lamp.cord).toBe(55);
+    // R-47 (v25): шнур «работы» по верху ящика: 89,8 − 10 − 96 − 0
+    expect(l.lamp.cord).toBeCloseTo(-16.2, 6);
     expect(l.trayV12).toBe(true);
     expect(l.worldScale).toBeCloseTo(0.84, 9);
     expect(l.position).toBe('work');

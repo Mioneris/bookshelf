@@ -47,6 +47,15 @@ export function trayBounds(c: SlideContext, ws: number, anchor: [number, number]
   return [left, top, right - left, bottom - top];
 }
 
+/** Шнур на переезде: линейно между концами, но не ниже «верх идущего ящика − above − drop − pivotY» (R-47, v25): плафон остаётся выше ящика, пока тот проезжает под лампой. */
+function slideCord(a: GameLayout, b: GameLayout, tray: Rect, w: number, c: SlideContext): number {
+  const base = lerp(a.lamp.cord, b.lamp.cord, w);
+  const r = c.lampCordRule;
+  if (!r) return base;
+  const pivotY = lerp(a.lamp.pivotY, b.lamp.pivotY, w);
+  return Math.min(base, Math.max(r.min_px, tray[1] - r.above_tray_px - r.drop_px - pivotY));
+}
+
 /**
  * Раскладка в момент переезда t ∈ [0, 1] между «встряской» (a) и «работой» (b) одного и того же окна.
  * Мир (масштаб, опорная точка, глаз, панель, кнопки, лампа) идёт по world; ящик поднимается по trayY и уезжает по trayX.
@@ -81,7 +90,7 @@ export function slideLayout(a: GameLayout, b: GameLayout, t: number, p: SlideDat
       top_bar: lerpRect(a.zones.top_bar, b.zones.top_bar, pr.world),
       buttons: lerpRect(a.zones.buttons, b.zones.buttons, pr.world),
     },
-    lamp: { pivotX: lerp(a.lamp.pivotX, b.lamp.pivotX, pr.world), pivotY: lerp(a.lamp.pivotY, b.lamp.pivotY, pr.world), cord: lerp(a.lamp.cord, b.lamp.cord, pr.world) },
+    lamp: { pivotX: lerp(a.lamp.pivotX, b.lamp.pivotX, pr.world), pivotY: lerp(a.lamp.pivotY, b.lamp.pivotY, pr.world), cord: slideCord(a, b, tray, pr.world, c) },
     position: null,
   };
 }

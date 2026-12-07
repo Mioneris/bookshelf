@@ -125,3 +125,24 @@ describe('виды экранов: содержание', () => {
     expect(views(l)[7]![1].hits.map((h) => h.id)).toEqual(['to_menu']);
   });
 });
+
+describe('R-47 (v25): пауза и окна согласия — перед ящиком и книгой в руке', () => {
+  const D = styleJson.render3d.depth_u;
+  const L = computeGameLayout(data, 712, 360);
+  const pause = pauseView(data, L, { muted: false, labels: { resume: 'r', restart: 's', menu: 'm' } }, n);
+  const consent = confirmView(data, L, { title: 't', body: 'b', yes: 'y', back: 'n' }, n);
+  for (const [name, v] of [['пауза', pause], ['окно согласия', consent]] as const) {
+    it(`${name}: затемнение и панель глубже перёда ящика и книги в руке, ниже «Крупно»`, () => {
+      expect(v.dim!.depth).toBeGreaterThan(D.tray_front);
+      expect(v.dim!.depth).toBeGreaterThan(D.hand_front_v23);
+      for (const m of v.models) {
+        expect(m.depth, `${name} ${m.model}`).toBeGreaterThan(v.dim!.depth);
+      }
+      expect(Math.max(...v.models.map((m) => m.depth))).toBeLessThan(n.overlay.zoom_depth_u + 20);
+    });
+  }
+  it('«Моя полка» («Крупно») и результат читают прежнюю глубину затемнения', () => {
+    const zv = zoomView(data, L, 'wood_1', 'x', n);
+    expect(zv.dim!.depth).toBe(n.overlay.dim_depth_u);
+  });
+});

@@ -135,7 +135,7 @@ export interface Render3d {
     standoff_u: number;
     text_material: string;
     min_hit_css_px: number;
-    overlay: { dim_depth_u: number; panel_depth_u: number; zoom_depth_u: number; dim_alpha: { pause: number; consent: number; zoom: number } };
+    overlay: { dim_depth_u: number; panel_depth_u: number; dim_depth_u_v25?: number; panel_depth_u_v25?: number; zoom_depth_u: number; dim_alpha: { pause: number; consent: number; zoom: number } };
     /** R-34 (v19): ступени глубины интерфейса, u от стены */
     steps: { icon_thick_u: number; star_thick_u: number; panel_lift_u: number; content_lift_u: number; text_lift_u: number; collection_back_u: number; collection_plaque_lift_u: number };
   };

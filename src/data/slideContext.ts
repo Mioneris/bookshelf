@@ -12,4 +12,5 @@ export const slideContext: SlideContext = {
   wallU: style.render3d.tray.wall_u, // видимая толщина стенок (config.tray.wall_u — толщина коллайдера)
   backHU: config.tray.back_h_u,
   pxPerU: style.geometry.px_per_u,
+  lampCordRule: (style.geometry.layouts.landscape as unknown as { game_v12_work: { lamp_cord_rule_v25?: SlideContext['lampCordRule'] } }).game_v12_work.lamp_cord_rule_v25,
 };

@@ -309,6 +309,39 @@ export function checkLightKeys(style) {
       if (lk[0]?.t !== 0 || lk[lk.length - 1]?.t !== 1) e.push(`style.json → ${w}: t должен идти от 0 до 1`);
     }
   }
+  // R-47 (v25): шнур лампы «работы» по верху ящика, шнур на переезде, глубины паузы и согласия
+  const cr = lw?.lamp_cord_rule_v25;
+  if (cr !== undefined) {
+    const w = 'geometry.layouts.landscape.game_v12_work.lamp_cord_rule_v25';
+    for (const k of ['above_tray_px', 'drop_px', 'min_px']) if (typeof cr?.[k] !== 'number' || !Number.isFinite(cr[k])) e.push(`style.json → ${w}.${k}: ${JSON.stringify(cr?.[k])} — нужно число`);
+    if (typeof cr?.min_px === 'number' && !(cr.min_px < 0)) e.push(`style.json → ${w}.min_px: ${cr.min_px} — нужно < 0 (ножка лампы выше верха окна)`);
+    if (typeof cr?.above_tray_px === 'number' && !(cr.above_tray_px >= 0)) e.push(`style.json → ${w}.above_tray_px: ${cr.above_tray_px} — нужно ≥ 0`);
+    if (typeof cr?.drop_px === 'number' && !(cr.drop_px >= 0)) e.push(`style.json → ${w}.drop_px: ${cr.drop_px} — нужно ≥ 0`);
+  }
+  const kc = style?.geometry?.layouts?.landscape?.slide?.keyframes_lamp_cord_v25;
+  if (kc !== undefined) {
+    const w = 'geometry.layouts.landscape.slide.keyframes_lamp_cord_v25';
+    if (!Array.isArray(kc) || kc.length < 2) e.push(`style.json → ${w}: нужен массив из ≥ 2 точек`);
+    else {
+      kc.forEach((p, i) => {
+        if (typeof p?.t !== 'number' || !(p.t >= 0 && p.t <= 1)) e.push(`style.json → ${w}[${i}].t: ${JSON.stringify(p?.t)} — нужно число 0…1`);
+        else if (i > 0 && !(p.t > kc[i - 1].t)) e.push(`style.json → ${w}[${i}].t: ${p.t} — t должен возрастать`);
+        if (typeof p?.cord_px !== 'number' || !Number.isFinite(p.cord_px)) e.push(`style.json → ${w}[${i}].cord_px: нужно число`);
+      });
+      if (kc[0]?.t !== 0 || kc[kc.length - 1]?.t !== 1) e.push(`style.json → ${w}: t должен идти от 0 до 1`);
+    }
+  }
+  const ov = style?.render3d?.ui?.overlay;
+  if (ov?.dim_depth_u_v25 !== undefined || ov?.panel_depth_u_v25 !== undefined) {
+    const lo = dv?.hand_front_v23;
+    const hi = ov?.zoom_depth_u;
+    for (const k of ['dim_depth_u_v25', 'panel_depth_u_v25']) {
+      const v = ov?.[k];
+      if (typeof v !== 'number' || !Number.isFinite(v)) e.push(`style.json → render3d.ui.overlay.${k}: ${JSON.stringify(v)} — нужно число`);
+      else if (typeof lo === 'number' && typeof hi === 'number' && !(v > lo && v < hi)) e.push(`style.json → render3d.ui.overlay.${k}: ${v} — нужно между hand_front_v23 ${lo} и zoom_depth_u ${hi}`);
+    }
+    if (typeof ov?.dim_depth_u_v25 === 'number' && typeof ov?.panel_depth_u_v25 === 'number' && !(ov.dim_depth_u_v25 < ov.panel_depth_u_v25)) e.push(`style.json → render3d.ui.overlay: dim_depth_u_v25 ${ov.dim_depth_u_v25} — нужно меньше panel_depth_u_v25 ${ov.panel_depth_u_v25}`);
+  }
   for (const [id, t] of Object.entries(style?.themes ?? {})) {
     if (id === 'note' || !t || typeof t !== 'object') continue;
     num(`themes.${id}.exposure`, t.exposure);
