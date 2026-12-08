@@ -5,6 +5,9 @@ import { Match } from '../domain/match';
 import { rewardButtons } from '../domain/rewardButtons';
 import { evalLevel } from '../domain/score';
 import { goalGauge } from '../domain/gauge';
+import { junctions } from '../domain/junctions';
+import { glowSeams, type GlowItem } from '../layout/junctionGlow';
+import { JunctionGlow } from '../scene/junctionGlow';
 import { skin } from '../domain/skin';
 import { t } from '../i18n/strings';
 import { hitRectCss, separate } from '../layout/hud';
@@ -84,6 +87,10 @@ export class Play {
     this.hintLines.visible = v;
     if (this.fx) this.fx.group.visible = v;
     if (this.hud) this.hud.group.visible = v;
+    if (this.seams) {
+      this.seams.group.visible = v;
+      if (!v) this.seams.clear();
+    }
   }
   /** пауза: цикл и ввод стоят, интерфейс виден */
   frozen = false;
@@ -92,6 +99,10 @@ export class Play {
   hud!: Hud;
   private fx!: Fx;
   private glow!: Glow;
+  /** свет верных стыков (R-48, R-49) */
+  private seams!: JunctionGlow;
+  /** предметы, которые ещё едут на место (id → clockMs конца привязки): их стыки светятся после привязки */
+  private snapping = new Map<number, number>();
   private readonly motion: MotionShake;
   private readonly hintLines = new Group();
   private liftAt = 0;
@@ -152,6 +163,7 @@ export class Play {
     this.fx = new Fx(g.stage);
     this.fx.still = g.detMode;
     this.glow = new Glow(g.stage);
+    this.seams = new JunctionGlow(g.stage);
     g.stage.root.add(this.hintLines);
     g.hooks.onImpact = (xu, yu) => {
       const l = g.layout;
@@ -211,6 +223,8 @@ export class Play {
     this.highlight.clear();
     this.clearHints();
     this.glow.stop();
+    this.seams.clear();
+    this.snapping.clear();
     this.fx.clear();
     this.pointer = null;
     this.tutKey = '';
@@ -412,6 +426,31 @@ export class Play {
     if (slot) this.showHints([slot]);
   }
 
+  // ---------- стыки ----------
+  /** Свет стыков открыт: show after, уровень ≥ from_level, ввод открыт после встряски, до «Готово» (spec «Стыки: живой отклик»). */
+  private seamsOpen(): boolean {
+    const J = config.junction;
+    return this.on && J.show === 'after' && this.match.level >= J.from_level && this.match.phase === 'sorting' && this.finaleMs < 0;
+  }
+
+  /**
+   * Пересчёт по текущей полке домена: предмет в руке на полке не стоит, поэтому предпросмотра нет,
+   * а стык бывших соседей появляется сразу. Стыки предмета, который ещё едет на место, ждут конца привязки.
+   */
+  private updateSeams(dt: number): void {
+    const st = this.game.stage;
+    if (!st.layout) return;
+    for (const [id, until] of this.snapping) if (this.clockMs >= until) this.snapping.delete(id);
+    const m = this.match;
+    const lv = config.levels.find((l) => l.id === m.level)!;
+    const list = this.seamsOpen() ? junctions(m.shelf, lv.goals, config).filter((j) => !this.snapping.has(m.shelf[j.a[0]]![j.a[1]]!.id) && !this.snapping.has(m.shelf[j.b[0]]![j.b[1]]!.id)) : [];
+    const rows: GlowItem[][] = m.shelf.map((row) => row.map((it) => ({ w: it.w, small: it.kind === 'item', hgt: Math.max(0, it.hgt), id: it.id })));
+    const J = style.render3d.junction_v26;
+    this.seams.setProfile(st.profileName);
+    this.seams.set(glowSeams(rows, list, config.geometry.tier_cap_u, style.geometry.height_px, J.height_k));
+    this.seams.update(dt / 1000, st.layout);
+  }
+
   // ---------- кадр ----------
   private frame(): void {
     const g = this.game;
@@ -433,6 +472,7 @@ export class Play {
     else if (this.handShadow) this.handShadow.visible = false;
     this.fx.update(dt);
     this.glow.update(dt, g.layout);
+    this.updateSeams(dt);
     if (this.markHeld && m.hand === null) this.clearHints();
     this.updateTutorial();
     this.placeHints();
@@ -741,6 +781,7 @@ export class Play {
       const s = m.slots().get(id)!;
       items.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, true);
       items.fly(id, p.xu, p.yPx);
+      this.snapping.set(id, this.clockMs + config.input.snap_ms);
       this.relayoutShelf(id);
       const row = m.shelf[res.tier]!;
       if (row[res.index - 1]) items.jiggle(row[res.index - 1]!.id, -1);
@@ -753,6 +794,7 @@ export class Play {
         const s = m.slots().get(id)!;
         items.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, true);
         items.fly(id, p.xu, p.yPx, config.input.reject_ms);
+        this.snapping.set(id, this.clockMs + config.input.reject_ms);
         this.relayoutShelf(id);
         (m.shelf[p.tier ?? s.tier] ?? []).forEach((it, i) => items.jiggle(it.id, i % 2 ? 1 : -1));
       } else this.game.returnToTray(id, this.trayXu(xCss, yCss));
@@ -774,6 +816,7 @@ export class Play {
       items.setFree(id, null);
       const s = m.slots().get(id)!;
       items.setShelf(id, { ...s, back: backOf(m.setSeed, id) }, true);
+      this.snapping.set(id, this.clockMs + config.input.snap_ms);
       this.relayoutShelf(id);
     } else this.game.returnToTray(id, 0);
   }

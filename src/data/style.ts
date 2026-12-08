@@ -112,7 +112,21 @@ export interface Profile {
   msaa: number;
   vignette?: boolean;
 }
+/** R-49 п. 3 (v26): свет верных стыков (render3d.junction_v26) */
+export interface JunctionGlowData {
+  color: string;
+  depth_u: number;
+  render_order: number;
+  halo_w_px: number;
+  height_k: number;
+  lift_px: number;
+  foot: { w_px: number; h_k: number };
+  sprite: { line_px: [number, number]; line_x_stops: [number, number][]; line_y_stops: [number, number][]; foot_px: [number, number]; foot_stops: [number, number][] };
+  profiles: Record<'full' | 'lite' | 'off', { alpha_k: number; foot: boolean }>;
+  timing_ms: { flash_k: number; flash_at: number; settle_to: number; settle_at: number; fade: number };
+}
 export interface Render3d {
+  junction_v26: JunctionGlowData;
   unit: number;
   models: {
     files: { file: string; catalog: string }[];
