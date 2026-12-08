@@ -187,6 +187,24 @@ async function setup(page, scene) {
       play.shake();
       await wait(scene.settle);
     }
+    if (scene.kind === 'seams') {
+      // Ф3н: свет стыков — ур. 3 после встряски: все книги по эталону (стыки верны), затем вторая книга верхнего яруса — в конец яруса (часть стыков неверна)
+      play.tutorial = false;
+      play.shake();
+      await wait(4000);
+      const m = play.match;
+      for (const sl of m.tutorialHints(999)) {
+        if (!m.grab(sl.itemId)) continue;
+        game.hideFromTray(sl.itemId);
+        m.drop(sl.tier, Infinity);
+      }
+      const moved = m.shelf[0][1];
+      if (moved && m.grab(moved.id)) m.drop(0, Infinity);
+      play.relayoutShelf();
+      await wait(800);
+    }
+    // Ф3н: баннер цели живёт config.ui.banner_ms по часам страницы — на кадре стенда (SwiftShader медленнее) держим его до снимка
+    if (scene.banner && sh.banner) sh.banner.until = Number.MAX_SAFE_INTEGER;
     if (scene.kind === 'pause') sh.events.pause();
     if (scene.kind === 'consent') { sh.flow.send({ t: 'pause' }); sh.flow.send({ t: 'restart' }); }
     await wait(500);
@@ -365,6 +383,9 @@ const SCENES = [
   ...[1, 3].map((l) => ({ name: `game_hand_l${l}_wood_shelf`, q: `fresh=1&level=${l}`, kind: 'hand', level: l, theme: 'wood', at: 'shelf', nFrames: 0 })),
   ...[0.25, 0.5, 0.75].map((f) => ({ name: `game_fly_wood_f${f * 100}`, q: 'fresh=1&level=1', kind: 'fly', level: 1, theme: 'wood', frac: f, nFrames: 0 })),
   { name: 'game_tuthand_l1_wood', q: 'fresh=1&level=1', kind: 'tuthand', level: 1, theme: 'wood', nFrames: 0 },
+  // Ф3н: чип с примером цели и баннер (ур. 2–6 по seen_goals; на 1, 7, 12 баннера нет); свет стыков в шести темах (профиль — --profile)
+  ...[1, 2, 3, 4, 5, 6, 7, 12].map((l) => ({ name: `f3n_goal_l${l}`, q: `fresh=1&level=${l}`, kind: 'game', banner: true })),
+  ...THEMES.map((t) => ({ name: `f3n_seams_${t}`, q: 'fresh=1&level=3', kind: 'seams', theme: t })),
   { name: 'pause', q: 'fresh=1&level=2', kind: 'pause' },
   { name: 'consent', q: 'fresh=1&level=2', kind: 'consent' },
 ];

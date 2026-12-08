@@ -3,7 +3,7 @@ import { style } from '../data/style';
 import { Flow, interstitialFor, isOpen, playLevel, type Cmd, type Effect, type FlowProgress } from '../domain/flow';
 import { collectionComplete, editionIds, rareChance, rollRare } from '../domain/rare';
 import { bannerFor } from '../domain/tutorial';
-import { bannerExample, bannerExampleK, placeExample, type Example } from '../layout/goalExample';
+import { bannerExample, bannerExampleK, exampleSize, placeExample, type Example } from '../layout/goalExample';
 import { exampleLook } from '../scene/hud';
 import { getLang, setLang, t, type Lang } from '../i18n/strings';
 import { hitRectCss, separate } from '../layout/hud';
@@ -377,7 +377,9 @@ export class Shell {
     v.models.push({ model: G.model, cx, cy, depth: d, scale: zs });
     const chipLook = exampleLook(this.d.game.stage.lib, GX.scale_k);
     const look = { ...chipLook, k: bannerExampleK(b.example, chipLook, style.ui.size.chip[1], G.size_px[1]) };
-    const left = cx - (G.size_px[0] / 2 - GX.left_px) * zs;
+    // пример — на месте прежней иконки (icon_dx_px), но не левее поля left_px от края плашки
+    const exW = exampleSize(b.example, look)[0] * zs;
+    const left = Math.max(cx + G.icon_dx_px * zs - exW / 2, cx - (G.size_px[0] / 2 - GX.left_px) * zs);
     for (const p of placeExample(b.example, look, left, cy + GX.dy_px * zs, zs)) {
       v.models.push({ model: p.model, cx: p.cx, cy: p.bottom, depth: d + GX.z_px / style.geometry.px_per_u, scale: zs * p.k });
     }
