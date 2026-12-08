@@ -7,6 +7,7 @@ import { evalLevel } from '../domain/score';
 import { goalGauge } from '../domain/gauge';
 import { junctions } from '../domain/junctions';
 import { glowSeams, type GlowItem } from '../layout/junctionGlow';
+import { chipExample } from '../layout/goalExample';
 import { JunctionGlow } from '../scene/junctionGlow';
 import { skin } from '../domain/skin';
 import { t } from '../i18n/strings';
@@ -512,6 +513,7 @@ export class Play {
         score: gauge.value,
         notches: gauge.notches,
         highlight: this.highlight.has(goal.id) && this.clockMs < this.highlightUntil,
+        example: chipExample(goal),
       };
     });
   }

@@ -3,6 +3,8 @@ import { style } from '../data/style';
 import { Flow, interstitialFor, isOpen, playLevel, type Cmd, type Effect, type FlowProgress } from '../domain/flow';
 import { collectionComplete, editionIds, rareChance, rollRare } from '../domain/rare';
 import { bannerFor } from '../domain/tutorial';
+import { bannerExample, bannerExampleK, placeExample, type Example } from '../layout/goalExample';
+import { exampleLook } from '../scene/hud';
 import { getLang, setLang, t, type Lang } from '../i18n/strings';
 import { hitRectCss, separate } from '../layout/hud';
 import type { GameLayout } from '../layout/layout';
@@ -53,7 +55,7 @@ export class Shell {
   ready = false;
   loadProgress = 0;
   private langOpen = false;
-  private banner: { text: string; icon: string; until: number } | null = null;
+  private banner: { text: string; example: Example; until: number } | null = null;
   private offer: { phase: OfferPhase; stars: number; family: string; chance: number; edition: string | null } = { phase: 'none', stars: 0, family: 'wood', chance: 0, edition: null };
   /** «Крупно» после «Открыть» (R-33): открыто, пока не нажали в любом месте */
   private reveal = false;
@@ -137,7 +139,8 @@ export class Shell {
         this.d.play.tutorial = e.level === 1 && !this.d.profile.save.progress.tutorialDone;
         const b = bannerFor(e.level, this.d.profile.save.progress.seenGoals);
         if (b) {
-          this.banner = { text: t(b.text), icon: b.icon, until: this.d.now() + config.ui.banner_ms };
+          const goals = config.levels.find((lv) => lv.id === e.level)!.goals;
+          this.banner = { text: t(b.text), example: bannerExample(b.key, goals), until: this.d.now() + config.ui.banner_ms };
           this.d.profile.goalSeen(b.key);
         } else this.banner = null;
       } else if (e.k === 'leaveLevel') {
@@ -360,10 +363,11 @@ export class Shell {
     this.kit.show(view, l);
   }
 
-  /** Разовый баннер цели (config.ui.banner_ms): плашка, иконка, текст; числа — style.json → geometry.layouts.goal_banner. */
+  /** Разовый баннер цели (config.ui.banner_ms): плашка, пример цели мини-корешками и подпись; числа — style.json → geometry.layouts.goal_banner, ui.hud_v26. */
   private bannerView(l: GameLayout): View {
     const b = this.banner!;
     const G = style.geometry.layouts.goal_banner;
+    const GX = style.ui.hud_v26.goal_example;
     const v = emptyView();
     const zs = l.zoneScale;
     const tb = l.zones.top_bar;
@@ -371,7 +375,12 @@ export class Shell {
     const cy = tb[1] + tb[3] + G.below_top_bar_px * zs;
     const d = goalBannerDepthU();
     v.models.push({ model: G.model, cx, cy, depth: d, scale: zs });
-    v.models.push({ model: b.icon, cx: cx + G.icon_dx_px * zs, cy, depth: d + style.render3d.ui.steps.icon_thick_u, scale: zs });
+    const chipLook = exampleLook(this.d.game.stage.lib, GX.scale_k);
+    const look = { ...chipLook, k: bannerExampleK(b.example, chipLook, style.ui.size.chip[1], G.size_px[1]) };
+    const left = cx - (G.size_px[0] / 2 - GX.left_px) * zs;
+    for (const p of placeExample(b.example, look, left, cy + GX.dy_px * zs, zs)) {
+      v.models.push({ model: p.model, cx: p.cx, cy: p.bottom, depth: d + GX.z_px / style.geometry.px_per_u, scale: zs * p.k });
+    }
     v.texts.push({ text: b.text, cx: cx + G.text_dx_px * zs, cy, size: style.ui.font.sizes.goal_banner * zs, weight: 700, color: uiNumbers.colors.ink, maxW: G.text_max_w_px * zs });
     return v;
   }

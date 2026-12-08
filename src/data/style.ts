@@ -55,6 +55,8 @@ export interface Geometry {
     slot_hint: { lift_px: number };
     goal_banner: { model: string; size_px: [number, number]; below_top_bar_px: number; icon_dx_px: number; text_dx_px: number; text_max_w_px: number; lift_u: number };
     near_banner: { pad_x_px: number; h_px: number; radius_px: number; top_dy_px: number; text_y_px: number; color: string; alpha: number };
+    /** R-49 п. 2 (v26): чип с примером цели — шкала с bar_x_px */
+    goal_chip_v26: { bar_x_px: number; example_left_px: number; example_scale_k: number };
     goal_chip: { icon_x_px: number; pct_right_px: number; pct_y: number; bar_x_px: number; bar_right_px: number; bar_y: number; bar_h_px: number; track_alpha: number; mark_r_px: number; highlight_line_px: number };
     collection_zoom: { max_h: number; model_dy_px: number; name_dy_px: number; name_side_px: number };
     buttons: {
@@ -242,6 +244,16 @@ export interface Motion {
     standing: { friction: number; restitution: number };
   };
 }
+/** ui.hud_v26.goal_example: мини-корешки book_t<hue>_h<hgt>_w24 в масштабе scale_k (px — при масштабе зон 1) */
+export interface GoalExampleData {
+  scale_k: number;
+  gap_px: number;
+  left_px: number;
+  dy_px: number;
+  z_px: number;
+  bar_x_px: number;
+  icon_hidden: boolean;
+}
 export interface Style {
   geometry: Geometry;
   themes: Record<ThemeId, Theme>;
@@ -265,6 +277,8 @@ export interface Style {
     star_empty: string;
     cozy: string;
     disabled_alpha: number;
+    /** R-49 п. 1–2 (v26): пример цели мини-корешками на чипе и баннере */
+    hud_v26: { goal_example: GoalExampleData };
   };
   rare: { editions: { id: string }[] };
   render3d: Render3d;

@@ -6,6 +6,7 @@ import { gameRects, resultRects } from '../layout/hud';
 import type { Rect as LRect } from '../layout/layout';
 import { DEPTH, PX } from './coords';
 import type { Stage } from './stage';
+import { placeExample, spineModel, type ExampleLook, type Spine } from '../layout/goalExample';
 
 export type GoalId = 'color' | 'height' | 'cozy';
 
@@ -17,6 +18,8 @@ export interface HudGoal {
   notches: number[];
   /** подсветка («не хватает здесь») */
   highlight: boolean;
+  /** пример цели на чипе — мини-корешки в один ряд (spec «Цель словами и примером») */
+  example: Spine[];
 }
 
 export interface ResultView {
@@ -61,6 +64,9 @@ const SURFACE_DIM = style.ui.surface_dim as string;
 const DISABLED_ALPHA = style.ui.disabled_alpha as number;
 const BTN_LABEL = style.geometry.layouts.buttons.label;
 const GC = style.geometry.layouts.goal_chip;
+/** R-49 (v26): чип с примером — шкала правее (bar_x_px 56), пример мини-корешками слева */
+const GC26 = style.geometry.layouts.goal_chip_v26;
+const GX = style.ui.hud_v26.goal_example;
 const NB = style.geometry.layouts.near_banner;
 /** цвет плашки «Почти!»: near_banner.color с прозрачностью near_banner.alpha */
 const NB_FILL = (() => {
@@ -69,7 +75,6 @@ const NB_FILL = (() => {
 })();
 const MUI = style.motion.ui;
 const FONT = style.ui.font.sizes;
-const ICON = style.ui.icons.use_px;
 /** масштаб «Встряхнуть»: 1 + amp·(1 + sin(t / rad)) — до 1 + 2·amp */
 const pulseK = (timeMs: number): number => 1 + MUI.primary_pulse_amp * (1 + Math.sin(timeMs / MUI.primary_pulse_rad_ms));
 
@@ -79,6 +84,19 @@ interface Piece {
   depth: number;
   visible: () => boolean;
   scale?: () => number;
+}
+
+/** Вид мини-корешков примера цели: размер корешка — по каталогу моделей (u → px), промежуток — ui.hud_v26.goal_example. */
+export function exampleLook(lib: Stage['lib'], k: number): ExampleLook {
+  const ppu = style.geometry.px_per_u;
+  return {
+    k,
+    gap_px: GX.gap_px,
+    size: (s) => {
+      const e = lib.entry(spineModel(s));
+      return [e.thickness_u! * ppu, e.height_u! * ppu];
+    },
+  };
 }
 
 /** Интерфейс партии: таблички и иконки — модели, текст — один холст на экран (один вызов отрисовки). */
@@ -98,6 +116,8 @@ export class Hud {
   private readonly wordW = { hint: 0, reshake: 0 };
   private readonly measureCtx = document.createElement('canvas').getContext('2d')!;
   private lastKey = '';
+  /** мини-корешки примеров цели: пул групп по модели */
+  private readonly spinePool = new Map<string, { group: Group; used: boolean }[]>();
   private lastResKey = '';
   private timeMs = 0;
 
@@ -150,9 +170,7 @@ export class Hud {
     for (let i = 0; i < 2; i++) {
       const on = (): boolean => gameOn() && i < this.state.goals.length;
       add('ui_chip_plaque', () => this.rects.chips[i] ?? this.rects.chips[0]!, U_FACE, on, { chip: true });
-      for (const id of ['color', 'height', 'cozy'] as const) {
-        add(`icon_goal_${id}`, () => this.iconRect(this.rects.chips[i] ?? this.rects.chips[0]!), U_FACE + STEPS.icon_thick_u, () => on() && this.state.goals[i]?.id === id);
-      }
+      // иконки цели на чипе нет (ui.hud_v26.goal_example.icon_hidden): вместо неё пример мини-корешками — placeExamples()
     }
     const M = style.geometry.layouts.buttons.models;
     for (const which of ['hint', 'reshake'] as const) {
@@ -216,10 +234,37 @@ export class Hud {
     stage.registerUi(this.group);
   }
 
-  // иконка цели слева в чипе; иконка рекламы слева в кнопке
-  private iconRect(r: Rect): Rect {
-    const s = ICON.chip * this.layout.zoneScale;
-    return [r[0] + GC.icon_x_px * this.layout.zoneScale, r[1] + (r[3] - s) / 2, s, s];
+  /** Мини-корешки примера на чипах игры (не на результате — он в Ф3о): модели из пула, место — placeExample. */
+  private placeExamples(zs: number): void {
+    for (const list of this.spinePool.values()) for (const s of list) s.used = false;
+    if (!this.state.result) {
+      const depth = U_FACE + GX.z_px / style.geometry.px_per_u;
+      this.state.goals.forEach((g, i) => {
+        const r = this.rects.chips[i];
+        if (!r) return;
+        for (const p of placeExample([g.example], exampleLook(this.stage.lib, GX.scale_k), r[0] + GX.left_px * zs, r[1] + r[3] / 2 + GX.dy_px * zs, zs)) {
+          const grp = this.spine(p.model);
+          grp.matrix.copy(this.stage.layerMatrix([p.cx, p.bottom], depth, zs * p.k));
+          grp.matrixWorldNeedsUpdate = true;
+        }
+      });
+    }
+    for (const list of this.spinePool.values()) for (const s of list) s.group.visible = s.used;
+  }
+  private spine(model: string): Group {
+    let list = this.spinePool.get(model);
+    if (!list) this.spinePool.set(model, (list = []));
+    let s = list.find((x) => !x.used);
+    if (!s) {
+      const g = this.stage.lib.instance(model);
+      g.matrixAutoUpdate = false;
+      g.traverse((o) => ((o as Mesh).isMesh && ((o as Mesh).castShadow = true, (o as Mesh).receiveShadow = true)));
+      this.group.add(g);
+      s = { group: g, used: false };
+      list.push(s);
+    }
+    s.used = true;
+    return s.group;
   }
   /** Значок рекламы 12 px: строка 1 (значок, промежуток, слово) стоит вместе по центру кнопки (geometry.layouts.buttons.label). */
   private rewardIcon(which: 'hint' | 'reshake'): Rect {
@@ -263,6 +308,7 @@ export class Hud {
       p.group.matrix.copy(m);
       p.group.matrixWorldNeedsUpdate = true;
     }
+    this.placeExamples(zs);
     this.drawText();
     this.placePlane(this.textMesh, U_FACE + STEPS.icon_thick_u + STEPS.text_lift_u, layout);
     const res = !!state.result;
@@ -312,9 +358,10 @@ export class Hud {
     ctx.font = `700 ${FONT.chip * zs}px Rubik, sans-serif`;
     ctx.fillStyle = INK;
     ctx.fillText(`${Math.round(g.score * 100)}%`, x0 + w - GC.pct_right_px * zs, y0 + h * GC.pct_y);
-    // шкала с тремя засечками-звёздами
-    const bx = x0 + GC.bar_x_px * zs;
-    const bw = w - GC.bar_x_px * zs - GC.bar_right_px * zs;
+    // шкала с тремя засечками-звёздами; на чипе игры с примером — правее (goal_chip_v26), на результате прежняя (Ф3о)
+    const barX = onPanel ? GC.bar_x_px : GC26.bar_x_px;
+    const bx = x0 + barX * zs;
+    const bw = w - barX * zs - GC.bar_right_px * zs;
     const by = y0 + h * GC.bar_y;
     const bh = GC.bar_h_px * zs;
     ctx.fillStyle = onPanel ? STAR_EMPTY : SURFACE_DIM;
