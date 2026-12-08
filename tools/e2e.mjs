@@ -1,9 +1,9 @@
 // e2e стенда (Ф3в): поворот окна посреди жеста и посреди переезда ящика. Playwright, сборка measure (dev-крючки __game/__play/__shell), детерминированный режим.
-// npm run e2e [-- --no-build] [--dist <папка>] [--only gesture,slide]
+// npm run e2e [-- --no-build] [--dist <папка>] [--only gesture,slide,seams]
 // Проверяет: книга не теряется (вернулась в лоток), ввод не зависает (следующая книга берётся), куча цела (число тел и порядок сверху).
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,8 @@ const flag = (n) => args.includes(n);
 const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const dist = resolve(val('--dist', join(root, 'dist-measure')));
 const only = val('--only', null)?.split(',') ?? null;
+const CFG = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'));
+const STYLE = JSON.parse(readFileSync(join(root, 'assets/style.json'), 'utf8'));
 const PORTRAIT = [412, 915];
 const LANDSCAPE = [915, 412];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
@@ -221,7 +223,114 @@ async function slideRunWith(fall, rotateTo, at) {
   return out;
 }
 
+// ---- 3. свет стыков (Ф3н, spec «Стыки: живой отклик») ----
+/** Горящие швы сцены (без гаснущих) и верные стыки домена — ключи «id a>id b». */
+const seamState = (page) =>
+  page.evaluate(() => {
+    const p = window.__play, m = p.match;
+    const lit = [...p.seams.glows.values()].filter((g) => g.fadeAge === null).map((g) => g.key).sort();
+    const all = p.seams.glows.size;
+    return { lit, all, phase: m.phase, hand: m.hand, shelf: m.shelf.map((r) => r.map((it) => it.id)), tray: m.trayIds.length };
+  });
+/** Верные стыки по правилу spec (независимая копия правила для проверки: мелочь пропускается, scope all — через ярусы, cozy — шаг ≤ cozy_steps_max). */
+async function okKeys(page) {
+  const { shelf, level } = await page.evaluate(() => ({ level: window.__play.match.level, shelf: window.__play.match.shelf.map((r) => r.map((it) => ({ id: it.id, hue: it.hue, hgt: it.hgt, item: it.kind === 'item' }))) }));
+  const goals = CFG.levels.find((l) => l.id === level).goals;
+  const tiers = shelf.map((r) => r.filter((it) => !it.item));
+  const verdict = new Map();
+  for (const g of goals) {
+    const chains = g.id !== 'cozy' && g.scope !== 'tier' ? [tiers.flat()] : tiers;
+    for (const c of chains) for (let i = 0; i + 1 < c.length; i++) {
+      const a = c[i], b = c[i + 1];
+      const key = g.id === 'color' ? 'hue' : 'hgt';
+      const ok = g.id === 'cozy' ? Math.abs(a.hue - b.hue) + Math.abs(a.hgt - b.hgt) <= CFG.junction.cozy_steps_max : (g.dir ?? 'asc') === 'asc' ? a[key] <= b[key] : a[key] >= b[key];
+      const k = `${a.id}>${b.id}`;
+      verdict.set(k, (verdict.get(k) ?? true) && ok);
+    }
+  }
+  return [...verdict].filter(([, ok]) => ok).map(([k]) => k).sort();
+}
+/** css-точка яруса tier на доле fx ширины стеллажа. */
+const tierPoint = (page, tier, fx) =>
+  page.evaluate(([tier, fx, P]) => {
+    const g = window.__game, l = g.layout, sh = l.zones.shelf;
+    return { x: (sh[0] + sh[2] * fx) * l.k, y: (sh[1] + (tier + 0.6) * P * l.worldScale) * l.k };
+  }, [tier, fx, STYLE.geometry.tier_pitch_px]);
+async function seams() {
+  const { ctx, page, errors } = await open(PORTRAIT, 3);
+  try {
+    await page.evaluate(() => (window.__play.tutorial = false));
+    const snapMs = CFG.input.snap_ms;
+    let s = await seamState(page);
+    check('стыки: до встряски света нет', s.all === 0, `швов ${s.all}`);
+    await shakeToSorting(page);
+    // ставим книги из лотка настоящим жестом в конец верхнего яруса, пока не загорится хотя бы один стык
+    let placedOk = false;
+    let delayOk = true;
+    for (let n = 0; n < 10 && !(placedOk && (await seamState(page)).shelf[0].length >= 3); n++) {
+      const b = await grab(page);
+      if (!b) break;
+      const to = await tierPoint(page, 0, 0.97);
+      await page.mouse.move(to.x, to.y, { steps: 4 });
+      await adv(page, 30);
+      const held = await seamState(page);
+      // предпросмотра нет: книга в руке в стыках не участвует
+      if (held.lit.some((k) => k.split('>').includes(String(b.id)))) delayOk = false;
+      await page.mouse.up();
+      await adv(page, Math.floor(snapMs / 2));
+      const mid = await seamState(page);
+      if (mid.lit.some((k) => k.split('>').includes(String(b.id)))) delayOk = false;
+      await adv(page, snapMs);
+      const want = await okKeys(page);
+      s = await seamState(page);
+      if (want.some((k) => k.split('>').includes(String(b.id))) && JSON.stringify(s.lit) === JSON.stringify(want)) placedOk = true;
+    }
+    check('стыки: верные стыки поставленной книги светятся после привязки, в руке и до конца snap_ms — нет', placedOk && delayOk, `горит ${s.lit.join(', ')}`);
+    const want1 = await okKeys(page);
+    check('стыки: горят ровно верные стыки домена (неверные без света)', JSON.stringify(s.lit) === JSON.stringify(want1), `${s.lit.length} / ${want1.length}`);
+    // снять книгу с яруса: стык бывших соседей появляется сразу, пока книга в руке
+    const row = (await seamState(page)).shelf[0];
+    check('стыки: на ярусе ≥ 3 книги для проверки снятия', row.length >= 3, `книг ${row.length}`);
+    if (row.length >= 3) {
+      const mid = await page.evaluate(([id, PXU, P]) => {
+        const p = window.__play, g = window.__game, l = g.layout, sh = l.zones.shelf, sl = p.match.slots().get(id);
+        return { x: (sh[0] + sh[2] / 2 + sl.x * PXU * l.worldScale) * l.k, y: (sh[1] + 0.6 * P * l.worldScale) * l.k };
+      }, [row[1], STYLE.geometry.px_per_u, STYLE.geometry.tier_pitch_px]);
+      await page.mouse.move(mid.x, mid.y);
+      await page.mouse.down();
+      await page.mouse.move(mid.x + 4, mid.y - 40, { steps: 3 });
+      await adv(page, 30);
+      const h = await seamState(page);
+      const wantH = await okKeys(page);
+      check('стыки: книга снята с яруса — пересчёт сразу, без книги в руке', h.hand !== null && JSON.stringify(h.lit) === JSON.stringify(wantH), `рука ${h.hand}, горит ${h.lit.length} / ${wantH.length}`);
+      await page.mouse.move(mid.x, mid.y, { steps: 3 });
+      await page.mouse.up();
+      await adv(page, snapMs + 50);
+    }
+    // пауза: свет как есть
+    const before = await seamState(page);
+    await page.evaluate(() => (window.__play.frozen = true));
+    await adv(page, 500);
+    const paused = await seamState(page);
+    await page.evaluate(() => (window.__play.frozen = false));
+    check('стыки: на паузе свет как есть', JSON.stringify(before.lit) === JSON.stringify(paused.lit) && before.all === paused.all, `${before.lit.length} → ${paused.lit.length}`);
+    // результат: свет гаснет
+    await page.evaluate(() => window.__play.devSolve());
+    await adv(page, 400);
+    const res = await seamState(page);
+    check('стыки: на результате света нет', res.all === 0, `швов ${res.all}`);
+    await page.evaluate(() => (window.__play.enabled = false));
+    await adv(page, 100);
+    check('стыки: вне игры (меню) света нет', (await seamState(page)).all === 0);
+    check('стыки: ошибок страницы нет', errors.length === 0, errors.slice(0, 2).join(' | '));
+  } catch (e) {
+    check('стыки: сценарий', false, e.message);
+  }
+  await ctx.close();
+}
+
 try {
+  if (want('seams')) await seams();
   if (want('gesture')) {
     await gesture(PORTRAIT, LANDSCAPE, 'портрет → ландшафт');
     await gesture(LANDSCAPE, PORTRAIT, 'ландшафт → портрет');
