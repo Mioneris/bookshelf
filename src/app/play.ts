@@ -4,6 +4,7 @@ import { style } from '../data/style';
 import { Match } from '../domain/match';
 import { rewardButtons } from '../domain/rewardButtons';
 import { evalLevel } from '../domain/score';
+import { goalGauge } from '../domain/gauge';
 import { skin } from '../domain/skin';
 import { t } from '../i18n/strings';
 import { hitRectCss, separate } from '../layout/hud';
@@ -463,12 +464,16 @@ export class Play {
     const ev = evalLevel(lv, this.match.shelf, config);
     // пустая полка (после встряски) показывает 0 %, а не «100 % — пар нет»
     const empty = this.match.phase !== 'ready' && this.match.shelf.flat().filter((it) => it.kind !== 'item').length < 2;
-    return lv.goals.map((goal) => ({
-      id: goal.id,
-      score: empty ? 0 : (ev.scores[goal.id] ?? 0),
-      notches: lv.stars.map((s) => s[goal.id]).filter((v): v is number => v !== undefined),
-      highlight: this.highlight.has(goal.id) && this.clockMs < this.highlightUntil,
-    }));
+    return lv.goals.map((goal) => {
+      // уют на чипе — доля от порога ★★★ (spec «Уют на чипе»); оценка и звёзды прежние
+      const gauge = goalGauge(goal.id, empty ? 0 : (ev.scores[goal.id] ?? 0), lv.stars);
+      return {
+        id: goal.id,
+        score: gauge.value,
+        notches: gauge.notches,
+        highlight: this.highlight.has(goal.id) && this.clockMs < this.highlightUntil,
+      };
+    });
   }
 
   private hudState(): HudState {

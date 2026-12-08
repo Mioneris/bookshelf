@@ -3,6 +3,7 @@ import type { ReleaseRule } from '../physics/tray';
 import type { HeapAudioConfig } from '../audio/heapVoices';
 import type { AudioConfig } from '../audio/engine';
 import type { CueConfig } from '../audio/cues';
+import type { JunctionCfg } from '../domain/types';
 
 export interface KindCfg {
   cover_ratio: number;
@@ -27,12 +28,6 @@ export interface LevelCfg {
   aligned?: boolean;
   goals: GoalCfg[];
   stars: Record<string, number>[];
-}
-/** spec «Стыки: живой отклик»: after — светятся верные стыки поставленных предметов, off — нет. */
-export interface JunctionCfg {
-  show: 'after' | 'off';
-  from_level: number;
-  cozy_steps_max: number;
 }
 export interface Config {
   version: number;

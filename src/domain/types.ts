@@ -38,6 +38,13 @@ export interface KindCfg {
   hgt: number[];
 }
 
+/** config.json → junction (spec «Стыки: живой отклик»): after — светятся верные стыки поставленных предметов, off — нет. */
+export interface JunctionCfg {
+  show: 'after' | 'off';
+  from_level: number;
+  cozy_steps_max: number;
+}
+
 /** Что домен знает о config.json. Конфиг приходит аргументом. */
 export interface DomainConfig {
   geometry: { thickness_u: number[]; height_classes: number; tier_cap_u: number; fill_max: number; hue_ranks: number };
@@ -46,6 +53,7 @@ export interface DomainConfig {
   rare: { p_by_star: Record<string, number>; pity_step: number; p_cap: number; double_mult: number; editions_per_family: number; first_guaranteed: boolean };
   hint: { charges: number; source: string };
   progress: { pass_star: number };
+  junction: JunctionCfg;
   items: { list: { id: string; w_u: number }[] };
 }
 
