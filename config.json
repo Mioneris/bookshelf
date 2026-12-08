@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "geometry": {
     "thickness_u": [
       24,
@@ -66,6 +66,7 @@
     "charges": 5,
     "source": "reference"
   },
+  "junction": {"show": "after", "from_level": 1, "cozy_steps_max": 2},
   "shake": {
     "accel_ms2": 15,
     "peaks": 3,

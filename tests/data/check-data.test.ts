@@ -59,6 +59,27 @@ describe('check:data — мутации', () => {
     ok.config.audio.min_gap_ms.finale_glow = 0;
     expect(errs(ok).filter((e) => e.startsWith('audio'))).toEqual([]);
   });
+  it('junction: плохие значения (Ф3н)', () => {
+    const bad: [string, (c: D['config']) => void][] = [
+      ['junction.show', (c) => (c.junction.show = 'before')],
+      ['junction.show', (c) => delete c.junction.show],
+      ['junction.from_level', (c) => (c.junction.from_level = 0)],
+      ['junction.from_level', (c) => (c.junction.from_level = 1.5)],
+      ['junction.cozy_steps_max', (c) => (c.junction.cozy_steps_max = -1)],
+      ['junction.cozy_steps_max', (c) => (c.junction.cozy_steps_max = '2')],
+      ['junction.preview', (c) => (c.junction.preview = true)],
+      ['junction', (c) => delete c.junction],
+    ];
+    for (const [key, mut] of bad) {
+      const d = fresh();
+      mut(d.config);
+      expect(errs(d).some((e) => e.includes(key)), key).toBe(true);
+    }
+    const ok = fresh();
+    ok.config.junction.show = 'off';
+    ok.config.junction.cozy_steps_max = 0;
+    expect(errs(ok)).toEqual([]);
+  });
   it('ui, tutorial, audio.fallback_effect_ms: плохие значения (Ф2к)', () => {
     const bad: [string, (c: D['config']) => void][] = [
       ['ui.banner_ms', (c) => (c.ui.banner_ms = 0)],

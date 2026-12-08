@@ -28,6 +28,12 @@ export interface LevelCfg {
   goals: GoalCfg[];
   stars: Record<string, number>[];
 }
+/** spec «Стыки: живой отклик»: after — светятся верные стыки поставленных предметов, off — нет. */
+export interface JunctionCfg {
+  show: 'after' | 'off';
+  from_level: number;
+  cozy_steps_max: number;
+}
 export interface Config {
   version: number;
   geometry: {
@@ -41,6 +47,8 @@ export interface Config {
   cozy: { w_color: number; w_height: number; w_fill: number };
   rare: { p_by_star: Record<string, number>; pity_step: number; p_cap: number; double_mult: number; editions_per_family: number; first_guaranteed: boolean };
   hint: { charges: number; source: string };
+  /** Ф3н (config v16): отклик стыков, spec «Стыки: живой отклик» */
+  junction: JunctionCfg;
   progress: { pass_star: number };
   shake: { fall_ms: number; accel_ms2: number; peaks: number; window_ms: number; cooldown_ms: number; z_amp_px: number; z_period_ms: number; z_saw_k: number; z_dir: 1 | -1 };
   input: { snap_ms: number; reject_ms: number; pick_min_u: number };

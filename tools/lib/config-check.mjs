@@ -2,7 +2,7 @@
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 const isInt = (x) => Number.isInteger(x);
 
-const TOP_KEYS = ['version', 'geometry', 'kinds', 'cozy', 'rare', 'hint', 'shake', 'physics', 'input', 'rewarded', 'progress', 'items', 'tray', 'levels', 'release', 'ads', 'save', 'analytics', 'audio', 'ui', 'tutorial', 'quality'];
+const TOP_KEYS = ['version', 'geometry', 'kinds', 'cozy', 'rare', 'hint', 'junction', 'shake', 'physics', 'input', 'rewarded', 'progress', 'items', 'tray', 'levels', 'release', 'ads', 'save', 'analytics', 'audio', 'ui', 'tutorial', 'quality'];
 
 export function checkConfig(config, style) {
   const e = [];
@@ -69,6 +69,14 @@ export function checkConfig(config, style) {
   if (obj(config.hint, 'hint')) {
     num(config.hint, 'charges', 'hint', { int: true, min: 0 });
     need(config.hint.source === 'reference', 'hint.source: поддержан только reference');
+  }
+  // Ф3н: отклик стыков (R-48, приложение A v8)
+  const jn = config.junction;
+  if (obj(jn, 'junction')) {
+    need(jn.show === 'after' || jn.show === 'off', `junction.show: ${jn.show} — нужно after или off`);
+    num(jn, 'from_level', 'junction', { int: true, min: 1 });
+    num(jn, 'cozy_steps_max', 'junction', { int: true, min: 0 });
+    for (const key of Object.keys(jn)) need(['show', 'from_level', 'cozy_steps_max'].includes(key), `junction.${key}: лишний ключ`);
   }
   if (obj(config.shake, 'shake')) for (const key of ['accel_ms2', 'peaks', 'window_ms', 'cooldown_ms', 'fall_ms']) num(config.shake, key, 'shake', { gt: 0 });
   // Ф2ж: качка стеллажа по z (R-11, приложение A v5)
